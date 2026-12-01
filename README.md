@@ -21,8 +21,7 @@ O APK assinado sai nas [Releases do GitHub](https://github.com/AndrExAgris/Assis
 
 1. Instale o Obtainium.
 2. Toque em **Adicionar app** e cole `https://github.com/AndrExAgris/AssistenteTabuleiro`.
-3. Como o repositório é privado, informe um token de acesso pessoal do GitHub (com leitura do repositório) nas configurações da fonte GitHub do Obtainium. Se o repositório virar público, isso deixa de ser necessário.
-4. Toque em **Instalar**. O Obtainium avisa quando sair uma versão nova.
+3. Toque em **Instalar**. O Obtainium avisa quando sair uma versão nova.
 
 Também dá para baixar o arquivo `assistentetabuleiro-vX.Y.Z.apk` da release e abrir no celular (é preciso permitir a instalação de apps desconhecidos).
 
