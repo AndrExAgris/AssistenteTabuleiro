@@ -1,0 +1,209 @@
+package io.github.andrexagris.assistentetabuleiro.logica
+
+import kotlinx.serialization.Serializable
+
+/** Cores de mana. A ordem é a canônica (WUBRG) seguida do incolor. */
+enum class CorMagic(val letra: Char, val nome: String) {
+    W('W', "Branco"), U('U', "Azul"), B('B', "Preto"), R('R', "Vermelho"), G('G', "Verde"), C('C', "Incolor");
+
+    companion object {
+        val coloridas = listOf(W, U, B, R, G)
+        fun deLetra(ch: Char) = entries.firstOrNull { it.letra == ch }
+    }
+}
+
+/** Formato da partida: vida inicial e se mostra dano e taxa de comandante. */
+enum class FormatoMagic(val nome: String, val vidaInicial: Int, val comandante: Boolean) {
+    Sessenta("60 cartas", 20, false),
+    Commander("100 cartas (Commander)", 40, true),
+}
+
+/**
+ * Identidade de cor de um deck: o nome da combinação e as cores na ordem em que aparecem (faixas ou degradê).
+ * Incolor só vale sozinho: marcar uma cor tira o incolor, e marcar o incolor tira as cores.
+ */
+data class Combinacao(val nome: String, val ordem: List<CorMagic>)
+
+object CoresDeck {
+    private fun s(letras: String) = letras.map { CorMagic.deLetra(it)!! }
+
+    // Nome e ordem das faixas de cada combinação (a ordem tradicional de cada nome).
+    private val tabela: Map<Set<CorMagic>, Combinacao> = buildMap {
+        fun add(nome: String, letras: String) { val l = s(letras); put(l.toSet(), Combinacao(nome, l)) }
+        add("Mono branco", "W"); add("Mono azul", "U"); add("Mono preto", "B"); add("Mono vermelho", "R"); add("Mono verde", "G")
+        add("Azorius", "WU"); add("Dimir", "UB"); add("Rakdos", "BR"); add("Gruul", "RG"); add("Selesnya", "GW")
+        add("Orzhov", "WB"); add("Izzet", "UR"); add("Golgari", "BG"); add("Boros", "RW"); add("Simic", "GU")
+        add("Bant", "GWU"); add("Esper", "WUB"); add("Grixis", "UBR"); add("Jund", "BRG"); add("Naya", "RGW")
+        add("Abzan", "WBG"); add("Jeskai", "URW"); add("Sultai", "BGU"); add("Mardu", "RWB"); add("Temur", "GUR")
+        add("Sem o branco", "UBRG"); add("Sem o azul", "BRGW"); add("Sem o preto", "RGWU"); add("Sem o vermelho", "GWUB"); add("Sem o verde", "WUBR")
+        add("Cinco cores", "WUBRG")
+        add("Incolor/Eldrazi", "C")
+    }
+
+    /** Reconhece a combinação. Sem nenhuma cor marcada, trata como incolor. */
+    fun combinacao(cores: Set<CorMagic>): Combinacao {
+        val limpas = normalizar(cores)
+        return tabela[limpas] ?: tabela.getValue(setOf(CorMagic.C))
+    }
+
+    /** Incolor sozinho; se houver cor, o incolor sai. */
+    fun normalizar(cores: Set<CorMagic>): Set<CorMagic> {
+        val coloridas = cores - CorMagic.C
+        return if (coloridas.isEmpty()) setOf(CorMagic.C) else coloridas
+    }
+
+    /** Marca ou desmarca uma cor seguindo a regra do incolor. */
+    fun alternar(cores: Set<CorMagic>, cor: CorMagic): Set<CorMagic> = when {
+        cor == CorMagic.C -> setOf(CorMagic.C)
+        cor in cores -> (cores - cor).ifEmpty { setOf(CorMagic.C) }
+        else -> cores - CorMagic.C + cor
+    }
+}
+
+/** Contadores do lado direito do bloco. Só os que têm valor aparecem no bloco. */
+enum class ContadorMagic(val nome: String, val unico: Boolean = false, val sim: Boolean = false) {
+    Monarca("Monarca", unico = true, sim = true),
+    Iniciativa("Iniciativa", unico = true, sim = true),
+    Ascensao("Ascensão", sim = true),
+    Energia("Energia"),
+    Veneno("Veneno"),
+    Experiencia("Experiência"),
+    Anel("O Anel"),
+    Storm("Storm"),
+}
+
+/** Dano de comandante recebido de um oponente. Com partner, são dois contadores separados. */
+@Serializable
+data class DanoComandante(val a: Int = 0, val b: Int = 0, val partner: Boolean = false) {
+    val total get() = a + (if (partner) b else 0)
+    val maior get() = if (partner) maxOf(a, b) else a
+}
+
+@Serializable
+data class JogadorMagic(
+    val nome: String,
+    val cores: Set<CorMagic> = setOf(CorMagic.C),
+    val vida: Int,
+    /** Quantas vezes o comandante foi lançado. A taxa é 2 por lançamento anterior. */
+    val lancamentos: Int = 0,
+    /** Dano de comandante recebido, por índice do oponente na mesa. */
+    val dano: Map<Int, DanoComandante> = emptyMap(),
+    /** Contadores numéricos (energia, veneno, experiência, o Anel, storm) e ascensão (0 ou 1). */
+    val contadores: Map<ContadorMagic, Int> = emptyMap(),
+) {
+    val taxa get() = 2 * lancamentos
+    fun contador(c: ContadorMagic) = contadores[c] ?: 0
+}
+
+/** Por que um jogador está derrotado (ou null). */
+enum class MotivoDerrota(val texto: String) {
+    Vida("Vida chegou a 0"),
+    Veneno("10 marcadores de veneno"),
+    Comandante("21 de dano de um mesmo comandante"),
+}
+
+@Serializable
+data class PartidaMagic(
+    val formato: FormatoMagic = FormatoMagic.Commander,
+    val jogadores: List<JogadorMagic> = List(4) { JogadorMagic("Jogador ${it + 1}", vida = 40) },
+    /** Índice de quem é o monarca e de quem tem a iniciativa (únicos na mesa). */
+    val monarca: Int? = null,
+    val iniciativa: Int? = null,
+    /** Mana flutuando da mesa inteira, na ordem W, U, B, R, G, C. */
+    val mana: List<Int> = List(6) { 0 },
+    /** Jogadores marcados como derrotados que alguém escolheu manter no jogo (desfazer a derrota). */
+    val derrotaIgnorada: Set<Int> = emptySet(),
+) {
+    val n get() = jogadores.size
+
+    fun motivoDerrota(i: Int): MotivoDerrota? {
+        val j = jogadores[i]
+        return when {
+            j.vida <= 0 -> MotivoDerrota.Vida
+            j.contador(ContadorMagic.Veneno) >= 10 -> MotivoDerrota.Veneno
+            formato.comandante && j.dano.values.any { it.maior >= 21 } -> MotivoDerrota.Comandante
+            else -> null
+        }
+    }
+
+    fun derrotado(i: Int) = motivoDerrota(i) != null && i !in derrotaIgnorada
+
+    private fun trocar(i: Int, f: (JogadorMagic) -> JogadorMagic): PartidaMagic {
+        val antes = motivoDerrota(i)
+        val nova = copy(jogadores = jogadores.mapIndexed { k, j -> if (k == i) f(j) else j })
+        // Se o motivo da derrota sumiu (curou a vida, tirou veneno), a marca de "ignorar" também sai.
+        return if (nova.motivoDerrota(i) == null || nova.motivoDerrota(i) != antes) nova.copy(derrotaIgnorada = derrotaIgnorada - i) else nova
+    }
+
+    fun mudarVida(i: Int, delta: Int) = trocar(i) { it.copy(vida = it.vida + delta) }
+
+    fun mudarLancamentos(i: Int, delta: Int) = trocar(i) { it.copy(lancamentos = maxOf(0, it.lancamentos + delta)) }
+
+    /**
+     * Dano de comandante do oponente [de] no jogador [para]. [segundo] escolhe o contador do partner.
+     * O dano desconta da vida automaticamente (e devolve a vida quando se tira dano).
+     */
+    fun mudarDano(para: Int, de: Int, delta: Int, segundo: Boolean = false): PartidaMagic {
+        val atual = jogadores[para].dano[de] ?: DanoComandante()
+        val novo = if (segundo) atual.copy(b = maxOf(0, atual.b + delta)) else atual.copy(a = maxOf(0, atual.a + delta))
+        val efetivo = (if (segundo) novo.b - atual.b else novo.a - atual.a)
+        if (efetivo == 0) return this
+        return trocar(para) { it.copy(vida = it.vida - efetivo, dano = it.dano + (de to novo)) }
+    }
+
+    fun alternarPartner(para: Int, de: Int): PartidaMagic {
+        val atual = jogadores[para].dano[de] ?: DanoComandante()
+        // Desligar o partner apaga o segundo contador e devolve à vida o dano que ele tinha descontado.
+        return if (atual.partner) trocar(para) { it.copy(vida = it.vida + atual.b, dano = it.dano + (de to atual.copy(partner = false, b = 0))) }
+        else trocar(para) { it.copy(dano = it.dano + (de to atual.copy(partner = true))) }
+    }
+
+    /** Muda um contador. Monarca e iniciativa são únicos: dar a um jogador tira de quem tinha. */
+    fun mudarContador(i: Int, c: ContadorMagic, delta: Int): PartidaMagic = when (c) {
+        ContadorMagic.Monarca -> copy(monarca = if (delta > 0) i else if (monarca == i) null else monarca)
+        ContadorMagic.Iniciativa -> copy(iniciativa = if (delta > 0) i else if (iniciativa == i) null else iniciativa)
+        else -> trocar(i) { j ->
+            val max = if (c.sim) 1 else Int.MAX_VALUE
+            val v = (j.contador(c) + delta).coerceIn(0, max)
+            j.copy(contadores = if (v == 0) j.contadores - c else j.contadores + (c to v))
+        }
+    }
+
+    fun valorContador(i: Int, c: ContadorMagic): Int = when (c) {
+        ContadorMagic.Monarca -> if (monarca == i) 1 else 0
+        ContadorMagic.Iniciativa -> if (iniciativa == i) 1 else 0
+        else -> jogadores[i].contador(c)
+    }
+
+    /** Os contadores com valor do jogador, na ordem da lista (é o que aparece no bloco). */
+    fun contadoresVisiveis(i: Int): List<Pair<ContadorMagic, Int>> =
+        ContadorMagic.entries.map { it to valorContador(i, it) }.filter { it.second > 0 }
+
+    fun ignorarDerrota(i: Int) = copy(derrotaIgnorada = derrotaIgnorada + i)
+
+    fun mudarMana(cor: Int, delta: Int) = copy(mana = mana.mapIndexed { k, v -> if (k == cor) maxOf(0, v + delta) else v })
+
+    fun perfil(i: Int, nome: String, cores: Set<CorMagic>) = copy(
+        jogadores = jogadores.mapIndexed { k, j -> if (k == i) j.copy(nome = nome, cores = CoresDeck.normalizar(cores)) else j },
+    )
+
+    /** Mesmos jogadores (nome e cores) e formato, tudo zerado. */
+    fun reiniciada() = nova(formato, n, this)
+
+    companion object {
+        const val MIN_JOGADORES = 2
+        const val MAX_JOGADORES = 6
+
+        /** Partida nova. Reaproveita nome e cores de quem estava sentado em cada lugar, se houver. */
+        fun nova(formato: FormatoMagic, n: Int, anterior: PartidaMagic? = null): PartidaMagic {
+            val q = n.coerceIn(MIN_JOGADORES, MAX_JOGADORES)
+            return PartidaMagic(
+                formato = formato,
+                jogadores = List(q) { i ->
+                    val velho = anterior?.jogadores?.getOrNull(i)
+                    JogadorMagic(velho?.nome ?: "Jogador ${i + 1}", velho?.cores ?: setOf(CorMagic.C), vida = formato.vidaInicial)
+                },
+            )
+        }
+    }
+}

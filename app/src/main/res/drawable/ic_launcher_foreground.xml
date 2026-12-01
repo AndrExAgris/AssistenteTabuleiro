@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- Dado em laranja (cor primária padrão do Open Design) com os pontos vazados. -->
+    <path android:fillColor="@color/od_laranja" android:fillType="evenOdd"
+        android:pathData="M40,32h28a8,8 0,0 1,8 8v28a8,8 0,0 1,-8 8h-28a8,8 0,0 1,-8 -8v-28a8,8 0,0 1,8 -8z
+        M44,40.5a3.5,3.5 0,1 0,0.01 0z
+        M64,40.5a3.5,3.5 0,1 0,0.01 0z
+        M54,50.5a3.5,3.5 0,1 0,0.01 0z
+        M44,60.5a3.5,3.5 0,1 0,0.01 0z
+        M64,60.5a3.5,3.5 0,1 0,0.01 0z" />
+</vector>

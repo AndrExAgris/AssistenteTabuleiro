@@ -1,0 +1,65 @@
+package io.github.andrexagris.assistentetabuleiro.catalogo
+
+import androidx.compose.ui.graphics.vector.ImageVector
+import io.github.andrexagris.assistentetabuleiro.ui.AtIcones
+
+enum class Grupo(val id: String, val nome: String, val descricao: String, val icone: ImageVector) {
+    Magic("magic", "Magic", "Contador de vida", AtIcones.Cards),
+    Calculadoras("calculadoras", "Calculadoras", "Contas de fim de jogo", AtIcones.Calculator),
+    Placares("placares", "Placares", "Pontos, truco e contadores", AtIcones.Scoreboard),
+    Mesa("mesa", "Mesa", "Turnos, tempo, quem começa e votação", AtIcones.Users),
+    Sorteios("sorteios", "Sorteios", "Dados, moeda, cartas e mais", AtIcones.Dice5),
+    Utilitarios("utilitarios", "Utilitários", "Notas, quadro branco e calculadora", AtIcones.Tool);
+
+    companion object {
+        fun deId(id: String?) = entries.firstOrNull { it.id == id }
+    }
+}
+
+/**
+ * Uma ferramenta do app. [telaCheia]: a tela ocupa tudo, sem a barra superior (contador de vida, relógio…).
+ * [partida]: é usada durante a partida e mostra o atalho para os utilitários.
+ */
+data class Ferramenta(
+    val id: String,
+    val grupo: Grupo,
+    val nome: String,
+    val descricao: String,
+    val icone: ImageVector,
+    val telaCheia: Boolean = false,
+    val partida: Boolean = true,
+)
+
+object Catalogo {
+    val ferramentas: List<Ferramenta> = listOf(
+        Ferramenta("magic.vida", Grupo.Magic, "Contador de vida", "De 2 a 6 jogadores, 60 cartas ou Commander", AtIcones.Heart, telaCheia = true),
+
+        Ferramenta("calc.7wonders", Grupo.Calculadoras, "7 Wonders", "Pontuação de fim de jogo e sorteio de maravilhas", AtIcones.BuildingMonument),
+
+        Ferramenta("placar.rodadas", Grupo.Placares, "Placar por rodadas", "Canastra, buraco, pife, cacheta e qualquer jogo de somar", AtIcones.Table),
+        Ferramenta("placar.truco", Grupo.Placares, "Placar de truco", "Duas duplas, de 1 a 12, melhor de 3", AtIcones.PlayCard),
+        Ferramenta("placar.contadores", Grupo.Placares, "Contadores livres", "Contadores por jogador e da mesa", AtIcones.Numbers),
+
+        Ferramenta("mesa.turnos", Grupo.Mesa, "Turno e rodada", "De quem é a vez e em que rodada estão", AtIcones.Refresh),
+        Ferramenta("mesa.ampulheta", Grupo.Mesa, "Ampulheta", "Temporizador de decisão", AtIcones.Hourglass),
+        Ferramenta("mesa.xadrez", Grupo.Mesa, "Relógio de xadrez", "Dois jogadores, com acréscimo opcional", AtIcones.Clock, telaCheia = true),
+        Ferramenta("mesa.dedo", Grupo.Mesa, "Escolher pelo dedo", "Todos encostam um dedo e o app sorteia", AtIcones.HandFinger, telaCheia = true),
+        Ferramenta("mesa.votacao", Grupo.Mesa, "Votação anônima", "Passe o celular e revele no fim", AtIcones.Checkbox),
+
+        Ferramenta("sorteio.dados", Grupo.Sorteios, "Dados", "Do d2 ao d100, vários de uma vez", AtIcones.Dice5),
+        Ferramenta("sorteio.moeda", Grupo.Sorteios, "Cara ou coroa", "Uma ou várias moedas", AtIcones.Coin),
+        Ferramenta("sorteio.cartas", Grupo.Sorteios, "Cartas", "Baralho francês, espanhol e tarô", AtIcones.Cards),
+        Ferramenta("sorteio.generico", Grupo.Sorteios, "Sorteios", "Número, cor, letra, lista, país, data e horário", AtIcones.ArrowsShuffle),
+
+        Ferramenta("util.notas", Grupo.Utilitarios, "Bloco de notas", "Um texto só, salvo a cada letra", AtIcones.Notes, partida = false),
+        Ferramenta("util.quadro", Grupo.Utilitarios, "Quadro branco", "Desenhe com o dedo", AtIcones.Brush, telaCheia = true, partida = false),
+        Ferramenta("util.calculadora", Grupo.Utilitarios, "Calculadora", "Com potência, raiz, porcentagem e divisão para baixo", AtIcones.Calculator, partida = false),
+    )
+
+    private val porId = ferramentas.associateBy { it.id }
+    fun ferramenta(id: String?): Ferramenta? = porId[id]
+    fun doGrupo(g: Grupo) = ferramentas.filter { it.grupo == g }
+
+    /** Os utilitários do atalho rápido dentro das ferramentas de partida. */
+    val utilitarios = listOf("util.notas", "util.calculadora", "util.quadro")
+}
