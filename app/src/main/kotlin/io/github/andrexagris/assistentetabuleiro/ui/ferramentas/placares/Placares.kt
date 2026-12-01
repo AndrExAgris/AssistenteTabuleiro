@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -138,6 +139,7 @@ private fun ConfigRodadas(padding: PaddingValues, atual: PlacarRodadas, aoComeca
 
 private val COL_RODADA: Dp = 44.dp
 private val COL_PONTO: Dp = 84.dp
+private const val COLUNAS_SEM_ROLAR = 4
 
 @Composable
 private fun JogoRodadas(padding: PaddingValues, p: PlacarRodadas, mudar: (PlacarRodadas) -> Unit, aoConfigurar: () -> Unit) {
@@ -158,12 +160,15 @@ private fun JogoRodadas(padding: PaddingValues, p: PlacarRodadas, mudar: (Placar
                 Text(vencedores.joinToString(" e ") { p.participantes[it] } + if (vencedores.size > 1) " empataram" else " venceu", style = OdTema.tipografia.uiSubtitulo, color = c.texto)
             }
         }
-        Column(Modifier.horizontalScroll(rolagem)) {
+        // Até 4 participantes, as colunas dividem a largura da tela; com mais, têm largura fixa e a tabela rola de lado.
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val colPonto = if (p.n <= COLUNAS_SEM_ROLAR) (maxWidth - COL_RODADA) / maxOf(1, p.n) else COL_PONTO
+        Column(if (p.n <= COLUNAS_SEM_ROLAR) Modifier else Modifier.horizontalScroll(rolagem)) {
             // Cabeçalho com nomes e totais (sempre visível no topo da tabela).
             Row(verticalAlignment = Alignment.Bottom) {
                 Text("#", style = OdTema.tipografia.uiPequeno, color = c.texto2, modifier = Modifier.width(COL_RODADA))
                 p.participantes.forEachIndexed { j, n ->
-                    Column(Modifier.width(COL_PONTO).padding(end = OdEspacos.e1)) {
+                    Column(Modifier.width(colPonto).padding(end = OdEspacos.e1)) {
                         Text(n, style = OdTema.tipografia.uiPequeno.copy(fontWeight = FontWeight.SemiBold), color = if (j in eliminados) c.textoDesabilitado else c.texto, maxLines = 2)
                         val total = if (vidas != null) "${vidas[j]} vidas" else totais[j].toString()
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -179,16 +184,17 @@ private fun JogoRodadas(padding: PaddingValues, p: PlacarRodadas, mudar: (Placar
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text("${k + 1}", style = OdTema.tipografia.uiPequeno, color = c.texto2, modifier = Modifier.width(COL_RODADA))
-                    r.forEach { v -> Text(v.toString(), style = OdTema.tipografia.leitura, color = c.texto, modifier = Modifier.width(COL_PONTO)) }
+                    r.forEach { v -> Text(v.toString(), style = OdTema.tipografia.leitura, color = c.texto, modifier = Modifier.width(colPonto)) }
                 }
             }
             // Linha de lançamento.
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = OdEspacos.e2)) {
                 Text("${p.rodadas.size + 1}", style = OdTema.tipografia.uiPequeno, color = c.texto2, modifier = Modifier.width(COL_RODADA))
                 repeat(p.n) { j ->
-                    CampoPonto(lancamento[j], j !in eliminados, "Pontos de ${p.participantes[j]} na rodada") { lancamento[j] = it }
+                    CampoPonto(lancamento[j], j !in eliminados, "Pontos de ${p.participantes[j]} na rodada", colPonto) { lancamento[j] = it }
                 }
             }
+        }
         }
         OdBotao(
             if (vidas != null) "Lançar vidas perdidas" else "Lançar rodada",
@@ -216,7 +222,7 @@ private fun JogoRodadas(padding: PaddingValues, p: PlacarRodadas, mudar: (Placar
 }
 
 @Composable
-private fun CampoPonto(valor: Int?, habilitado: Boolean, descricao: String, aoMudar: (Int?) -> Unit) {
+private fun CampoPonto(valor: Int?, habilitado: Boolean, descricao: String, largura: Dp, aoMudar: (Int?) -> Unit) {
     val c = OdTema.cores
     var texto by remember(valor == null) { mutableStateOf(valor?.toString() ?: "") }
     val forma = RoundedCornerShape(OdRaios.controle)
@@ -230,7 +236,7 @@ private fun CampoPonto(valor: Int?, habilitado: Boolean, descricao: String, aoMu
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
         textStyle = OdTema.tipografia.leitura.copy(color = if (habilitado) c.texto else c.textoDesabilitado, textAlign = TextAlign.Center),
         cursorBrush = SolidColor(c.primaria.cor),
-        modifier = Modifier.padding(end = OdEspacos.e1).width(COL_PONTO - OdEspacos.e1).height(52.dp)
+        modifier = Modifier.padding(end = OdEspacos.e1).width(largura - OdEspacos.e1).height(52.dp)
             .background(c.superficieSutil, forma).border(OdMedidas.bordaFina, c.bordaControle, forma).semantics { contentDescription = descricao },
         decorationBox = { campo -> Box(contentAlignment = Alignment.Center) { campo() } },
     )

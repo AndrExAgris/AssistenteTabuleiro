@@ -62,6 +62,7 @@ object AtIcones {
     val Numbers: ImageVector by lazy { tabler("numbers", false, "M8 10v-7l-2 2", "M6 16a2 2 0 1 1 4 0c0 .591 -.601 1.46 -1 2l-3 3h4", "M15 14a2 2 0 1 0 2 -2a2 2 0 1 0 -2 -2", "M6.5 10h3") }
     val Palette: ImageVector by lazy { tabler("palette", false, "M12 21a9 9 0 0 1 0 -18c4.97 0 9 3.582 9 8c0 1.06 -.474 2.078 -1.318 2.828c-.844 .75 -1.989 1.172 -3.182 1.172h-2.5a2 2 0 0 0 -1 3.75a1.3 1.3 0 0 1 -1 2.25", "M7.5 10.5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0", "M11.5 7.5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0", "M15.5 10.5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0") }
     val Pencil: ImageVector by lazy { tabler("pencil", false, "M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4", "M13.5 6.5l4 4") }
+    val Photo: ImageVector by lazy { tabler("photo", false, "M15 8h.01", "M3 6a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v12a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3v-12", "M3 16l5 -5c.928 -.893 2.072 -.893 3 0l5 5", "M14 14l1 -1c.928 -.893 2.072 -.893 3 0l3 3") }
     val PlayCard: ImageVector by lazy { tabler("play-card", false, "M19 5v14a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2", "M8 6h.01", "M16 18h.01", "M12 16l-3 -4l3 -4l3 4l-3 4") }
     val Plus: ImageVector by lazy { tabler("plus", false, "M12 5l0 14", "M5 12l14 0") }
     val ReceiptTax: ImageVector by lazy { tabler("receipt-tax", false, "M9 14l6 -6", "M9 8.5a.5 .5 0 1 0 1 0a.5 .5 0 1 0 -1 0", "M14 13.5a.5 .5 0 1 0 1 0a.5 .5 0 1 0 -1 0", "M5 21v-16a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v16l-3 -2l-2 2l-2 -2l-2 2l-2 -2l-3 2") }

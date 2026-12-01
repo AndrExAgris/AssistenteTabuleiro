@@ -251,7 +251,7 @@ private fun BlocoJogador(
     }
 
     BoxWithConstraints(Modifier.fillMaxSize().clip(forma)) {
-        FundoJogador(j.aparencia, j.cores, semente = i * 7919 + j.nome.hashCode(), forma)
+        FundoJogador(j.aparencia, j.cores, semente = i * 7919 + j.nome.hashCode(), forma, imagem = j.imagem)
         // A vida (até 3 algarismos) e os sinais ao lado precisam caber no centro, entre as colunas dos lados.
         val larguraCentro = maxWidth - (if (partida.formato.comandante) 52.dp else 0.dp) - 52.dp - OdEspacos.e4
         val tamVida: Dp = min(maxHeight * 0.42f, larguraCentro * 0.30f)
@@ -275,7 +275,7 @@ private fun BlocoJogador(
                 Text("−", style = estiloSinal, color = texto, modifier = Modifier.padding(end = tamVida * 0.12f))
                 val estiloVida = OdTema.tipografia.leituraDestaque.copy(fontSize = tamVida.value.sp, lineHeight = tamVida.value.sp, shadow = sombra, fontWeight = FontWeight.SemiBold)
                 // Neon: só o contorno do número, nas cores acesas do deck.
-                val contorno = with(LocalDensity.current) { (tamVida * 0.035f).toPx() }
+                val contorno = with(LocalDensity.current) { (tamVida * 0.05f).toPx() }
                 Text(
                     j.vida.toString(),
                     style = if (neon) estiloVida.merge(TextStyle(brush = pincelNeon(j.cores), drawStyle = Stroke(width = contorno))) else estiloVida,

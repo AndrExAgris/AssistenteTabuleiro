@@ -300,7 +300,7 @@ fun AtVazio(icone: ImageVector, titulo: String, texto: String, acao: String? = n
 
 /** Chip selecionável (filtros e opções rápidas). */
 @Composable
-fun AtChip(texto: String, selecionado: Boolean, aoClicar: () -> Unit, modifier: Modifier = Modifier) {
+fun AtChip(texto: String, selecionado: Boolean, aoClicar: () -> Unit, modifier: Modifier = Modifier, marca: Boolean = true) {
     val c = OdTema.cores
     val forma = RoundedCornerShape(OdRaios.total)
     Box(
@@ -314,7 +314,7 @@ fun AtChip(texto: String, selecionado: Boolean, aoClicar: () -> Unit, modifier: 
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(OdEspacos.e1),
         ) {
-            if (selecionado) Icon(OdIcones.Marca, null, Modifier.size(16.dp), tint = c.primaria.sobre)
+            if (selecionado && marca) Icon(OdIcones.Marca, null, Modifier.size(16.dp), tint = c.primaria.sobre)
             Text(
                 texto, style = OdTema.tipografia.uiMedio.copy(fontWeight = if (selecionado) FontWeight.SemiBold else FontWeight.Medium),
                 color = if (selecionado) c.primaria.sobre else c.texto, maxLines = 1,

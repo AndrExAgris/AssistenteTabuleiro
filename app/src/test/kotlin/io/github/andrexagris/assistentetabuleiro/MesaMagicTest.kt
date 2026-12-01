@@ -1,6 +1,5 @@
 package io.github.andrexagris.assistentetabuleiro
 
-import io.github.andrexagris.assistentetabuleiro.ui.ferramentas.magic.FaixasDiagonais
 import io.github.andrexagris.assistentetabuleiro.ui.ferramentas.magic.Lugar
 import io.github.andrexagris.assistentetabuleiro.ui.ferramentas.magic.lugares
 import org.junit.Assert.assertEquals
@@ -22,14 +21,5 @@ class MesaMagicTest {
     @Test fun cadaJogadorSeVePertoDeSi() {
         // Visto do próprio lugar, o bloco de cada jogador encosta na borda de baixo.
         for (n in 2..6) lugares(n).forEach { l -> assertEquals(1f, l.vistoDe(l.graus).base, 1e-6f) }
-    }
-
-    @Test fun faixasDiagonaisTemAMesmaArea() {
-        for (n in 3..5) {
-            val divisas = (0..n).map { FaixasDiagonais.divisa(it.toFloat() / n) }
-            divisas.zipWithNext().forEach { (a, b) -> assertEquals(1f / n, FaixasDiagonais.area(b) - FaixasDiagonais.area(a), 1e-5f) }
-        }
-        assertEquals(0f, FaixasDiagonais.divisa(0f), 0f)
-        assertEquals(1f, FaixasDiagonais.divisa(1f), 1e-6f)
     }
 }

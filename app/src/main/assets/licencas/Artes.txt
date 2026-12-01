@@ -44,6 +44,10 @@ Moeda em pixel art
   https://commons.wikimedia.org/wiki/File:I_GoldCoin.png
   Os dois lados (estrela e coroa no miolo) foram feitos para o app (ferramentas/gerar_moeda_pixel.py).
 
+Cores e símbolos de mana do Magic
+  As cores base seguem as dos símbolos de mana das cartas de Magic: The Gathering (Wizards of the Coast),
+  como o Scryfall as reproduz. As texturas e os fundos são gerados pelo app.
+
 Dados e roleta
   Desenhos próprios do projeto, sob a licença do app (GNU GPL 3.0). O visual dos dados segue o do Jogos
   Abertos, do mesmo autor e com a mesma licença. O som da roleta é gerado pelo próprio app.

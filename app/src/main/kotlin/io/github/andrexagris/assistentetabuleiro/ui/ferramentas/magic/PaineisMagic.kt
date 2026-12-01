@@ -46,6 +46,14 @@ import io.github.andrexagris.assistentetabuleiro.ui.kit.AtChip
 import io.github.andrexagris.assistentetabuleiro.ui.kit.AtLinhaContador
 import io.github.andrexagris.assistentetabuleiro.ui.kit.textoSobre
 import io.github.andrexagris.opendesign.OdBotao
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import io.github.andrexagris.opendesign.OdEspacos
 import io.github.andrexagris.opendesign.OdInterruptor
 import io.github.andrexagris.opendesign.OdMedidas
@@ -82,16 +90,49 @@ fun EditorPerfil(i: Int, partida: PartidaMagic, mudar: Atualizar) {
         }
         Text(CoresDeck.combinacao(j.cores).nome, style = OdTema.tipografia.uiSubtitulo, color = OdTema.cores.texto)
         Text("Aparência do bloco", style = OdTema.tipografia.uiMedio, color = OdTema.cores.texto)
-        OdSegmentado(AparenciaMagic.entries.map { it to it.nome }, j.aparencia, { a -> mudar { it.mudarAparencia(i, a) } }, Modifier.fillMaxWidth())
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
+            AparenciaMagic.entries.forEach { a -> AtChip(a.nome, j.aparencia == a, { mudar { it.mudarAparencia(i, a) } }, marca = false) }
+        }
         AtAjuda(
             when (j.aparencia) {
-                AparenciaMagic.Fluida -> "Tinta em ondas, com três tons de cada cor."
-                AparenciaMagic.Chapada -> "Cor lisa; com várias cores, faixas diagonais do mesmo tamanho."
-                AparenciaMagic.Pastel -> "Cor lisa em tom claro e suave, com texto escuro."
-                AparenciaMagic.Neon -> "Fundo preto; o número e a borda acesos nas cores do deck."
+                AparenciaMagic.Chapada -> "Cor lisa, nas cores dos símbolos de mana."
+                AparenciaMagic.Fluida -> "Tinta que se mexe devagar, com três tons de cada cor."
+                AparenciaMagic.Neon -> "Fundo escuro; o número e a borda acesos nas cores do deck."
+                AparenciaMagic.Texturizada -> "Uma textura por cor: céu (branco), água (azul), névoa (preto), fogo (vermelho), mata (verde) e pedra (incolor)."
+                AparenciaMagic.Imagem -> "Uma imagem sua no fundo do bloco."
             },
         )
+        if (j.aparencia == AparenciaMagic.Imagem) EscolherImagem(i, j.imagem, mudar)
     }
+}
+
+/**
+ * Escolhe a imagem de fundo pelo seletor de fotos do Android (não precisa de permissão). A imagem é copiada,
+ * reduzida, para a pasta do app; a anterior do jogador é apagada.
+ */
+@Composable
+private fun EscolherImagem(i: Int, atual: String?, mudar: Atualizar) {
+    val contexto = LocalContext.current
+    val escopo = rememberCoroutineScope()
+    var erro by remember { mutableStateOf(false) }
+    val seletor = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        escopo.launch {
+            val novo = withContext(Dispatchers.IO) { ImagensFundo.salvar(contexto, uri) }
+            erro = novo == null
+            if (novo != null) {
+                atual?.let { ImagensFundo.apagar(contexto, it) }
+                mudar { it.mudarImagem(i, novo) }
+            }
+        }
+    }
+    OdBotao(
+        if (atual == null) "Escolher imagem" else "Trocar imagem",
+        { seletor.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+        Modifier.fillMaxWidth(), icone = AtIcones.Photo,
+    )
+    if (erro) AtAjuda("Não consegui abrir essa imagem.")
+    else if (atual == null) AtAjuda("Sem imagem, o bloco fica com a cor chapada.")
 }
 
 /** Símbolo de mana marcável: círculo na cor da mana com a letra. */

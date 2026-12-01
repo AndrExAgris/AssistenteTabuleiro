@@ -43,12 +43,13 @@ ferramentas/               gerar_icones.py, sincronizar_opendesign.sh, criar_cha
 - Siga a seção do planejamento à risca, com os ajustes da v0.2.0: jogador 1 embaixo à esquerda e os outros em sentido horário (`lugares(n)`); vida no centro do bloco com "−" e "+" ao lado (as metades inteiras são tocáveis); nome centralizado no topo, descendo quando o botão central cai no meio da borda (`Lugar.botaoNoTopo`); taxa e dano compactos, no meio da altura à esquerda; à direita, os marcadores com valor, a mana do pool e o "+".
 - Perfil, marcadores, mana e dano de comandante abrem pop-ups grandes no centro (`PopupsMagic.kt`). Marcadores, mana e dano giram para o lado de quem tocou (`PopupMesa(graus = lugar.graus)`): dos lados ficam em paisagem. A mesa do dano é desenhada como o jogador a vê (`Lugar.vistoDe`), e o lugar do próprio jogador também conta (comandante roubado).
 - Mana é de cada jogador (`JogadorMagic.mana`), não da mesa. Dados e moeda do menu central usam as mesmas animações e a moeda escolhida na ferramenta. O perfil fica de pé, porque o teclado do Android não gira.
-- Aparência por jogador (`AparenciaMagic`, no perfil): fluida, chapada, pastel e neon (fundo preto, número só com contorno nas cores do deck).
-- Fluida (`CoresMagic.kt`): "tinta não misturada", com ruído, distorção do domínio e três tons por mana. Com duas cores é um degradê marmorizado; com três ou mais, faixas diagonais de mesma área (`FaixasDiagonais`) com divisas onduladas, porque lado a lado as cores das pontas sumiam. Calculada uma vez por bloco, em 1/4 da resolução e fora da thread principal; depois é imagem parada. Chapada e pastel usam as mesmas faixas, com divisas retas.
-- **Nenhuma animação** e nada rodando parado: `toqueSegurar` só tem trabalho com o dedo na tela; a variação some com um único `delay`.
+- Aparência por jogador (`AparenciaMagic`, no perfil, nesta ordem): chapada, fluida, neon, texturizada e imagem (sempre por último; o arquivo fica em `files/fundos`, `ImagensFundo.kt`).
+- Cores base (`corMana`): as dos símbolos de mana impressos nas cartas (svgs.scryfall.io/card-symbols). Preto e incolor são o mesmo cinza, como no jogo.
+- Chapada, fluida e texturizada são um shader AGSL só (`SHADER_FUNDO` em `CoresMagic.kt`, `RuntimeShader`, Android 13+). As regiões vêm de `logica/DistribuicaoCores` (2 cores: metade e metade; 3: três regiões; 4 ou 5: manchas aleatórias, fixas por jogador). Texturas: céu (W), água (U), névoa (B), fogo (R), mata (G), pedra (C).
+- Animação: só a fluida e a texturizada se mexem, devagar, a uns 20 quadros por segundo na GPU (`tempoAnimado`), e param com "remover animações" do sistema (lido ao abrir o app). Fora isso, nada rodando parado: `toqueSegurar` só trabalha com o dedo na tela; a variação some com um único `delay`. Com o fundo se mexendo, o `uiautomator dump` não consegue ler a tela; para testar, desligue as animações (`settings put global animator_duration_scale 0`) e reabra o app.
 - Mudanças sempre pela forma funcional `mudar { it.mudarVida(i, d) }`, para dois toques simultâneos não se atropelarem.
 - `Pedir60Hz()` escolhe o modo de tela mais perto de 60 Hz enquanto a tela está aberta.
-- As cores das manas (`CoresMagic.kt`, três tons cada) são cores do jogo, escritas à mão.
+- Pop-ups de dano e de mana são compactos (`PopupMesa(compacto = true)`, uns 60% da tela). O partner é uma coluna de botões, sem marca (`AtChip(marca = false)`).
 
 ## Open Design
 

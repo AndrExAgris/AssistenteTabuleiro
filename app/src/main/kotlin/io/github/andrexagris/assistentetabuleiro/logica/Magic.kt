@@ -60,9 +60,9 @@ object CoresDeck {
     }
 }
 
-/** Como o bloco do jogador é pintado. */
+/** Como o bloco do jogador é pintado, na ordem em que aparece para escolher (a imagem sempre por último). */
 enum class AparenciaMagic(val nome: String) {
-    Fluida("Fluida"), Chapada("Chapada"), Pastel("Pastel"), Neon("Neon"),
+    Chapada("Chapada"), Fluida("Fluida"), Neon("Neon"), Texturizada("Texturizada"), Imagem("Imagem"),
 }
 
 /** Contadores do lado direito do bloco. Só os que têm valor aparecem no bloco. */
@@ -98,6 +98,8 @@ data class JogadorMagic(
     val aparencia: AparenciaMagic = AparenciaMagic.Fluida,
     /** Mana flutuando no pool deste jogador, na ordem W, U, B, R, G, C. */
     val mana: List<Int> = List(6) { 0 },
+    /** Arquivo (na pasta do app) da imagem de fundo escolhida pelo jogador, para a aparência Imagem. */
+    val imagem: String? = null,
 ) {
     val taxa get() = 2 * lancamentos
     fun contador(c: ContadorMagic) = contadores[c] ?: 0
@@ -204,6 +206,10 @@ data class PartidaMagic(
         jogadores = jogadores.mapIndexed { k, j -> if (k == i) j.copy(aparencia = a) else j },
     )
 
+    fun mudarImagem(i: Int, arquivo: String?) = copy(
+        jogadores = jogadores.mapIndexed { k, j -> if (k == i) j.copy(imagem = arquivo, aparencia = if (arquivo != null) AparenciaMagic.Imagem else j.aparencia) else j },
+    )
+
     /** Mesmos jogadores (nome, cores e aparência) e formato, tudo zerado. */
     fun reiniciada() = nova(formato, n, this)
 
@@ -221,6 +227,7 @@ data class PartidaMagic(
                     JogadorMagic(
                         velho?.nome ?: "Jogador ${i + 1}", velho?.cores ?: setOf(CorMagic.C), vida = formato.vidaInicial,
                         aparencia = velho?.aparencia ?: AparenciaMagic.Fluida,
+                        imagem = velho?.imagem,
                     )
                 },
             )

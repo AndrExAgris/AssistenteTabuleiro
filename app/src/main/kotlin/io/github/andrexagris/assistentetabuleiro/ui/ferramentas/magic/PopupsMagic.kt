@@ -63,7 +63,7 @@ import io.github.andrexagris.opendesign.OdTipoBotao
  * e recebe uma altura fixa (para quem precisa saber o espaço que tem).
  */
 @Composable
-fun PopupMesa(titulo: String, aoFechar: () -> Unit, graus: Int = 0, rolar: Boolean = true, conteudo: @Composable ColumnScope.() -> Unit) {
+fun PopupMesa(titulo: String, aoFechar: () -> Unit, graus: Int = 0, rolar: Boolean = true, compacto: Boolean = false, conteudo: @Composable ColumnScope.() -> Unit) {
     val c = OdTema.cores
     BackHandler(onBack = aoFechar)
     Box(
@@ -73,8 +73,13 @@ fun PopupMesa(titulo: String, aoFechar: () -> Unit, graus: Int = 0, rolar: Boole
         BoxWithConstraints(Modifier.fillMaxSize().girado(graus), contentAlignment = Alignment.Center) {
             val forma = RoundedCornerShape(OdRaios.flutuante)
             val paisagem = maxWidth > maxHeight
-            val tamanho = if (paisagem) Modifier.width(minOf(maxWidth * 0.94f, 820.dp)).height(maxHeight * 0.92f)
-            else Modifier.width(minOf(maxWidth * 0.94f, 560.dp)).heightIn(min = maxHeight * 0.5f, max = maxHeight * 0.78f)
+            // Compacto (dano, mana): uns 60% da tela, para a mesa continuar aparecendo em volta.
+            val tamanho = when {
+                paisagem && compacto -> Modifier.width(minOf(maxWidth * 0.66f, 640.dp)).height(maxHeight * 0.86f)
+                paisagem -> Modifier.width(minOf(maxWidth * 0.94f, 820.dp)).height(maxHeight * 0.92f)
+                compacto -> Modifier.width(minOf(maxWidth * 0.92f, 480.dp)).heightIn(max = maxHeight * 0.6f)
+                else -> Modifier.width(minOf(maxWidth * 0.94f, 560.dp)).heightIn(min = maxHeight * 0.5f, max = maxHeight * 0.78f)
+            }
             Column(
                 tamanho.background(c.superficieElevada, forma).border(OdMedidas.bordaFina, c.borda, forma)
                     .clickable(remember { MutableInteractionSource() }, indication = null) {}
@@ -146,18 +151,15 @@ fun PopupDano(i: Int, partida: PartidaMagic, mudar: Atualizar, aoFechar: () -> U
     val j = partida.jogadores.getOrNull(i) ?: return aoFechar()
     val graus = lugares(partida.n)[i].graus
     val paisagem = graus % 180 != 0
-    val ajuda = "Cada lugar é o comandante de quem senta ali. O seu lugar conta o dano do seu próprio comandante, se alguém o roubar. Tocar muda 1, segurar muda 10. 21 de um mesmo comandante derrota."
-    PopupMesa("Dano de comandante em ${j.nome}", aoFechar, graus, rolar = !paisagem) {
+    PopupMesa("Dano de comandante em ${j.nome}", aoFechar, graus, rolar = !paisagem, compacto = true) {
         if (paisagem) {
             Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(OdEspacos.e3)) {
                 BoxWithConstraints(Modifier.weight(1f).fillMaxHeight()) { MesaDano(i, partida, mudar, graus, maxWidth, maxHeight) }
-                Column(Modifier.width(210.dp).fillMaxHeight().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(OdEspacos.e1)) {
-                    AtAjuda(ajuda)
+                Column(Modifier.width(150.dp).fillMaxHeight().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Partner(i, partida, mudar)
                 }
             }
         } else {
-            AtAjuda(ajuda)
             BoxWithConstraints(Modifier.fillMaxWidth()) {
                 val lado = minOf(maxWidth, 420.dp)
                 Box(Modifier.align(Alignment.Center)) { MesaDano(i, partida, mudar, graus, lado, lado) }
@@ -183,12 +185,10 @@ private fun MesaDano(i: Int, partida: PartidaMagic, mudar: Atualizar, graus: Int
 @Composable
 private fun Partner(i: Int, partida: PartidaMagic, mudar: Atualizar) {
     val j = partida.jogadores[i]
-    Text("Partner", style = OdTema.tipografia.uiMedio, color = OdTema.cores.texto, modifier = Modifier.padding(top = OdEspacos.e2))
-    AtAjuda("Marque quem joga com dois comandantes: o dano daquele oponente vira dois contadores.")
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2), verticalArrangement = Arrangement.spacedBy(OdEspacos.e1)) {
-        partida.jogadores.forEachIndexed { k, o ->
-            AtChip(o.nome, j.dano[k]?.partner == true, { mudar { it.alternarPartner(i, k) } })
-        }
+    // Um embaixo do outro, para ocupar pouco espaço; ligado fica laranja (sem marca).
+    Text("Partner", style = OdTema.tipografia.uiMedio, color = OdTema.cores.texto)
+    partida.jogadores.forEachIndexed { k, o ->
+        AtChip(o.nome, j.dano[k]?.partner == true, { mudar { it.alternarPartner(i, k) } }, Modifier.fillMaxWidth(), marca = false)
     }
 }
 
@@ -198,7 +198,7 @@ private fun CelulaDano(i: Int, k: Int, partida: PartidaMagic, mudar: Atualizar) 
     val forma = RoundedCornerShape(OdRaios.controle)
     val texto = corTexto(o.aparencia, o.cores)
     Box(Modifier.fillMaxSize().clip(forma), contentAlignment = Alignment.Center) {
-        FundoJogador(o.aparencia, o.cores, k * 7919 + o.nome.hashCode(), forma)
+        FundoJogador(o.aparencia, o.cores, k * 7919 + o.nome.hashCode(), forma, imagem = o.imagem, animar = false)
         val d = partida.jogadores[i].dano[k]
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center, modifier = Modifier.padding(2.dp)) {
             // O próprio lugar também conta: alguém pode roubar o comandante do jogador e atacar com ele.
@@ -244,7 +244,7 @@ fun PopupMana(i: Int, partida: PartidaMagic, mudar: Atualizar, aoFechar: () -> U
     val j = partida.jogadores.getOrNull(i) ?: return aoFechar()
     val graus = lugares(partida.n)[i].graus
     val porLinha = if (graus % 180 != 0) 2 else 1
-    PopupMesa("Mana de ${j.nome}", aoFechar, graus) {
+    PopupMesa("Mana de ${j.nome}", aoFechar, graus, compacto = true) {
         CorMagic.entries.withIndex().chunked(porLinha).forEach { linha ->
             Row(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e4)) {
                 linha.forEach { (k, cor) ->
