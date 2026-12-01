@@ -24,6 +24,7 @@ private fun tabler(nome: String, cheio: Boolean, vararg caminhos: String): Image
 
 /** Ícones Tabler do app (os dos componentes estão em OdIcones). Use com Icon(AtIcones.Dice, contentDescription = null): a cor vem do LocalContentColor. */
 object AtIcones {
+    val Abc: ImageVector by lazy { tabler("abc", false, "M3 16v-6a2 2 0 1 1 4 0v6", "M3 13h4", "M10 8v6a2 2 0 1 0 4 0v-1a2 2 0 1 0 -4 0v1", "M20.732 12a2 2 0 0 0 -3.732 1v1a2 2 0 0 0 3.726 1.01") }
     val ArrowBackUp: ImageVector by lazy { tabler("arrow-back-up", false, "M9 14l-4 -4l4 -4", "M5 10h11a4 4 0 1 1 0 8h-1") }
     val ArrowsExchange: ImageVector by lazy { tabler("arrows-exchange", false, "M7 10h14l-4 -4", "M17 14h-14l4 4") }
     val ArrowsShuffle: ImageVector by lazy { tabler("arrows-shuffle", false, "M18 4l3 3l-3 3", "M18 20l3 -3l-3 -3", "M3 7h3a5 5 0 0 1 5 5a5 5 0 0 0 5 5h5", "M21 7h-5a4.978 4.978 0 0 0 -3 1m-4 8a4.984 4.984 0 0 1 -3 1h-3") }
@@ -53,6 +54,7 @@ object AtIcones {
     val Heart: ImageVector by lazy { tabler("heart", false, "M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572") }
     val Hourglass: ImageVector by lazy { tabler("hourglass", false, "M6.5 7h11", "M6.5 17h11", "M6 20v-2a6 6 0 1 1 12 0v2a1 1 0 0 1 -1 1h-10a1 1 0 0 1 -1 -1", "M6 4v2a6 6 0 1 0 12 0v-2a1 1 0 0 0 -1 -1h-10a1 1 0 0 0 -1 1") }
     val Leaf: ImageVector by lazy { tabler("leaf", false, "M5 21c.5 -4.5 2.5 -8 7 -10", "M9 18c6.218 0 10.5 -3.288 11 -12v-2h-4.014c-9 0 -11.986 4 -12 9c0 1 0 3 2 5h3l.014 0") }
+    val List: ImageVector by lazy { tabler("list", false, "M9 6l11 0", "M9 12l11 0", "M9 18l11 0", "M5 6l0 .01", "M5 12l0 .01", "M5 18l0 .01") }
     val Menu2: ImageVector by lazy { tabler("menu-2", false, "M4 6l16 0", "M4 12l16 0", "M4 18l16 0") }
     val Minus: ImageVector by lazy { tabler("minus", false, "M5 12l14 0") }
     val Moon: ImageVector by lazy { tabler("moon", false, "M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454l0 .008") }

@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.runtime.Composable
 import io.github.andrexagris.assistentetabuleiro.ui.ferramentas.calculadoras.TelaSeteWonders
+import io.github.andrexagris.assistentetabuleiro.ui.ferramentas.dados.TelaDados
+import io.github.andrexagris.assistentetabuleiro.ui.ferramentas.dados.TelaWorldOfDarkness
 import io.github.andrexagris.assistentetabuleiro.ui.ferramentas.magic.TelaContadorVida
 import io.github.andrexagris.assistentetabuleiro.ui.ferramentas.mesa.TelaAmpulheta
 import io.github.andrexagris.assistentetabuleiro.ui.ferramentas.mesa.TelaDedo
@@ -14,13 +16,11 @@ import io.github.andrexagris.assistentetabuleiro.ui.ferramentas.placares.TelaCon
 import io.github.andrexagris.assistentetabuleiro.ui.ferramentas.placares.TelaPlacarRodadas
 import io.github.andrexagris.assistentetabuleiro.ui.ferramentas.placares.TelaPlacarTruco
 import io.github.andrexagris.assistentetabuleiro.ui.ferramentas.sorteios.TelaCartas
-import io.github.andrexagris.assistentetabuleiro.ui.ferramentas.sorteios.TelaDados
 import io.github.andrexagris.assistentetabuleiro.ui.ferramentas.sorteios.TelaMoeda
 import io.github.andrexagris.assistentetabuleiro.ui.ferramentas.sorteios.TelaSorteiosGenericos
 import io.github.andrexagris.assistentetabuleiro.ui.ferramentas.utilitarios.TelaCalculadora
 import io.github.andrexagris.assistentetabuleiro.ui.ferramentas.utilitarios.TelaNotas
 import io.github.andrexagris.assistentetabuleiro.ui.ferramentas.utilitarios.TelaQuadro
-import io.github.andrexagris.assistentetabuleiro.ui.ferramentas.utilitarios.TelaWorldOfDarkness
 import io.github.andrexagris.assistentetabuleiro.ui.kit.AcaoJogadores
 
 /** A tela de uma ferramenta: o conteúdo e, opcionalmente, ícones de ação para a barra superior. */
@@ -43,14 +43,14 @@ object Registro {
             "mesa.xadrez" to TelaDeFerramenta { TelaXadrez() },
             "mesa.dedo" to TelaDeFerramenta { TelaDedo() },
             "mesa.votacao" to TelaDeFerramenta { TelaVotacao(it) },
-            "sorteio.dados" to TelaDeFerramenta { TelaDados(it) },
+            "dados.comuns" to TelaDeFerramenta { TelaDados(it) },
+            "dados.wod" to TelaDeFerramenta { TelaWorldOfDarkness(it) },
             "sorteio.moeda" to TelaDeFerramenta { TelaMoeda(it) },
             "sorteio.cartas" to TelaDeFerramenta { TelaCartas(it) },
             "sorteio.generico" to TelaDeFerramenta { TelaSorteiosGenericos(it) },
             "util.notas" to TelaDeFerramenta { TelaNotas(it) },
             "util.quadro" to TelaDeFerramenta { TelaQuadro() },
             "util.calculadora" to TelaDeFerramenta { TelaCalculadora(it) },
-            "util.wod" to TelaDeFerramenta { TelaWorldOfDarkness(it) },
         )
     }
 

@@ -1,4 +1,4 @@
-package io.github.andrexagris.assistentetabuleiro.ui.ferramentas.sorteios
+package io.github.andrexagris.assistentetabuleiro.ui.ferramentas.dados
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
@@ -92,7 +92,7 @@ data class EstadoDados(
 
 @Composable
 fun TelaDados(padding: PaddingValues) {
-    var e by remember { Armazem.estado("sorteio.dados") { EstadoDados() } }
+    var e by remember { Armazem.estado("dados.comuns") { EstadoDados() } }
     var rolagens by remember { mutableIntStateOf(0) }
     var erro by remember { mutableStateOf<String?>(null) }
     fun rolar() {

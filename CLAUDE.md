@@ -1,6 +1,6 @@
 # Assistente Tabuleiro
 
-App Android nativo (Kotlin + Jetpack Compose) para jogos físicos de mesa: 18 ferramentas em seis grupos. A especificação está em `PLANEJAMENTO.md` e, em caso de dúvida, ela decide. No planejamento o app se chama "Ajudante de Mesa"/AssistenteMesa; o nome adotado é **Assistente Tabuleiro** (pacote `io.github.andrexagris.assistentetabuleiro`).
+App Android nativo (Kotlin + Jetpack Compose) para jogos físicos de mesa: 18 ferramentas em sete grupos (o planejamento tinha seis; o grupo Dados veio na v0.3.0, a pedido do André). A especificação está em `PLANEJAMENTO.md` e, em caso de dúvida, ela decide. No planejamento o app se chama "Ajudante de Mesa"/AssistenteMesa; o nome adotado é **Assistente Tabuleiro** (pacote `io.github.andrexagris.assistentetabuleiro`).
 
 ## Resumo
 
@@ -16,19 +16,19 @@ App Android nativo (Kotlin + Jetpack Compose) para jogos físicos de mesa: 18 fe
 app/src/main/kotlin/io/github/andrexagris/assistentetabuleiro/
   MainActivity.kt          tema (escuro por padrão), tela ligada, --es ferramenta <id> abre direto
   AssistenteApp.kt         Armazem.iniciar
-  catalogo/Catalogo.kt     Grupo (6, abreDireto no Magic) e Ferramenta (18): id, nome, ícone, telaCheia, partida
+  catalogo/Catalogo.kt     Grupo (7, abreDireto no Magic) e Ferramenta (18): id, nome, ícone, telaCheia, partida
   dados/Armazem.kt         estado de cada ferramenta em JSON no DataStore; Armazem.estado(chave) { padrão } é um MutableState único por chave
   dados/Jogadores.kt       lista de jogadores da partida (nome + cor = índice de OdCor)
-  logica/                  código puro, testado: Magic, SeteWonders, Truco, PlacarRodadas, Turnos, Votacao, Sorteio, Calculadora, Dados (expressão e WoD), Baralhos, Paises, NomesCores
+  logica/                  código puro, testado: Magic, Ampulheta (areia de verdade), SeteWonders, Truco, PlacarRodadas, Turnos, Votacao, Sorteio, Calculadora, Dados (expressão e WoD), Baralhos, Paises, NomesCores
   ui/App.kt                NavHost: inicio → grupo/{id} → ferramenta/{id}; configuracoes, jogadores, licencas
   ui/kit/                  Kit.kt (toqueSegurar, girado, SemBarrasDoSistema, AtLinhaContador, AtPainel…), Jogadores.kt (editor e folha da lista)
   ui/telas/                Início, Grupo, Ferramenta (barra + atalho de utilitários), Configurações, Licenças
   ui/ferramentas/Registro.kt   id → TelaDeFerramenta(acoes, conteudo)
-  ui/ferramentas/<grupo>/  magic, calculadoras, placares, mesa, sorteios, utilitarios
-app/src/main/assets/       cartas/ (tarô e espanhol em WebP), licencas/
-arte/                      digitalização da moeda de 1916 (origem dos dois lados)
+  ui/ferramentas/<grupo>/  magic, calculadoras, placares, mesa, sorteios, dados, utilitarios
+app/src/main/assets/       cartas/ (francês, espanhol e tarô em WebP), licencas/
+arte/                      fotos das moedas de 1916 e de 1889 (origem dos recortes)
 opendesign/                cópia do módulo Compose do Open Design (só o src; o build.gradle.kts é daqui)
-ferramentas/               gerar_icones.py, sincronizar_opendesign.sh, criar_chave.sh, converter_artes.py, recortar_moeda.py
+ferramentas/               gerar_icones.py, sincronizar_opendesign.sh, criar_chave.sh, converter_artes.py, recortar_moeda.py, gerar_cartas_francesas.py
 ```
 
 ## Como adicionar ou mudar uma ferramenta
@@ -40,8 +40,9 @@ ferramentas/               gerar_icones.py, sincronizar_opendesign.sh, criar_cha
 
 ## Contador de vida (prioridade)
 
-- Siga a seção do planejamento à risca, com os ajustes da v0.2.0: jogador 1 embaixo à esquerda e os outros em sentido horário (`lugares(n)`); vida no centro do bloco com "−" e "+" ao lado (as metades inteiras são tocáveis); nome centralizado no topo, descendo quando o botão central cai no meio da borda (`Lugar.botaoNoTopo`); taxa e dano no alto à esquerda.
-- Perfil, marcadores e dano de comandante abrem pop-ups grandes no centro (`PopupsMagic.kt`). Marcadores e dano giram para o lado de quem tocou (`PopupMesa(graus = lugar.graus)`): dos lados ficam em paisagem. A mesa do dano é desenhada como o jogador a vê (`Lugar.vistoDe`). O perfil fica de pé, porque o teclado do Android não gira.
+- Siga a seção do planejamento à risca, com os ajustes da v0.2.0: jogador 1 embaixo à esquerda e os outros em sentido horário (`lugares(n)`); vida no centro do bloco com "−" e "+" ao lado (as metades inteiras são tocáveis); nome centralizado no topo, descendo quando o botão central cai no meio da borda (`Lugar.botaoNoTopo`); taxa e dano compactos, no meio da altura à esquerda; à direita, os marcadores com valor, a mana do pool e o "+".
+- Perfil, marcadores, mana e dano de comandante abrem pop-ups grandes no centro (`PopupsMagic.kt`). Marcadores, mana e dano giram para o lado de quem tocou (`PopupMesa(graus = lugar.graus)`): dos lados ficam em paisagem. A mesa do dano é desenhada como o jogador a vê (`Lugar.vistoDe`), e o lugar do próprio jogador também conta (comandante roubado).
+- Mana é de cada jogador (`JogadorMagic.mana`), não da mesa. Dados e moeda do menu central usam as mesmas animações e a moeda escolhida na ferramenta. O perfil fica de pé, porque o teclado do Android não gira.
 - Aparência por jogador (`AparenciaMagic`, no perfil): fluida, chapada, pastel e neon (fundo preto, número só com contorno nas cores do deck).
 - Fluida (`CoresMagic.kt`): "tinta não misturada", com ruído, distorção do domínio e três tons por mana. Com duas cores é um degradê marmorizado; com três ou mais, faixas diagonais de mesma área (`FaixasDiagonais`) com divisas onduladas, porque lado a lado as cores das pontas sumiam. Calculada uma vez por bloco, em 1/4 da resolução e fora da thread principal; depois é imagem parada. Chapada e pastel usam as mesmas faixas, com divisas retas.
 - **Nenhuma animação** e nada rodando parado: `toqueSegurar` só tem trabalho com o dedo na tela; a variação some com um único `delay`.
@@ -55,7 +56,7 @@ ferramentas/               gerar_icones.py, sincronizar_opendesign.sh, criar_cha
 - Feito até agora: `rememberOdPreferencias(padrao = …)` (tema escuro por padrão) e a correção do `aoAgir` nomeado em `Configuracoes.kt`.
 - O `opendesign/build.gradle.kts` daqui não tem o plugin `kotlin.android` (o AGP 9 já traz o Kotlin), compila com `compileSdk` 37.2 e usa o BOM do app.
 - Regras: só `OdTema.cores/tipografia/densidade` e `OdEspacos/OdRaios/OdMedidas`, componentes `Od*`, ícones Tabler (`AtIcones`, gerados). Componente próprio do app tem prefixo `At`. Estado nunca só por cor. Toque de 48 dp.
-- Exceções de cor: manas do Magic, peças e objetos desenhados (dados, cartas francesas, madeira e areia da ampulheta) e a cor sorteada. O quadro branco usa as cores de estado do tema escuro.
+- Exceções de cor: manas do Magic, peças e objetos desenhados (dados, moedas de R$ 1 e cartoon, madeira e areia da ampulheta) e a cor sorteada. O quadro branco usa as cores de estado do tema escuro.
 
 ## Código
 
@@ -79,5 +80,5 @@ ferramentas/               gerar_icones.py, sincronizar_opendesign.sh, criar_cha
 
 - Emulador: `~/Android/Sdk/emulator/emulator -avd ft35 -no-window -no-audio` (ou `ft33`); `adb` em `~/Android/Sdk/platform-tools/adb`.
 - v0.1.0: as 17 telas abriram sem travar no Android 15 (debug e release com R8) e no Android 13 (release). Testados no emulador: layouts do contador de 2 a 6 jogadores, perfis e cores do deck, contadores, dano de comandante até a derrota e o desfazer, o fluxo do 7 Wonders, dados, moeda, tarô e quadro branco.
-- v0.3.0: no emulador Android 15, conferidas as quatro aparências, as cinco cores em faixas, o perfil no centro e os pop-ups de dano e de marcadores girados para os jogadores da esquerda e da direita.
+- v0.3.0: no emulador Android 15, conferidos a mana por jogador, o dano do próprio comandante, dados e moeda animados no menu, as quatro moedas, as cartas francesas, a grade de sorteios, o grupo Dados e a ampulheta de verdade (virando pelo sensor simulado: `adb emu sensor set acceleration 0:-9.8:0`); e as quatro aparências, as cinco cores em faixas, o perfil no centro e os pop-ups de dano e de marcadores girados para os jogadores da esquerda e da direita.
 - v0.2.0: no emulador Android 15, conferidos o contador com 2, 4 e 5 jogadores (tinta, nomes, pop-ups de dano e marcadores), Magic abrindo direto, dados, moeda, ampulheta e World of Darkness.

@@ -127,7 +127,7 @@ fun TelaCartas(padding: PaddingValues) {
     }
 }
 
-/** Carta com arte (espanhol, tarô) carregada dos assets, ou francesa desenhada no estilo do Jogos Abertos. */
+/** Carta com a arte dos assets. Se a imagem faltar, a francesa é desenhada com o valor e o naipe. */
 @Composable
 fun ImagemCarta(carta: Carta, invertida: Boolean, largura: Dp) {
     val forma = RoundedCornerShape(largura * 0.06f)

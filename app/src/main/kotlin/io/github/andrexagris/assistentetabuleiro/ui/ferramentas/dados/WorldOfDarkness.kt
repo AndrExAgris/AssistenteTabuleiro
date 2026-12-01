@@ -1,4 +1,4 @@
-package io.github.andrexagris.assistentetabuleiro.ui.ferramentas.utilitarios
+package io.github.andrexagris.assistentetabuleiro.ui.ferramentas.dados
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -32,7 +32,6 @@ import io.github.andrexagris.assistentetabuleiro.logica.TipoWod
 import io.github.andrexagris.assistentetabuleiro.logica.WoD
 import io.github.andrexagris.assistentetabuleiro.logica.comNovo
 import io.github.andrexagris.assistentetabuleiro.ui.AtIcones
-import io.github.andrexagris.assistentetabuleiro.ui.ferramentas.sorteios.DadoAnimado
 import io.github.andrexagris.assistentetabuleiro.ui.kit.AtAjuda
 import io.github.andrexagris.assistentetabuleiro.ui.kit.AtColuna
 import io.github.andrexagris.assistentetabuleiro.ui.kit.AtLinhaContador
@@ -58,7 +57,7 @@ data class EstadoWod(
 /** Parada de d10 do World of Darkness: sucessos a partir do alvo, 1 tira sucesso, 10 rola de novo. */
 @Composable
 fun TelaWorldOfDarkness(padding: PaddingValues) {
-    var e by remember { Armazem.estado("util.wod") { EstadoWod() } }
+    var e by remember { Armazem.estado("dados.wod") { EstadoWod() } }
     var rolagens by remember { mutableIntStateOf(0) }
     val c = OdTema.cores
     AtColuna(padding) {

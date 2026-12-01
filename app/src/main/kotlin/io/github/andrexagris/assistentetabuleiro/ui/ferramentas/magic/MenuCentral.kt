@@ -24,6 +24,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -33,10 +34,14 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import io.github.andrexagris.assistentetabuleiro.logica.CorMagic
+import io.github.andrexagris.assistentetabuleiro.dados.Armazem
 import io.github.andrexagris.assistentetabuleiro.logica.FormatoMagic
 import io.github.andrexagris.assistentetabuleiro.logica.PartidaMagic
 import io.github.andrexagris.assistentetabuleiro.ui.AtIcones
+import io.github.andrexagris.assistentetabuleiro.ui.ferramentas.dados.DadoAnimado
+import io.github.andrexagris.assistentetabuleiro.ui.ferramentas.sorteios.EstadoMoeda
+import io.github.andrexagris.assistentetabuleiro.ui.ferramentas.sorteios.MoedaGirando
+import io.github.andrexagris.assistentetabuleiro.ui.ferramentas.sorteios.nomeLado
 import io.github.andrexagris.assistentetabuleiro.ui.kit.AtAjuda
 import io.github.andrexagris.assistentetabuleiro.ui.kit.AtLinhaContador
 import io.github.andrexagris.assistentetabuleiro.ui.kit.LocalNavegacao
@@ -54,7 +59,7 @@ import kotlin.random.Random
 
 private enum class TelaMenu(val titulo: String) {
     Principal("Opções da partida"), Perfis("Perfis dos jogadores"), Dados("Rolar dados"), Moeda("Jogar uma moeda"),
-    QuemComeca("Sortear quem começa"), Mana("Mana da mesa"), NovaPartida("Nova partida"),
+    QuemComeca("Sortear quem começa"), NovaPartida("Nova partida"),
 }
 
 /** Opções do botão central, por cima da mesa (sem girar: quem tocou lê). */
@@ -94,7 +99,6 @@ fun MenuCentral(partida: PartidaMagic, mudar: Atualizar, aoFechar: () -> Unit, a
                         ItemMenu("Rolar dados", AtIcones.Dice5) { tela = TelaMenu.Dados }
                         ItemMenu("Jogar uma moeda", AtIcones.Coin) { tela = TelaMenu.Moeda }
                         ItemMenu("Sortear quem começa", AtIcones.ArrowsShuffle) { tela = TelaMenu.QuemComeca }
-                        ItemMenu("Mana da mesa", AtIcones.Flame) { tela = TelaMenu.Mana }
                         ItemMenu("Utilitários", AtIcones.Tool) { utilitarios = true }
                         ItemMenu("Reiniciar partida", OdIcones.Restaurar) { confirmarReinicio = true }
                         ItemMenu("Nova partida", AtIcones.Plus) { tela = TelaMenu.NovaPartida }
@@ -104,7 +108,6 @@ fun MenuCentral(partida: PartidaMagic, mudar: Atualizar, aoFechar: () -> Unit, a
                     TelaMenu.Dados -> DadosMagic()
                     TelaMenu.Moeda -> MoedaMagic()
                     TelaMenu.QuemComeca -> QuemComeca(partida)
-                    TelaMenu.Mana -> ManaDaMesa(partida, mudar)
                     TelaMenu.NovaPartida -> NovaPartida(partida) { aoNovaPartida(it); aoFechar() }
                 }
             }
@@ -143,43 +146,42 @@ private fun Perfis(partida: PartidaMagic, mudar: Atualizar) {
 
 private val DADOS_MAGIC = listOf(4, 6, 8, 10, 12, 20)
 
-/** Rolar dados: só o número aparece, sem animação 3D. */
+/** Rolar dados, com os mesmos dados desenhados e a mesma animação da ferramenta de dados. */
 @Composable
 private fun DadosMagic() {
     val quantos = remember { mutableStateListOf(0, 0, 0, 0, 0, 1) }
     var resultado by remember { mutableStateOf<List<Pair<Int, Int>>>(emptyList()) }
+    var rolagens by remember { mutableIntStateOf(0) }
     DADOS_MAGIC.forEachIndexed { k, faces ->
         AtLinhaContador("d$faces", quantos[k], { quantos[k] = it }, min = 0, max = 20, passoSegurar = 5)
     }
     OdBotao("Rolar", {
         resultado = DADOS_MAGIC.flatMapIndexed { k, f -> List(quantos[k]) { f to Random.nextInt(1, f + 1) } }
+        rolagens++
     }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Primario, icone = AtIcones.Dice5, habilitado = quantos.any { it > 0 })
     if (resultado.isNotEmpty()) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2), verticalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
-            resultado.forEach { (f, v) -> ResultadoDado("d$f", v.toString()) }
+        val tamanho = if (resultado.size <= 4) 64.dp else 48.dp
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
+            resultado.forEachIndexed { i, (f, v) -> DadoAnimado(f, v, rolagens, i, tamanho) }
         }
-        if (resultado.size > 1) Text("Soma: ${resultado.sumOf { it.second }}", style = OdTema.tipografia.uiSubtitulo, color = OdTema.cores.texto)
+        Text(
+            if (resultado.size > 1) "Soma: ${resultado.sumOf { it.second }}" else resultado[0].second.toString(),
+            style = OdTema.tipografia.uiSubtitulo, color = OdTema.cores.texto, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
+        )
     }
 }
 
-@Composable
-fun ResultadoDado(rotulo: String, valor: String) {
-    val c = OdTema.cores
-    Column(
-        Modifier.sizeIn(minWidth = 64.dp).background(c.superficieSutil, RoundedCornerShape(OdRaios.controle)).border(OdMedidas.bordaFina, c.bordaControle, RoundedCornerShape(OdRaios.controle))
-            .padding(OdEspacos.e2),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(valor, style = OdTema.tipografia.leitura, color = c.texto)
-        Text(rotulo, style = OdTema.tipografia.uiPequeno, color = c.texto2)
-    }
-}
-
+/** Cara ou coroa com a moeda girando, a mesma escolhida na ferramenta de moeda. */
 @Composable
 private fun MoedaMagic() {
+    val tipo = remember { Armazem.estado("sorteio.moeda") { EstadoMoeda() } }.value.tipo
     var resultado by remember { mutableStateOf<Boolean?>(null) }
-    OdBotao("Jogar", { resultado = Random.nextBoolean() }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Primario, icone = AtIcones.Coin)
-    resultado?.let { Text(if (it) "Cara" else "Coroa", style = OdTema.tipografia.leituraDestaque, color = OdTema.cores.texto, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
+    var jogadas by remember { mutableIntStateOf(0) }
+    Box(Modifier.fillMaxWidth().padding(vertical = OdEspacos.e3), contentAlignment = Alignment.Center) {
+        MoedaGirando(resultado ?: true, jogadas, 0, 150.dp, tipo)
+    }
+    resultado?.let { Text(nomeLado(it), style = OdTema.tipografia.leituraDestaque, color = OdTema.cores.texto, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
+    OdBotao("Jogar", { resultado = Random.nextBoolean(); jogadas++ }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Primario, icone = AtIcones.Coin)
 }
 
 @Composable
@@ -190,18 +192,6 @@ private fun QuemComeca(partida: PartidaMagic) {
         Text(partida.jogadores[it].nome, style = OdTema.tipografia.leituraDestaque, color = OdTema.cores.texto, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
         AtAjuda("Começa a partida.", Modifier.fillMaxWidth())
     }
-}
-
-/** Mana flutuando da mesa inteira (W, U, B, R, G, C). */
-@Composable
-private fun ManaDaMesa(partida: PartidaMagic, mudar: Atualizar) {
-    CorMagic.entries.forEachIndexed { k, cor ->
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            SimboloMana(cor, true) {}
-            AtLinhaContador(cor.nome, partida.mana[k], { v -> mudar { it.mudarMana(k, v - partida.mana[k]) } }, Modifier.weight(1f), min = 0)
-        }
-    }
-    OdBotao("Zerar a mana", { mudar { it.copy(mana = List(6) { 0 }) } }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Terciario)
 }
 
 @Composable

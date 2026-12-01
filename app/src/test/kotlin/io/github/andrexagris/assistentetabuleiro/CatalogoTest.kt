@@ -19,7 +19,7 @@ class CatalogoTest {
     }
 
     @Test fun contagemPorGrupoDoPlanejamento() {
-        val esperado = mapOf(Grupo.Magic to 1, Grupo.Calculadoras to 1, Grupo.Placares to 3, Grupo.Mesa to 5, Grupo.Sorteios to 4, Grupo.Utilitarios to 4)
+        val esperado = mapOf(Grupo.Magic to 1, Grupo.Calculadoras to 1, Grupo.Placares to 3, Grupo.Mesa to 5, Grupo.Sorteios to 3, Grupo.Dados to 2, Grupo.Utilitarios to 3)
         assertEquals(esperado, Grupo.entries.associateWith { Catalogo.doGrupo(it).size })
         assertTrue(Catalogo.utilitarios.all { Catalogo.ferramenta(it)?.grupo == Grupo.Utilitarios })
     }
@@ -31,7 +31,7 @@ class CatalogoTest {
         assertEquals(78, Baralho.Taro.cartas.size)
         // Os testes rodam na pasta do módulo app.
         val assets = File("src/main/assets")
-        (Baralho.Espanhol.cartas + Baralho.Taro.cartas).forEach { c ->
+        Baralho.entries.flatMap { it.cartas }.forEach { c ->
             assertTrue("Falta a arte de ${c.nome}: ${c.arquivo}", File(assets, c.arquivo!!).isFile)
         }
         assertEquals(78, Baralho.Taro.cartas.map { it.nome }.toSet().size)

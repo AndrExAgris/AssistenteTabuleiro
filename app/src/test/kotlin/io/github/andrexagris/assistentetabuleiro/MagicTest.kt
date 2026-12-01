@@ -129,4 +129,19 @@ class MagicTest {
         assertEquals(0, r.valorContador(1, ContadorMagic.Veneno))
         assertEquals(3, r.n)
     }
+
+    @Test fun manaDeCadaJogador() {
+        val p = PartidaMagic.nova(FormatoMagic.Commander, 4).mudarMana(0, 1, 3).mudarMana(2, 4, 2).mudarMana(0, 1, -5)
+        assertEquals(listOf(0, 0, 0, 0, 0, 0), p.jogadores[0].mana)
+        assertEquals(2, p.jogadores[2].mana[4])
+        assertEquals(0, p.esvaziarMana(2).jogadores[2].mana.sum())
+        assertEquals(0, p.mudarMana(1, 5, 4).reiniciada().jogadores[1].mana.sum())
+    }
+
+    @Test fun danoDoProprioComandante() {
+        // Alguém roubou o comandante do jogador 2 e bateu nele com ele.
+        val p = PartidaMagic.nova(FormatoMagic.Commander, 4).mudarDano(1, 1, 21)
+        assertEquals(19, p.jogadores[1].vida)
+        assertEquals(MotivoDerrota.Comandante, p.motivoDerrota(1))
+    }
 }

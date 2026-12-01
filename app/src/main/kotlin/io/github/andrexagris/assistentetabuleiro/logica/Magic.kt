@@ -91,11 +91,13 @@ data class JogadorMagic(
     val vida: Int,
     /** Quantas vezes o comandante foi lançado. A taxa é 2 por lançamento anterior. */
     val lancamentos: Int = 0,
-    /** Dano de comandante recebido, por índice do oponente na mesa. */
+    /** Dano de comandante recebido, por índice de quem é o comandante (pode ser o próprio, se o roubaram). */
     val dano: Map<Int, DanoComandante> = emptyMap(),
     /** Contadores numéricos (energia, veneno, experiência, o Anel, storm) e ascensão (0 ou 1). */
     val contadores: Map<ContadorMagic, Int> = emptyMap(),
     val aparencia: AparenciaMagic = AparenciaMagic.Fluida,
+    /** Mana flutuando no pool deste jogador, na ordem W, U, B, R, G, C. */
+    val mana: List<Int> = List(6) { 0 },
 ) {
     val taxa get() = 2 * lancamentos
     fun contador(c: ContadorMagic) = contadores[c] ?: 0
@@ -115,8 +117,6 @@ data class PartidaMagic(
     /** Índice de quem é o monarca e de quem tem a iniciativa (únicos na mesa). */
     val monarca: Int? = null,
     val iniciativa: Int? = null,
-    /** Mana flutuando da mesa inteira, na ordem W, U, B, R, G, C. */
-    val mana: List<Int> = List(6) { 0 },
     /** Jogadores marcados como derrotados que alguém escolheu manter no jogo (desfazer a derrota). */
     val derrotaIgnorada: Set<Int> = emptySet(),
 ) {
@@ -187,7 +187,14 @@ data class PartidaMagic(
 
     fun ignorarDerrota(i: Int) = copy(derrotaIgnorada = derrotaIgnorada + i)
 
-    fun mudarMana(cor: Int, delta: Int) = copy(mana = mana.mapIndexed { k, v -> if (k == cor) maxOf(0, v + delta) else v })
+    /** Mana do pool do jogador [i]; [cor] é o índice em W, U, B, R, G, C. Não fica negativa. */
+    fun mudarMana(i: Int, cor: Int, delta: Int) = copy(
+        jogadores = jogadores.mapIndexed { k, j ->
+            if (k != i) j else j.copy(mana = List(6) { c -> (j.mana.getOrElse(c) { 0 } + if (c == cor) delta else 0).coerceAtLeast(0) })
+        },
+    )
+
+    fun esvaziarMana(i: Int) = copy(jogadores = jogadores.mapIndexed { k, j -> if (k == i) j.copy(mana = List(6) { 0 }) else j })
 
     fun perfil(i: Int, nome: String, cores: Set<CorMagic>) = copy(
         jogadores = jogadores.mapIndexed { k, j -> if (k == i) j.copy(nome = nome, cores = CoresDeck.normalizar(cores)) else j },

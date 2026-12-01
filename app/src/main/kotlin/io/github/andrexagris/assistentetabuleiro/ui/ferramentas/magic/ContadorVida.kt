@@ -3,6 +3,7 @@ package io.github.andrexagris.assistentetabuleiro.ui.ferramentas.magic
 import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -35,6 +36,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -54,6 +56,7 @@ import androidx.compose.ui.unit.sp
 import io.github.andrexagris.assistentetabuleiro.dados.Armazem
 import io.github.andrexagris.assistentetabuleiro.logica.AparenciaMagic
 import io.github.andrexagris.assistentetabuleiro.logica.ContadorMagic
+import io.github.andrexagris.assistentetabuleiro.logica.CorMagic
 import io.github.andrexagris.assistentetabuleiro.logica.FormatoMagic
 import io.github.andrexagris.assistentetabuleiro.logica.PartidaMagic
 import io.github.andrexagris.assistentetabuleiro.ui.AtIcones
@@ -124,8 +127,8 @@ const val CHAVE_MAGIC = "magic.partida"
 /** Aplica uma mudança à partida a partir do estado mais novo. */
 typealias Atualizar = ((PartidaMagic) -> PartidaMagic) -> Unit
 
-/** Pop-up grande aberto por um jogador: perfil, marcadores ou dano de comandante. */
-enum class PainelBloco { Dano, Contadores, Perfil }
+/** Pop-up grande aberto por um jogador: perfil, marcadores, dano de comandante ou a mana do pool dele. */
+enum class PainelBloco { Dano, Contadores, Perfil, Mana }
 
 /**
  * Contador de vida de Magic. Nenhuma animação: a tela só redesenha quando alguém toca (e quando a variação
@@ -187,6 +190,7 @@ fun TelaContadorVida() {
             PainelBloco.Contadores -> PopupContadores(i, partida, mudar, fechar)
             PainelBloco.Dano -> PopupDano(i, partida, mudar, fechar)
             PainelBloco.Perfil -> PopupPerfil(i, partida, mudar, fechar)
+            PainelBloco.Mana -> PopupMana(i, partida, mudar, fechar)
         }
     }
     if (menu) MenuCentral(partida, mudar, aoFechar = { menu = false }, aoNovaPartida = { historico.clear(); estado.value = it })
@@ -291,14 +295,15 @@ private fun BlocoJogador(
                 .clickable(role = Role.Button, onClickLabel = "Editar perfil de ${j.nome}") { aoAbrirPainel(PainelBloco.Perfil) }
                 .padding(vertical = 4.dp, horizontal = OdEspacos.e2),
         )
-        // Lado esquerdo, no alto: taxa e dano de comandante (só no Commander).
+        // Lado esquerdo, no meio da altura: taxa e dano de comandante (só no Commander), compactos.
         if (partida.formato.comandante) {
             Column(
-                Modifier.align(Alignment.TopStart).padding(start = OdEspacos.e1, top = OdEspacos.e1).width(52.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
+                Modifier.align(Alignment.CenterStart).padding(start = OdEspacos.e1).width(52.dp),
+                verticalArrangement = Arrangement.spacedBy(0.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 BotaoLado(
-                    AtIcones.ReceiptTax, if (j.taxa > 0) "+${j.taxa}" else "0", texto, sombra,
+                    AtIcones.ReceiptTax, if (j.taxa > 0) "+${j.taxa}" else "0", texto, sombra, compacto = true, modifier =
                     Modifier.toqueSegurar(
                         "Taxa de comandante: ${j.taxa}. Tocar registra um lançamento; segurar desfaz um.",
                         aoTocar = { mudar { it.mudarLancamentos(i, 1) } },
@@ -307,9 +312,9 @@ private fun BlocoJogador(
                 )
                 val maior = j.dano.values.maxOfOrNull { it.maior } ?: 0
                 BotaoLado(
-                    AtIcones.Sword, maior.toString(), texto, sombra,
-                    Modifier.clickable(role = Role.Button, onClickLabel = "Dano de comandante") { aoAbrirPainel(PainelBloco.Dano) },
-                    "Dano de comandante em ${j.nome}: maior $maior",
+                    AtIcones.Sword, maior.toString(), texto, sombra, compacto = true,
+                    modifier = Modifier.clickable(role = Role.Button, onClickLabel = "Dano de comandante") { aoAbrirPainel(PainelBloco.Dano) },
+                    descricao = "Dano de comandante em ${j.nome}: maior $maior",
                 )
             }
         }
@@ -326,6 +331,12 @@ private fun BlocoJogador(
                     "${c.nome}: $v",
                 )
             }
+            val mana = j.mana.sum()
+            BotaoMana(
+                j.mana, texto, sombra,
+                Modifier.clickable(role = Role.Button, onClickLabel = "Mana de ${j.nome}") { aoAbrirPainel(PainelBloco.Mana) },
+                "Mana de ${j.nome}: " + if (mana == 0) "vazia" else "$mana",
+            )
             BotaoLado(
                 AtIcones.Plus, "", texto, sombra,
                 Modifier.clickable(role = Role.Button, onClickLabel = "Contadores de ${j.nome}") { aoAbrirPainel(PainelBloco.Contadores) },
@@ -336,16 +347,48 @@ private fun BlocoJogador(
     }
 }
 
-/** Ícone com valor no lado do bloco (área de toque de 48 dp). */
+/** Ícone com valor no lado do bloco (área de toque de 48 dp). [compacto]: ícone e número menores (taxa e dano). */
 @Composable
-private fun BotaoLado(icone: ImageVector, valor: String, cor: Color, sombra: Shadow, modifier: Modifier, descricao: String? = null) {
+private fun BotaoLado(icone: ImageVector, valor: String, cor: Color, sombra: Shadow, modifier: Modifier, descricao: String? = null, compacto: Boolean = false) {
     Column(
         modifier.sizeIn(minWidth = OdMedidas.alvoToque, minHeight = OdMedidas.alvoToque).padding(2.dp)
             .then(if (descricao != null) Modifier.semantics(mergeDescendants = true) { contentDescription = descricao } else Modifier),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
     ) {
-        Icon(icone, null, Modifier.size(22.dp), tint = cor)
-        if (valor.isNotEmpty()) Text(valor, style = OdTema.tipografia.uiMedio.copy(shadow = sombra, fontWeight = FontWeight.SemiBold), color = cor, maxLines = 1)
+        Icon(icone, null, Modifier.size(if (compacto) 17.dp else 22.dp), tint = cor)
+        if (valor.isNotEmpty()) {
+            val estilo = if (compacto) OdTema.tipografia.uiPequeno else OdTema.tipografia.uiMedio
+            Text(valor, style = estilo.copy(shadow = sombra, fontWeight = FontWeight.SemiBold), color = cor, maxLines = 1)
+        }
+    }
+}
+
+/**
+ * Pool de mana do jogador no lado do bloco: as bolinhas das cinco cores (e do incolor) em anel. Vazio, só as
+ * bolinhas apagadas; com mana, as cores com mana acendem e o total aparece embaixo.
+ */
+@Composable
+private fun BotaoMana(mana: List<Int>, cor: Color, sombra: Shadow, modifier: Modifier, descricao: String) {
+    val total = mana.sum()
+    Column(
+        modifier.sizeIn(minWidth = OdMedidas.alvoToque, minHeight = OdMedidas.alvoToque).padding(2.dp)
+            .semantics(mergeDescendants = true) { contentDescription = descricao },
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+    ) {
+        Canvas(Modifier.size(24.dp)) {
+            val r = size.minDimension * 0.15f
+            val raio = size.minDimension / 2 - r
+            CorMagic.entries.forEachIndexed { k, c ->
+                val acesa = total == 0 || mana.getOrElse(k) { 0 } > 0
+                val o = if (c == CorMagic.C) center else {
+                    val a = Math.toRadians(-90.0 + 72.0 * k)
+                    Offset(center.x + raio * kotlin.math.cos(a).toFloat(), center.y + raio * kotlin.math.sin(a).toFloat())
+                }
+                drawCircle(corMana(c).copy(alpha = if (acesa) 1f else 0.3f), r, o)
+                drawCircle(cor.copy(alpha = 0.6f), r, o, style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
+            }
+        }
+        if (total > 0) Text(total.toString(), style = OdTema.tipografia.uiMedio.copy(shadow = sombra, fontWeight = FontWeight.SemiBold), color = cor, maxLines = 1)
     }
 }
 

@@ -15,7 +15,7 @@ enum class Baralho(val nome: String) {
 }
 
 /**
- * Uma carta. Francesas são desenhadas pelo app ([valor] e [naipe]); espanholas e tarô usam a arte em [arquivo].
+ * Uma carta, com a arte em [arquivo] (assets). [valor] e [naipe] só existem nas francesas.
  * [naipe] das francesas: 0 espadas, 1 copas, 2 ouros, 3 paus; -1 para coringa.
  */
 data class Carta(val nome: String, val arquivo: String? = null, val valor: String = "", val naipe: Int = -1) {
@@ -29,8 +29,10 @@ object Baralhos {
     private val NOMES_FR = listOf("Ás", "2", "3", "4", "5", "6", "7", "8", "9", "10", "Valete", "Dama", "Rei")
 
     fun frances(coringas: Boolean): List<Carta> {
-        val l = (0..3).flatMap { n -> VALORES_FR.indices.map { v -> Carta("${NOMES_FR[v]} de ${NAIPES_FR[n]}", null, VALORES_FR[v], n) } }
-        return if (coringas) l + Carta("Coringa", valor = "★") + Carta("Coringa", valor = "★") else l
+        val l = (0..3).flatMap { n ->
+            VALORES_FR.indices.map { v -> Carta("${NOMES_FR[v]} de ${NAIPES_FR[n]}", "cartas/frances/${NAIPES_FR[n]}_%02d.webp".format(v + 1), VALORES_FR[v], n) }
+        }
+        return if (coringas) l + Carta("Coringa colorido", "cartas/frances/coringa_colorido.webp", "★") + Carta("Coringa preto", "cartas/frances/coringa_preto.webp", "★") else l
     }
 
     private val NAIPES_ES = listOf("oros" to "ouros", "copas" to "copas", "espadas" to "espadas", "bastos" to "paus")

@@ -9,9 +9,10 @@ A especificação completa está em [`PLANEJAMENTO.md`](PLANEJAMENTO.md).
 | Magic | Contador de vida (2 a 6 jogadores, 60 cartas ou Commander) |
 | Calculadoras | 7 Wonders, com sorteio de maravilhas |
 | Placares | Placar por rodadas, placar de truco, contadores livres |
-| Mesa | Turno e rodada, ampulheta, relógio de xadrez, escolher pelo dedo, votação anônima |
-| Sorteios | Dados (d4 a d100, expressões como 3d6+2, descarte), cara ou coroa, cartas (francês, espanhol e tarô), número, cor, letra, lista, país e data |
-| Utilitários | Bloco de notas, quadro branco, calculadora, dados do World of Darkness |
+| Mesa | Turno e rodada, ampulheta (também a "de verdade", que vira com o celular), relógio de xadrez, escolher pelo dedo, votação anônima |
+| Sorteios | Cara ou coroa (quatro moedas), cartas (francês, espanhol e tarô), número, cor, letra, lista, país e data |
+| Dados | Dados comuns (d4 a d100, expressões como 3d6+2, descarte) e World of Darkness |
+| Utilitários | Bloco de notas, quadro branco, calculadora |
 
 Tudo é salvo a cada mudança: sair no meio de uma partida e voltar depois retoma de onde parou. A tela não apaga enquanto o app está aberto e na frente. O app não pede internet.
 
@@ -61,8 +62,9 @@ O visual vem do Open Design, o design system do autor, pela exportação de `tok
 ## Artes
 
 - Tarô Rider-Waite-Smith (1909) e baralho espanhol Fournier (1878): domínio público, digitalizações da Wikimedia Commons, comprimidas em WebP (`ferramentas/converter_artes.py`).
-- Moeda: a comemorativa do imperador Hongxian (Yuan Shikai), de 1916, com o imperador de um lado e o dragão do outro; digitalização em domínio público da Wikimedia Commons, em `arte/moeda-hongxian-1916.png`, recortada por `ferramentas/recortar_moeda.py`.
-- Dados e cartas francesas: desenhos próprios, no estilo do Jogos Abertos.
+- Baralho francês: padrão inglês de Dmitry Fomin, com coringas, CC0, da Wikimedia Commons (`ferramentas/gerar_cartas_francesas.py` baixa a folha e recorta as cartas).
+- Moedas: a comemorativa do imperador Hongxian (Yuan Shikai), de 1916, em domínio público; e 2000 réis de D. Pedro II, de 1889, foto de Windrain (CC BY-SA 4.0). As duas estão em `arte/` e são recortadas por `ferramentas/recortar_moeda.py`. As de R$ 1 e cartoon são desenhadas pelo app.
+- Dados: desenhos próprios, no estilo do Jogos Abertos.
 
 Os créditos completos estão em Configurações > Sobre o app > Licenças.
 

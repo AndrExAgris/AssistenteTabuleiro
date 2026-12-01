@@ -6,6 +6,13 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -62,7 +69,10 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.random.Random
 
-enum class TipoSorteio(val nome: String) { Numero("Número"), Cor("Cor"), Letra("Letra"), Lista("Lista"), Pais("País"), Data("Data e horário") }
+enum class TipoSorteio(val nome: String, val icone: ImageVector) {
+    Numero("Número", AtIcones.Numbers), Cor("Cor", AtIcones.Palette), Letra("Letra", AtIcones.Abc),
+    Lista("Lista", AtIcones.List), Pais("País", AtIcones.World), Data("Data e horário", AtIcones.Calendar),
+}
 
 @Serializable
 data class ListaSalva(val nome: String, val itens: List<String>)
@@ -110,8 +120,13 @@ private val RARAS = setOf("K", "W", "Y", "X", "Q")
 fun TelaSorteiosGenericos(padding: PaddingValues) {
     var e by remember { Armazem.estado("sorteio.generico") { EstadoGenerico() } }
     AtColuna(padding) {
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
-            TipoSorteio.entries.forEach { t -> AtChip(t.nome, e.tipo == t, { e = e.copy(tipo = t) }) }
+        // Todos os tipos à vista: grade de 3 colunas.
+        Column(verticalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
+            TipoSorteio.entries.chunked(3).forEach { linha ->
+                Row(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
+                    linha.forEach { t -> BlocoTipo(t, e.tipo == t, Modifier.weight(1f)) { e = e.copy(tipo = t) } }
+                }
+            }
         }
         when (e.tipo) {
             TipoSorteio.Numero -> SorteioNumero(e) { e = it }
@@ -348,3 +363,20 @@ private fun SorteioData(e: EstadoGenerico, mudar: (EstadoGenerico) -> Unit) {
     }
 }
 
+/** Um tipo de sorteio na grade: ícone e nome; o escolhido fica destacado (borda grossa e fundo da cor primária). */
+@Composable
+private fun BlocoTipo(t: TipoSorteio, escolhido: Boolean, modifier: Modifier, aoClicar: () -> Unit) {
+    val c = OdTema.cores
+    val forma = RoundedCornerShape(OdRaios.controle)
+    Column(
+        modifier.heightIn(min = 72.dp).clip(forma)
+            .background(if (escolhido) c.primaria.fundo else c.superficieSutil, forma)
+            .border(if (escolhido) 2.dp else OdMedidas.bordaFina, if (escolhido) c.primaria.cor else c.bordaControle, forma)
+            .selectable(escolhido, role = Role.Tab, onClick = aoClicar)
+            .padding(OdEspacos.e2),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+    ) {
+        Icon(t.icone, null, Modifier.size(24.dp), tint = if (escolhido) c.primaria.texto else c.texto2)
+        Text(t.nome, style = OdTema.tipografia.uiMedio, color = c.texto, textAlign = TextAlign.Center, maxLines = 2)
+    }
+}

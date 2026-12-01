@@ -39,6 +39,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.andrexagris.assistentetabuleiro.logica.ContadorMagic
+import io.github.andrexagris.assistentetabuleiro.logica.CorMagic
 import io.github.andrexagris.assistentetabuleiro.logica.PartidaMagic
 import io.github.andrexagris.assistentetabuleiro.ui.kit.AtAjuda
 import io.github.andrexagris.assistentetabuleiro.ui.kit.AtChip
@@ -145,7 +146,7 @@ fun PopupDano(i: Int, partida: PartidaMagic, mudar: Atualizar, aoFechar: () -> U
     val j = partida.jogadores.getOrNull(i) ?: return aoFechar()
     val graus = lugares(partida.n)[i].graus
     val paisagem = graus % 180 != 0
-    val ajuda = "Cada lugar é um oponente, na posição dele na mesa. Tocar muda 1, segurar muda 10. 21 de um mesmo comandante derrota."
+    val ajuda = "Cada lugar é o comandante de quem senta ali. O seu lugar conta o dano do seu próprio comandante, se alguém o roubar. Tocar muda 1, segurar muda 10. 21 de um mesmo comandante derrota."
     PopupMesa("Dano de comandante em ${j.nome}", aoFechar, graus, rolar = !paisagem) {
         if (paisagem) {
             Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(OdEspacos.e3)) {
@@ -186,7 +187,7 @@ private fun Partner(i: Int, partida: PartidaMagic, mudar: Atualizar) {
     AtAjuda("Marque quem joga com dois comandantes: o dano daquele oponente vira dois contadores.")
     FlowRow(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2), verticalArrangement = Arrangement.spacedBy(OdEspacos.e1)) {
         partida.jogadores.forEachIndexed { k, o ->
-            if (k != i) AtChip(o.nome, j.dano[k]?.partner == true, { mudar { it.alternarPartner(i, k) } })
+            AtChip(o.nome, j.dano[k]?.partner == true, { mudar { it.alternarPartner(i, k) } })
         }
     }
 }
@@ -198,15 +199,10 @@ private fun CelulaDano(i: Int, k: Int, partida: PartidaMagic, mudar: Atualizar) 
     val texto = corTexto(o.aparencia, o.cores)
     Box(Modifier.fillMaxSize().clip(forma), contentAlignment = Alignment.Center) {
         FundoJogador(o.aparencia, o.cores, k * 7919 + o.nome.hashCode(), forma)
-        if (k == i) {
-            Box(Modifier.fillMaxSize().background(OdTema.cores.sobreposicaoModal), contentAlignment = Alignment.Center) {
-                Text("${o.nome}\n(recebe o dano)", style = OdTema.tipografia.uiPequeno, color = Color.White, textAlign = TextAlign.Center)
-            }
-            return@Box
-        }
         val d = partida.jogadores[i].dano[k]
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center, modifier = Modifier.padding(2.dp)) {
-            Text(o.nome, style = OdTema.tipografia.uiPequeno.copy(fontWeight = FontWeight.SemiBold), color = texto, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            // O próprio lugar também conta: alguém pode roubar o comandante do jogador e atacar com ele.
+            Text(if (k == i) "${o.nome} (o próprio)" else o.nome, style = OdTema.tipografia.uiPequeno.copy(fontWeight = FontWeight.SemiBold), color = texto, maxLines = 1, overflow = TextOverflow.Ellipsis)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e1, Alignment.CenterHorizontally), verticalArrangement = Arrangement.Center) {
                 if (d?.partner == true) {
                     PassoDano("1", d.a, texto, o.nome + ", comandante 1") { delta -> mudar { it.mudarDano(i, k, delta) } }
@@ -239,3 +235,28 @@ private fun BotaoRedondo(sinal: String, cor: Color, tamanho: Dp, modifier: Modif
     }
 }
 
+/**
+ * Mana flutuando no pool de um jogador. Gira para o lado dele, como os marcadores: cada um acompanha o seu, e dá para
+ * deixar dois abertos um depois do outro numa pilha complicada.
+ */
+@Composable
+fun PopupMana(i: Int, partida: PartidaMagic, mudar: Atualizar, aoFechar: () -> Unit) {
+    val j = partida.jogadores.getOrNull(i) ?: return aoFechar()
+    val graus = lugares(partida.n)[i].graus
+    val porLinha = if (graus % 180 != 0) 2 else 1
+    PopupMesa("Mana de ${j.nome}", aoFechar, graus) {
+        CorMagic.entries.withIndex().chunked(porLinha).forEach { linha ->
+            Row(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e4)) {
+                linha.forEach { (k, cor) ->
+                    Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                        SimboloMana(cor, true) {}
+                        val v = j.mana.getOrElse(k) { 0 }
+                        AtLinhaContador(cor.nome, v, { novo -> mudar { it.mudarMana(i, k, novo - v) } }, Modifier.weight(1f), min = 0)
+                    }
+                }
+                if (linha.size < porLinha) Box(Modifier.weight(1f)) {}
+            }
+        }
+        OdBotao("Esvaziar o pool", { mudar { it.esvaziarMana(i) } }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Terciario, habilitado = j.mana.any { it > 0 })
+    }
+}

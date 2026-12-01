@@ -67,3 +67,41 @@ fun AoVirarOCelular(ligado: Boolean, aoVirar: () -> Unit) {
         onDispose { sm.unregisterListener(ouvinte) }
     }
 }
+
+/**
+ * Informa o sentido do celular sempre que ele muda: 1 em pé, -1 de cabeça para baixo (pela gravidade no eixo
+ * vertical do aparelho). Deitado na mesa não muda nada. O acelerômetro só fica ligado enquanto [ligado].
+ */
+@Composable
+fun SentidoDoCelular(ligado: Boolean, aoMudar: (Int) -> Unit) {
+    val contexto = LocalContext.current
+    val acao by rememberUpdatedState(aoMudar)
+    DisposableEffect(ligado) {
+        if (!ligado) return@DisposableEffect onDispose { }
+        val sm = contexto.getSystemService(Context.SENSOR_SERVICE) as SensorManager
+        val sensor = sm.getDefaultSensor(Sensor.TYPE_ACCELEROMETER) ?: return@DisposableEffect onDispose { }
+        var sentido = 0
+        val ouvinte = object : SensorEventListener {
+            override fun onSensorChanged(e: SensorEvent) {
+                val y = e.values[1]
+                val agora = when { y > 6f -> 1; y < -6f -> -1; else -> 0 }
+                if (agora != 0 && agora != sentido) { sentido = agora; acao(agora) }
+            }
+            override fun onAccuracyChanged(s: Sensor?, a: Int) {}
+        }
+        sm.registerListener(ouvinte, sensor, SensorManager.SENSOR_DELAY_UI)
+        onDispose { sm.unregisterListener(ouvinte) }
+    }
+}
+
+/** Trava a tela em retrato enquanto [ligado] (a ampulheta de verdade desenha a si mesma de cabeça para baixo). */
+@Composable
+fun TravarRetrato(ligado: Boolean) {
+    val atividade = androidx.activity.compose.LocalActivity.current ?: return
+    DisposableEffect(ligado, atividade) {
+        if (!ligado) return@DisposableEffect onDispose { }
+        val antes = atividade.requestedOrientation
+        atividade.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        onDispose { atividade.requestedOrientation = antes }
+    }
+}

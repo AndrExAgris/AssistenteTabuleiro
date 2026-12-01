@@ -7,6 +7,16 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
+import io.github.andrexagris.opendesign.OdRaios
+import io.github.andrexagris.opendesign.OdMedidas
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.border
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.FlowRow
@@ -45,9 +55,18 @@ import kotlin.math.PI
 import kotlin.math.sin
 import kotlin.random.Random
 
-/** true = cara (dragão), false = coroa (imperador). */
+/** As moedas que dá para escolher. As duas primeiras são fotos; R$ 1 e cartoon são desenhadas pelo app. */
+enum class TipoMoeda(val nome: String, val legenda: String) {
+    Dragao("Dragão", "Cara é o dragão; coroa é o imperador. Moeda chinesa comemorativa de 1916, em domínio público."),
+    Classica("Clássica", "Cara é D. Pedro II; coroa é o brasão com a coroa imperial. 2000 réis de 1889 (foto de Windrain, CC BY-SA 4.0)."),
+    Real("R$ 1", "Cara é a efígie da República; coroa é o valor. Desenho próprio, inspirado na moeda de 1 real."),
+    Cartoon("Cartoon", "Cara é a carinha sorrindo; coroa é a coroa."),
+}
+
+/** true = cara, false = coroa. */
 @Serializable
 data class EstadoMoeda(
+    val tipo: TipoMoeda = TipoMoeda.Dragao,
     val quantas: Int = 1,
     val ultima: List<Boolean> = emptyList(),
     /** Sequência atual de resultados iguais (com uma moeda): quantas vezes seguidas deu o mesmo lado. */
@@ -70,8 +89,8 @@ fun TelaMoeda(padding: PaddingValues) {
     AtColuna(padding) {
         val tamanho = when (e.ultima.size) { 0, 1 -> 220.dp; 2 -> 150.dp; in 3..4 -> 120.dp; else -> 90.dp }
         FlowRow(Modifier.fillMaxWidth().padding(vertical = OdEspacos.e2), horizontalArrangement = Arrangement.spacedBy(OdEspacos.e3, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(OdEspacos.e3)) {
-            if (e.ultima.isEmpty()) MoedaGirando(true, 0, 0, tamanho)
-            else e.ultima.forEachIndexed { i, cara -> MoedaGirando(cara, jogadas, i, tamanho) }
+            if (e.ultima.isEmpty()) MoedaGirando(true, 0, 0, tamanho, e.tipo)
+            else e.ultima.forEachIndexed { i, cara -> MoedaGirando(cara, jogadas, i, tamanho, e.tipo) }
         }
         if (e.ultima.isNotEmpty()) {
             val caras = e.ultima.count { it }
@@ -81,7 +100,10 @@ fun TelaMoeda(padding: PaddingValues) {
         }
         OdBotao("Jogar", { jogar() }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Primario, icone = AtIcones.Coin)
         AtLinhaContador("Moedas", e.quantas, { e = e.copy(quantas = it) }, min = 1, max = 10, passoSegurar = 1)
-        AtAjuda("Cara é o dragão; coroa é o imperador. Moeda comemorativa de 1916, em domínio público.")
+        AtPainel(titulo = "Moeda") {
+            EscolhaMoeda(e.tipo) { e = e.copy(tipo = it) }
+            AtAjuda(e.tipo.legenda)
+        }
         if (e.historico.size > 1) AtPainel(titulo = "Últimas jogadas") {
             e.historico.drop(1).take(10).forEach { r ->
                 Text(r.joinToString(", ") { nomeLado(it) }, style = OdTema.tipografia.ui, color = OdTema.cores.texto2)
@@ -95,7 +117,7 @@ fun TelaMoeda(padding: PaddingValues) {
  * pequeno quique no lado sorteado (cerca de 1 s). Sem animação quando a pessoa pediu menos movimento.
  */
 @Composable
-fun MoedaGirando(cara: Boolean, jogada: Int, indice: Int, tamanho: Dp) {
+fun MoedaGirando(cara: Boolean, jogada: Int, indice: Int, tamanho: Dp, tipo: TipoMoeda = TipoMoeda.Dragao) {
     val reduzido = OdTema.movimentoReduzido
     val t = remember { Animatable(1f) }
     val voltas = remember(jogada, indice) { 4 + Random.nextInt(3) }
@@ -121,10 +143,41 @@ fun MoedaGirando(cara: Boolean, jogada: Int, indice: Int, tamanho: Dp) {
             cameraDistance = 14f * density
         }.semantics { contentDescription = nomeLado(cara) },
     ) {
-        Image(
-            painterResource(if (mostraCara) R.drawable.moeda_cara else R.drawable.moeda_coroa), null,
-            // A face de trás aparece espelhada pelo giro; desespelha.
-            Modifier.size(tamanho).graphicsLayer { if (!mostraCara) rotationY = 180f },
-        )
+        // A face de trás aparece espelhada pelo giro; desespelha.
+        FaceMoeda(tipo, mostraCara, Modifier.size(tamanho).graphicsLayer { if (!mostraCara) rotationY = 180f })
+    }
+}
+
+/** Fileira com as moedas disponíveis, cada uma mostrando a cara; a escolhida fica marcada. */
+@Composable
+fun EscolhaMoeda(atual: TipoMoeda, aoEscolher: (TipoMoeda) -> Unit) {
+    val c = OdTema.cores
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
+        TipoMoeda.entries.forEach { t ->
+            val escolhida = t == atual
+            val forma = RoundedCornerShape(OdRaios.controle)
+            Column(
+                Modifier.weight(1f).clip(forma)
+                    .background(if (escolhida) c.primaria.fundo else c.superficieSutil, forma)
+                    .border(if (escolhida) 2.dp else OdMedidas.bordaFina, if (escolhida) c.primaria.cor else c.bordaControle, forma)
+                    .selectable(escolhida, role = Role.RadioButton, onClick = { aoEscolher(t) })
+                    .padding(OdEspacos.e2),
+                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(OdEspacos.e1),
+            ) {
+                FaceMoeda(t, true, Modifier.size(52.dp))
+                Text(t.nome, style = OdTema.tipografia.uiPequeno, color = c.texto, textAlign = TextAlign.Center, maxLines = 1)
+            }
+        }
+    }
+}
+
+/** Um lado da moeda: foto recortada (dragão, clássica) ou desenho (R$ 1, cartoon). */
+@Composable
+fun FaceMoeda(tipo: TipoMoeda, cara: Boolean, modifier: Modifier) {
+    when (tipo) {
+        TipoMoeda.Dragao -> Image(painterResource(if (cara) R.drawable.moeda_cara else R.drawable.moeda_coroa), null, modifier)
+        TipoMoeda.Classica -> Image(painterResource(if (cara) R.drawable.moeda_classica_cara else R.drawable.moeda_classica_coroa), null, modifier)
+        TipoMoeda.Real -> MoedaReal(cara, modifier)
+        TipoMoeda.Cartoon -> MoedaCartoon(cara, modifier)
     }
 }

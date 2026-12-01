@@ -1,10 +1,14 @@
 #!/usr/bin/env python3
-"""Recorta os dois lados da moeda em círculo, com fundo transparente (precisa do Pillow).
+"""Recorta os dois lados das moedas em círculo, com fundo transparente (precisa do Pillow).
 
-Origem: arte/moeda-hongxian-1916.png, a moeda comemorativa da posse do imperador Hongxian (Yuan Shikai), 1916,
+Moeda padrão: arte/moeda-hongxian-1916.png, a moeda comemorativa da posse do imperador Hongxian (Yuan Shikai), 1916,
 cunhada em Tianjin. Digitalização em domínio público na Wikimedia Commons:
 https://commons.wikimedia.org/wiki/File:國帝華中-元統憲洪_YüanShikai_Tianjin_1916_39mm.tif
 O lado esquerdo é o imperador (coroa) e o direito, o dragão (cara).
+
+Moeda clássica: arte/moeda-pedro-ii-1889.png, 2000 réis de D. Pedro II (1889): a efígie (cara) e o brasão com a
+coroa imperial (coroa). Foto de Windrain, CC BY-SA 4.0:
+https://commons.wikimedia.org/wiki/File:2000_reis_Pedro_II_-_1889.png
 
 Uso: python3 ferramentas/recortar_moeda.py
 """
@@ -23,7 +27,7 @@ def circulo_da_moeda(im: Image.Image):
     sx = sy = n = 0
     for y in range(h):
         for x in range(w):
-            if px[x, y] < 225:
+            if px[x, y] < 245:
                 sx += x; sy += y; n += 1
     return sx / n, sy / n, (n / 3.14159265) ** 0.5
 
@@ -41,10 +45,15 @@ def recortar(metade: Image.Image, destino: Path, lado: int = 460):
 
 
 def main():
-    im = Image.open(RAIZ / "arte/moeda-hongxian-1916.png").convert("RGB")
-    w, h = im.size
-    recortar(im.crop((0, 0, w // 2, h)), SAIDA / "moeda_coroa.webp")
-    recortar(im.crop((w // 2, 0, w, h)), SAIDA / "moeda_cara.webp")
+    # (arquivo, nome do lado esquerdo, nome do lado direito)
+    for arquivo, esquerda, direita in [
+        ("moeda-hongxian-1916.png", "moeda_coroa", "moeda_cara"),
+        ("moeda-pedro-ii-1889.png", "moeda_classica_cara", "moeda_classica_coroa"),
+    ]:
+        im = Image.open(RAIZ / "arte" / arquivo).convert("RGB")
+        w, h = im.size
+        recortar(im.crop((0, 0, w // 2, h)), SAIDA / f"{esquerda}.webp")
+        recortar(im.crop((w // 2, 0, w, h)), SAIDA / f"{direita}.webp")
     print("ok")
 
 

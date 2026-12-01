@@ -6,6 +6,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.draw.rotate
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -34,6 +36,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.andrexagris.assistentetabuleiro.dados.Armazem
+import io.github.andrexagris.assistentetabuleiro.logica.AreiaAmpulheta
 import io.github.andrexagris.assistentetabuleiro.ui.kit.AtAjuda
 import io.github.andrexagris.assistentetabuleiro.ui.kit.AtCampoNumero
 import io.github.andrexagris.assistentetabuleiro.ui.kit.AtChip
@@ -43,13 +46,17 @@ import io.github.andrexagris.opendesign.OdDialogo
 import io.github.andrexagris.opendesign.OdEspacos
 import io.github.andrexagris.opendesign.OdIcones
 import io.github.andrexagris.opendesign.OdInterruptor
+import io.github.andrexagris.opendesign.OdSegmentado
 import io.github.andrexagris.opendesign.OdTema
 import io.github.andrexagris.opendesign.OdTipoBotao
 import kotlinx.coroutines.delay
 import kotlinx.serialization.Serializable
 
+/** Temporizador: a areia corre com os botões. De verdade: virar o celular inverte o sentido da areia. */
+enum class ModoAmpulheta(val nome: String) { Temporizador("Temporizador"), DeVerdade("De verdade") }
+
 /**
- * Estado da ampulheta, salvo. Rodando: [fimEm] é a hora (relógio do sistema) em que acaba.
+ * Estado da ampulheta, salvo. No modo de verdade, quem manda é [areia]. Rodando: [fimEm] é a hora (relógio do sistema) em que acaba.
  * Pausada: [restanteMs] guarda o que falta. Assim ela continua certa mesmo se o app fechar.
  */
 @Serializable
@@ -59,13 +66,15 @@ data class EstadoAmpulheta(
     val restanteMs: Long = 60_000,
     val virarReinicia: Boolean = false,
     val acabou: Boolean = false,
+    val modo: ModoAmpulheta = ModoAmpulheta.Temporizador,
+    val areia: AreiaAmpulheta = AreiaAmpulheta(duracaoMs, duracaoMs),
 ) {
     val rodando get() = fimEm != null
     fun restante(agora: Long) = fimEm?.let { maxOf(0, it - agora) } ?: restanteMs
     fun iniciar(agora: Long) = copy(fimEm = agora + duracaoMs, restanteMs = duracaoMs, acabou = false)
     fun pausar(agora: Long) = copy(fimEm = null, restanteMs = restante(agora))
     fun retomar(agora: Long) = copy(fimEm = agora + restanteMs)
-    fun comDuracao(ms: Long) = EstadoAmpulheta(duracaoMs = ms, restanteMs = ms, virarReinicia = virarReinicia)
+    fun comDuracao(ms: Long) = EstadoAmpulheta(duracaoMs = ms, restanteMs = ms, virarReinicia = virarReinicia, modo = modo, areia = AreiaAmpulheta(ms, ms, areia.sentido))
 }
 
 private val PRESETS = listOf(30_000L to "30 s", 60_000L to "1 min", 120_000L to "2 min", 180_000L to "3 min")
@@ -76,9 +85,10 @@ fun TelaAmpulheta(padding: PaddingValues) {
     var e by remember { Armazem.estado("mesa.ampulheta") { EstadoAmpulheta() } }
     var agora by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var personalizado by remember { mutableStateOf(false) }
+    val deVerdade = e.modo == ModoAmpulheta.DeVerdade
     // Só redesenha enquanto o tempo corre.
-    LaunchedEffect(e.fimEm) {
-        while (e.rodando) {
+    LaunchedEffect(e.fimEm, e.modo) {
+        while (!deVerdade && e.rodando) {
             agora = System.currentTimeMillis()
             if (e.restante(agora) <= 0) {
                 e = e.copy(fimEm = null, restanteMs = 0, acabou = true)
@@ -89,41 +99,77 @@ fun TelaAmpulheta(padding: PaddingValues) {
         }
         agora = System.currentTimeMillis()
     }
-    AoVirarOCelular(e.virarReinicia) { e = e.iniciar(System.currentTimeMillis()) }
-    val restante = e.restante(agora)
+    // De verdade: corre enquanto há areia em cima; o aviso toca quando o bulbo de cima esvazia.
+    LaunchedEffect(e.areia, e.modo) {
+        while (deVerdade && e.areia.escorrendo && !e.acabou) {
+            agora = System.currentTimeMillis()
+            if (e.areia.acabou(agora)) { e = e.copy(acabou = true); Aviso.fimDoTempo(contexto); break }
+            delay(50)
+        }
+        agora = System.currentTimeMillis()
+    }
+    AoVirarOCelular(!deVerdade && e.virarReinicia) { e = e.iniciar(System.currentTimeMillis()) }
+    SentidoDoCelular(deVerdade) { s ->
+        val t = System.currentTimeMillis()
+        val nova = e.areia.virar(s, t)
+        if (nova != e.areia) e = e.copy(areia = nova, acabou = nova.escorrendo && nova.acabou(t))
+    }
+    TravarRetrato(deVerdade)
+    val restante = if (deVerdade) e.areia.restante(agora) else e.restante(agora)
     val fracao = if (e.duracaoMs > 0) restante.toFloat() / e.duracaoMs else 0f
+    // De cabeça para baixo, a ampulheta e o tempo são desenhados virados, para ficarem de pé para quem olha.
+    val deCabeca = deVerdade && e.areia.sentido == -1
+    fun reiniciar() {
+        val t = System.currentTimeMillis()
+        e = if (deVerdade) e.copy(areia = e.areia.iniciar(t), acabou = false) else e.iniciar(t)
+    }
 
     AtColuna(padding) {
-        // Desenho: tocar reinicia.
-        DesenhoAmpulheta(
-            fracao,
-            Modifier.fillMaxWidth().height(300.dp)
-                .clickable(remember { MutableInteractionSource() }, indication = null, onClickLabel = "Reiniciar") { e = e.iniciar(System.currentTimeMillis()) }
-                .semantics { contentDescription = "Ampulheta: faltam ${formatarTempo(restante)}" },
+        OdSegmentado(ModoAmpulheta.entries.map { it to it.nome }, e.modo, { e = e.copy(modo = it, fimEm = null, restanteMs = e.duracaoMs, acabou = false, areia = AreiaAmpulheta(e.duracaoMs, e.duracaoMs, e.areia.sentido)) }, Modifier.fillMaxWidth())
+        Column(Modifier.fillMaxWidth().rotate(if (deCabeca) 180f else 0f), verticalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
+            // Desenho: tocar reinicia.
+            DesenhoAmpulheta(
+                fracao,
+                Modifier.fillMaxWidth().height(300.dp)
+                    .clickable(remember { MutableInteractionSource() }, indication = null, onClickLabel = "Reiniciar") { reiniciar() }
+                    .semantics { contentDescription = "Ampulheta: faltam ${formatarTempo(restante)}" },
+                escorrendo = if (deVerdade) e.areia.escorrendo else e.rodando,
+            )
+            Text(
+                if (e.acabou) "Acabou o tempo" else formatarTempo(restante),
+                style = OdTema.tipografia.leituraDestaque, color = if (e.acabou) OdTema.cores.erro.texto else OdTema.cores.texto,
+                textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        AtAjuda(
+            if (deVerdade) "Deixe o celular em pé, apoiado. Virar de cabeça para baixo faz a areia escorrer para o outro lado, como numa ampulheta de verdade."
+            else "Toque na ampulheta para reiniciar.",
+            Modifier.fillMaxWidth(),
         )
-        Text(
-            if (e.acabou) "Acabou o tempo" else formatarTempo(restante),
-            style = OdTema.tipografia.leituraDestaque, color = if (e.acabou) OdTema.cores.erro.texto else OdTema.cores.texto,
-            textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
-        )
-        AtAjuda("Toque na ampulheta para reiniciar.", Modifier.fillMaxWidth())
         Row(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
             val t = System.currentTimeMillis()
-            when {
+            if (deVerdade) {
+                val a = e.areia
+                when {
+                    a.escorrendo -> OdBotao("Pausar", { e = e.copy(areia = a.pausar(t)) }, Modifier.weight(1f), tipo = OdTipoBotao.Primario, icone = OdIcones.Pausar)
+                    a.restante(t) in 1 until e.duracaoMs -> OdBotao("Retomar", { e = e.copy(areia = a.retomar(t)) }, Modifier.weight(1f), tipo = OdTipoBotao.Primario, icone = OdIcones.Iniciar)
+                    else -> OdBotao("Iniciar", { reiniciar() }, Modifier.weight(1f), tipo = OdTipoBotao.Primario, icone = OdIcones.Iniciar)
+                }
+            } else when {
                 e.rodando -> OdBotao("Pausar", { e = e.pausar(t) }, Modifier.weight(1f), tipo = OdTipoBotao.Primario, icone = OdIcones.Pausar)
                 e.restanteMs in 1 until e.duracaoMs -> OdBotao("Retomar", { e = e.retomar(t) }, Modifier.weight(1f), tipo = OdTipoBotao.Primario, icone = OdIcones.Iniciar)
                 else -> OdBotao("Iniciar", { e = e.iniciar(t) }, Modifier.weight(1f), tipo = OdTipoBotao.Primario, icone = OdIcones.Iniciar)
             }
-            OdBotao("Reiniciar", { e = e.iniciar(t) }, icone = OdIcones.Restaurar)
+            OdBotao("Reiniciar", { reiniciar() }, icone = OdIcones.Restaurar)
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
             PRESETS.forEach { (ms, rotulo) -> AtChip(rotulo, e.duracaoMs == ms, { e = e.comDuracao(ms) }) }
             AtChip(if (PRESETS.none { it.first == e.duracaoMs }) "Personalizado: ${formatarTempo(e.duracaoMs)}" else "Personalizado", PRESETS.none { it.first == e.duracaoMs }, { personalizado = true })
         }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            androidx.compose.foundation.layout.Column(Modifier.weight(1f)) {
+        if (!deVerdade) Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
                 Text("Virar o celular reinicia", style = OdTema.tipografia.uiMedio, color = OdTema.cores.texto)
-                AtAjuda("Como uma ampulheta de verdade. Usa o acelerômetro só com esta tela aberta.")
+                AtAjuda("Usa o acelerômetro só com esta tela aberta.")
             }
             OdInterruptor(e.virarReinicia, { e = e.copy(virarReinicia = it) })
         }
@@ -155,7 +201,7 @@ private val AREIA_ESCURA = Color(0xFFC9923F)
  * A areia de cima afunda no meio conforme escoa e a de baixo forma um monte. [fracao] é o que falta (1 = cheia em cima).
  */
 @Composable
-fun DesenhoAmpulheta(fracao: Float, modifier: Modifier) {
+fun DesenhoAmpulheta(fracao: Float, modifier: Modifier, escorrendo: Boolean = true) {
     val vidro = OdTema.cores.texto2
     Canvas(modifier) {
         val h = size.height
@@ -208,7 +254,7 @@ fun DesenhoAmpulheta(fracao: Float, modifier: Modifier) {
                 drawPath(monte, areia)
             }
             // Fio de areia caindo enquanto há areia em cima.
-            if (f in 0.001f..0.999f) drawLine(AREIA, Offset(cx, meio), Offset(cx, y1 - alturaMonte * 0.9f), strokeWidth = pescoco * 0.9f)
+            if (escorrendo && f in 0.001f..0.999f) drawLine(AREIA, Offset(cx, meio), Offset(cx, y1 - alturaMonte * 0.9f), strokeWidth = pescoco * 0.9f)
         }
         // Vidro: contorno e um reflexo na esquerda.
         drawPath(corpo, vidro.copy(alpha = 0.7f), style = Stroke(width = 2.5.dp.toPx()))
