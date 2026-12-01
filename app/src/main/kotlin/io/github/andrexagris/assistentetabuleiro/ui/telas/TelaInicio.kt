@@ -47,7 +47,8 @@ fun TelaInicio(aoAbrirGrupo: (Grupo) -> Unit, aoAbrirConfiguracoes: () -> Unit) 
 private fun CartaoGrupo(g: Grupo, aoClicar: () -> Unit) {
     val c = OdTema.cores
     val forma = RoundedCornerShape(OdRaios.painel)
-    val nomes = Catalogo.doGrupo(g).joinToString(", ") { it.nome }
+    // Grupo de uma ferramenta só (abre direto): a descrição diz mais que o nome repetido.
+    val nomes = if (g.abreDireto) g.descricao else Catalogo.doGrupo(g).joinToString(", ") { it.nome }
     Row(
         Modifier.fillMaxWidth().sizeIn(minHeight = 72.dp)
             .background(c.superficie, forma).border(OdMedidas.bordaFina, c.borda, forma)

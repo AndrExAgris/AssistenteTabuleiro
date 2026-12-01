@@ -8,6 +8,16 @@ import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.drawscope.translate
+import io.github.andrexagris.assistentetabuleiro.logica.comNovo
+import io.github.andrexagris.assistentetabuleiro.ui.kit.AtCampoTexto
+import io.github.andrexagris.assistentetabuleiro.ui.kit.AtColuna
+import io.github.andrexagris.opendesign.OdDialogo
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -91,23 +101,39 @@ data class EstadoRoleta(
     /** Onde a roleta parou (graus acumulados), para reabrir do mesmo jeito. */
     val angulo: Float = 0f,
     val resultado: String? = null,
+    val historico: List<String> = emptyList(),
 )
 
 /**
- * Cores das fatias, como numa roleta de programa de TV: vivas e alternadas. São do objeto desenhado, não da
- * interface (como os dados e as cartas).
+ * Cores das fatias, vivas como numa roleta de programa de TV. São do objeto desenhado, não da interface (como os
+ * dados e as cartas). Por cima delas vai um degradê que dá volume (mais claro no meio, mais escuro na borda).
  */
 private val CORES_FATIA = listOf(
-    Color(0xFFE53935), Color(0xFFFDD835), Color(0xFF1E88E5), Color(0xFF43A047),
-    Color(0xFFFB8C00), Color(0xFF8E24AA), Color(0xFF00ACC1), Color(0xFFD81B60),
+    Color(0xFFE5383B), Color(0xFFFFBA08), Color(0xFF3A86FF), Color(0xFF2DC653),
+    Color(0xFFF48C06), Color(0xFF8338EC), Color(0xFF00B4D8), Color(0xFFFF006E),
 )
-private val ARO = Color(0xFF2B1B4A)
-private val LAMPADA = Color(0xFFFFF3B0)
-private val PONTEIRO = Color(0xFFFFFFFF)
+private val OURO_CLARO = Color(0xFFFFE8A3)
+private val OURO = Color(0xFFE0A93B)
+private val OURO_ESCURO = Color(0xFF8A5A12)
+private val CONTORNO = Color(0xFF2A1A08)
+private val LAMPADA = Color(0xFFFFF6D0)
+private val PONTEIRO = Color(0xFFD62839)
 
 @Composable
-fun SorteioRoleta(r: EstadoRoleta, mudar: (EstadoRoleta) -> Unit, aoResultado: (String) -> Unit) {
-    val salvas by remember { Armazem.estado(Chaves.LISTAS_SALVAS) { ListasSalvas() } }
+fun TelaRoleta(padding: PaddingValues) {
+    var r by remember { Armazem.estado("roleta") { EstadoRoleta() } }
+    AtColuna(padding) {
+        SorteioRoleta(r, { r = it }) { texto -> r = r.copy(historico = r.historico.comNovo(texto, 12)) }
+        if (r.historico.size > 1) AtPainel(titulo = "Anteriores") {
+            r.historico.drop(1).forEach { Text(it, style = OdTema.tipografia.ui, color = OdTema.cores.texto2) }
+        }
+    }
+}
+
+@Composable
+private fun SorteioRoleta(r: EstadoRoleta, mudar: (EstadoRoleta) -> Unit, aoResultado: (String) -> Unit) {
+    var salvas by remember { Armazem.estado(Chaves.LISTAS_SALVAS) { ListasSalvas() } }
+    var editando by remember { mutableStateOf<Int?>(null) }
     val itens = when (r.modo) {
         ModoRoleta.Numeros -> Roleta.numeros(r.de, r.ate)
         ModoRoleta.Letras -> Roleta.letras(r.semRaras)
@@ -190,11 +216,28 @@ fun SorteioRoleta(r: EstadoRoleta, mudar: (EstadoRoleta) -> Unit, aoResultado: (
                 OdInterruptor(r.semRaras, { mudar(r.copy(semRaras = it, resultado = null)) })
             }
             ModoRoleta.Lista -> {
-                if (salvas.listas.isEmpty()) AtAjuda("Crie uma lista no sorteio de Lista.")
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
-                    salvas.listas.forEachIndexed { i, l -> AtChip(l.nome, i == r.lista, { mudar(r.copy(lista = i, resultado = null)) }) }
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2), verticalArrangement = Arrangement.spacedBy(OdEspacos.e1)) {
+                    salvas.listas.forEachIndexed { i, l -> AtChip(l.nome, i == r.lista, { mudar(r.copy(lista = i, resultado = null)) }, marca = false) }
+                    OdBotao("Nova lista", {
+                        salvas = salvas.copy(listas = salvas.listas + ListaSalva("Lista ${salvas.listas.size + 1}", emptyList()))
+                        mudar(r.copy(lista = salvas.listas.lastIndex, resultado = null)); editando = salvas.listas.lastIndex
+                    }, tipo = OdTipoBotao.Terciario, icone = AtIcones.Plus)
                 }
-                AtAjuda(if (n < 2) "A roleta precisa de pelo menos 2 itens. As listas são editadas no sorteio de Lista." else "$n fatias. As listas são editadas no sorteio de Lista.")
+                if (salvas.listas.getOrNull(r.lista) != null) OdBotao("Editar a lista", { editando = r.lista }, Modifier.fillMaxWidth(), icone = AtIcones.Pencil)
+                AtAjuda(if (n < 2) "A roleta precisa de pelo menos 2 itens. Um item por linha na lista." else "$n fatias. As mesmas listas do sorteio de Lista.")
+            }
+        }
+        editando?.let { i ->
+            val l = salvas.listas.getOrNull(i) ?: return@let
+            var nome by remember(i) { mutableStateOf(l.nome) }
+            var itensTexto by remember(i) { mutableStateOf(l.itens.joinToString("\n")) }
+            OdDialogo("Editar a lista", "Um item por linha.", "Salvar", {
+                val nova = ListaSalva(nome.ifBlank { l.nome }, itensTexto.lines().map { it.trim() }.filter { it.isNotEmpty() })
+                salvas = salvas.copy(listas = salvas.listas.mapIndexed { k, x -> if (k == i) nova else x })
+                mudar(r.copy(resultado = null)); editando = null
+            }, { editando = null }) {
+                AtCampoTexto(nome, { nome = it }, "Nome da lista")
+                OutlinedTextField(itensTexto, { itensTexto = it }, label = { Text("Itens") }, textStyle = OdTema.tipografia.ui, modifier = Modifier.fillMaxWidth().height(200.dp).padding(top = OdEspacos.e2))
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -208,8 +251,9 @@ fun SorteioRoleta(r: EstadoRoleta, mudar: (EstadoRoleta) -> Unit, aoResultado: (
 }
 
 /**
- * A roleta: fatias coloridas com os rótulos na direção do raio, aro escuro com lâmpadas nas divisas, miolo e o
- * ponteiro no topo ([chute]: o tranco, em graus, quando bate numa divisa).
+ * A roleta: sombra no chão, fatias com volume e divisas brancas, aro dourado com lâmpadas acesas, miolo dourado e o
+ * ponteiro vermelho no topo ([chute]: o tranco, em graus, quando bate numa divisa). Desenho parado: só muda quando
+ * a roleta gira.
  */
 @Composable
 private fun DesenhoRoleta(itens: List<String>, graus: Float, chute: Float) {
@@ -218,14 +262,17 @@ private fun DesenhoRoleta(itens: List<String>, graus: Float, chute: Float) {
     Canvas(Modifier.fillMaxSize()) {
         val n = itens.size
         val raioTotal = size.minDimension / 2
-        val c = center
-        val aro = raioTotal * 0.075f
-        val raio = raioTotal - aro
-        val topoRoleta = raioTotal * 0.10f // espaço para o ponteiro
-        val r0 = raio - topoRoleta * 0.5f
-        val centro = Offset(c.x, c.y + topoRoleta * 0.25f)
-        // Aro com lâmpadas.
-        drawCircle(ARO, r0 + aro, centro)
+        val aro = raioTotal * 0.085f
+        val espacoPonteiro = raioTotal * 0.09f
+        val r0 = raioTotal - aro - espacoPonteiro * 0.5f
+        val centro = Offset(size.width / 2, size.height / 2 + espacoPonteiro * 0.25f)
+        val rAro = r0 + aro
+        // Sombra embaixo da roleta.
+        drawCircle(Brush.radialGradient(listOf(Color(0x66000000), Color.Transparent), centro + Offset(0f, aro * 0.7f), rAro * 1.12f), rAro * 1.12f, centro + Offset(0f, aro * 0.7f))
+        // Aro dourado (degradê em volta, como metal) com filetes escuros.
+        drawCircle(Brush.sweepGradient(listOf(OURO_CLARO, OURO, OURO_ESCURO, OURO, OURO_CLARO, OURO, OURO_ESCURO, OURO, OURO_CLARO), centro), rAro, centro)
+        drawCircle(CONTORNO, rAro, centro, style = Stroke(aro * 0.10f))
+        drawCircle(CONTORNO.copy(alpha = 0.6f), r0 + aro * 0.06f, centro, style = Stroke(aro * 0.12f))
         if (n < 2) {
             drawCircle(corVazia, r0, centro)
         } else {
@@ -235,57 +282,62 @@ private fun DesenhoRoleta(itens: List<String>, graus: Float, chute: Float) {
                     // Ângulos do Compose: 0° = direita; o topo é -90°.
                     drawArc(corDaFatia(k, n), -90f + k * fatia, fatia, true, Offset(centro.x - r0, centro.y - r0), Size(r0 * 2, r0 * 2))
                 }
-                // Divisas finas.
+                // Volume: claro no meio, escuro na borda.
+                drawCircle(Brush.radialGradient(0f to Color(0x33FFFFFF), 0.55f to Color.Transparent, 1f to Color(0x40000000), center = centro, radius = r0), r0, centro)
+                // Divisas brancas.
                 if (n <= 120) for (k in 0 until n) {
                     val a = Math.toRadians((-90.0 + k * fatia))
-                    drawLine(Color(0x55000000), centro, Offset(centro.x + r0 * cos(a).toFloat(), centro.y + r0 * sin(a).toFloat()), strokeWidth = 1.2f)
+                    drawLine(Color(0xCCFFFFFF), centro, Offset(centro.x + r0 * cos(a).toFloat(), centro.y + r0 * sin(a).toFloat()), strokeWidth = if (n <= 40) 2.dp.toPx() else 1.dp.toPx())
                 }
-                // Rótulos, do lado de fora para dentro, ao longo do raio do meio da fatia.
+                // Rótulos ao longo do raio do meio da fatia; a letra diminui até o mais comprido caber.
                 val corda = (2 * PI * r0 * 0.62 / n).toFloat()
                 var alturaFonte = min(corda * 0.75f, r0 * 0.14f)
-                // Diminui a letra até o rótulo mais comprido caber no raio (com um mínimo; abaixo dele, corta com "…").
-                val larguraMax = r0 * 0.66f
+                val larguraMax = r0 * 0.62f
                 val maisLargo = itens.maxOf { medidor.measure(it, TextStyle(fontSize = (alturaFonte / density).sp, fontWeight = FontWeight.Bold)).size.width }
                 if (maisLargo > larguraMax) alturaFonte = maxOf(alturaFonte * larguraMax / maisLargo, 10.dp.toPx())
                 if (alturaFonte >= 7.dp.toPx()) {
-                    val estilo = TextStyle(fontSize = (alturaFonte / density).sp, fontWeight = FontWeight.Bold)
+                    val estilo = TextStyle(fontSize = (alturaFonte / density).sp, fontWeight = FontWeight.ExtraBold)
                     for (k in 0 until n) {
                         val meio = -90f + (k + 0.5f) * fatia
-                        // Texto escuro nas fatias claras (amarelo, ciano), branco nas outras.
-                        val claro = corDaFatia(k, n).luminance() > 0.45f
-                        val cor = if (claro) Color(0xFF1B1430) else Color.White
-                        val texto = medidor.measure(itens[k], estilo.copy(color = cor), overflow = TextOverflow.Ellipsis, maxLines = 1, constraints = Constraints(maxWidth = larguraMax.toInt()))
+                        val claro = corDaFatia(k, n).luminance() > 0.5f
+                        val cor = if (claro) Color(0xFF2A1A08) else Color.White
+                        val sombra = Shadow(if (claro) Color(0x55FFFFFF) else Color(0x88000000), Offset(0f, 1.5f), 3f)
+                        val texto = medidor.measure(itens[k], estilo.copy(color = cor, shadow = sombra), overflow = TextOverflow.Ellipsis, maxLines = 1, constraints = Constraints(maxWidth = larguraMax.toInt()))
                         rotate(meio, pivot = centro) {
-                            // Texto deitado sobre o raio, terminando perto da borda.
-                            drawText(texto, topLeft = Offset(centro.x + r0 * 0.93f - texto.size.width, centro.y - texto.size.height / 2f))
+                            drawText(texto, topLeft = Offset(centro.x + r0 * 0.90f - texto.size.width, centro.y - texto.size.height / 2f))
                         }
                     }
                 }
-                // Lâmpadas no aro, uma por divisa (no máximo 40).
-                val lampadas = if (n <= 40) n else 40
+                // Lâmpadas no aro (giram junto), com um brilho em volta.
+                val lampadas = if (n <= 36) n else 36
                 for (k in 0 until lampadas) {
                     val a = Math.toRadians(-90.0 + k * 360.0 / lampadas)
-                    val p = Offset(centro.x + (r0 + aro / 2) * cos(a).toFloat(), centro.y + (r0 + aro / 2) * sin(a).toFloat())
-                    drawCircle(LAMPADA, aro * 0.26f, p)
+                    val p = Offset(centro.x + (r0 + aro * 0.52f) * cos(a).toFloat(), centro.y + (r0 + aro * 0.52f) * sin(a).toFloat())
+                    drawCircle(Brush.radialGradient(listOf(LAMPADA.copy(alpha = 0.7f), Color.Transparent), p, aro * 0.5f), aro * 0.5f, p)
+                    drawCircle(LAMPADA, aro * 0.17f, p)
                 }
             }
         }
-        // Miolo.
-        drawCircle(Brush.radialGradient(listOf(Color(0xFFFFF6D5), Color(0xFFE0A93B)), centro, r0 * 0.16f), r0 * 0.15f, centro)
-        drawCircle(ARO, r0 * 0.15f, centro, style = Stroke(r0 * 0.025f))
-        // Ponteiro no topo, apontando para baixo; gira um pouco em volta da base quando bate.
-        val base = Offset(centro.x, centro.y - r0 - aro * 0.9f)
-        rotate(chute, pivot = base) {
-            val ponta = Offset(base.x, base.y + aro * 2.6f)
+        // Miolo dourado, com reflexo.
+        val rMiolo = r0 * 0.17f
+        drawCircle(CONTORNO, rMiolo * 1.08f, centro)
+        drawCircle(Brush.radialGradient(listOf(OURO_CLARO, OURO, OURO_ESCURO), centro - Offset(rMiolo * 0.35f, rMiolo * 0.35f), rMiolo * 1.4f), rMiolo, centro)
+        drawCircle(Color(0x66FFFFFF), rMiolo * 0.35f, centro - Offset(rMiolo * 0.3f, rMiolo * 0.3f))
+        // Ponteiro no topo: gota vermelha com contorno claro, presa num pino dourado; gira um pouco quando bate.
+        val pino = Offset(centro.x, centro.y - rAro + aro * 0.15f)
+        rotate(chute, pivot = pino) {
+            val ponta = Offset(pino.x, pino.y + aro * 2.4f)
+            val larg = aro * 0.95f
             val ponteiro = Path().apply {
-                moveTo(base.x - aro * 1.1f, base.y - aro * 0.4f)
-                lineTo(base.x + aro * 1.1f, base.y - aro * 0.4f)
-                lineTo(ponta.x, ponta.y)
+                moveTo(ponta.x, ponta.y)
+                cubicTo(pino.x + larg * 0.4f, ponta.y - aro * 0.9f, pino.x + larg, pino.y + aro * 0.2f, pino.x, pino.y - aro * 0.55f)
+                cubicTo(pino.x - larg, pino.y + aro * 0.2f, pino.x - larg * 0.4f, ponta.y - aro * 0.9f, ponta.x, ponta.y)
                 close()
             }
-            drawPath(ponteiro, PONTEIRO)
-            drawPath(ponteiro, ARO, style = Stroke(aro * 0.22f))
-            drawCircle(Color(0xFFE53935), aro * 0.42f, base)
+            translate(aro * 0.12f, aro * 0.2f) { drawPath(ponteiro, Color(0x55000000)) }
+            drawPath(ponteiro, Brush.verticalGradient(listOf(Color(0xFFFF5A5F), PONTEIRO, Color(0xFF8E0F1C)), pino.y - aro, ponta.y))
+            drawPath(ponteiro, Color(0xFFFFF3E0), style = Stroke(aro * 0.14f))
+            drawCircle(Brush.radialGradient(listOf(OURO_CLARO, OURO_ESCURO), pino, aro * 0.4f), aro * 0.32f, pino)
         }
     }
 }
@@ -293,7 +345,7 @@ private fun DesenhoRoleta(itens: List<String>, graus: Float, chute: Float) {
 /** Cor de cada fatia, alternando a paleta; a última nunca repete a cor da primeira, que fica do lado dela. */
 private fun corDaFatia(k: Int, n: Int): Color {
     var i = k % CORES_FATIA.size
-    if (k == n - 1 && i == 0 && n > 1) i = 2
+    if (k == n - 1 && i == 0 && n > 1) i = 3
     return CORES_FATIA[i]
 }
 

@@ -17,6 +17,7 @@ import io.github.andrexagris.assistentetabuleiro.ui.ferramentas.placares.TelaPla
 import io.github.andrexagris.assistentetabuleiro.ui.ferramentas.placares.TelaPlacarTruco
 import io.github.andrexagris.assistentetabuleiro.ui.ferramentas.sorteios.TelaCartas
 import io.github.andrexagris.assistentetabuleiro.ui.ferramentas.sorteios.TelaMoeda
+import io.github.andrexagris.assistentetabuleiro.ui.ferramentas.sorteios.TelaRoleta
 import io.github.andrexagris.assistentetabuleiro.ui.ferramentas.sorteios.TelaSorteiosGenericos
 import io.github.andrexagris.assistentetabuleiro.ui.ferramentas.utilitarios.TelaCalculadora
 import io.github.andrexagris.assistentetabuleiro.ui.ferramentas.utilitarios.TelaNotas
@@ -48,6 +49,7 @@ object Registro {
             "sorteio.moeda" to TelaDeFerramenta { TelaMoeda(it) },
             "sorteio.cartas" to TelaDeFerramenta { TelaCartas(it) },
             "sorteio.generico" to TelaDeFerramenta { TelaSorteiosGenericos(it) },
+            "roleta" to TelaDeFerramenta { TelaRoleta(it) },
             "util.notas" to TelaDeFerramenta { TelaNotas(it) },
             "util.quadro" to TelaDeFerramenta { TelaQuadro() },
             "util.calculadora" to TelaDeFerramenta { TelaCalculadora(it) },

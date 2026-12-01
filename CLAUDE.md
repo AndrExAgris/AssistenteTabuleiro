@@ -1,6 +1,6 @@
 # Assistente Tabuleiro
 
-App Android nativo (Kotlin + Jetpack Compose) para jogos físicos de mesa: 18 ferramentas em sete grupos (o planejamento tinha seis; o grupo Dados veio na v0.3.0, a pedido do André). A especificação está em `PLANEJAMENTO.md` e, em caso de dúvida, ela decide. No planejamento o app se chama "Ajudante de Mesa"/AssistenteMesa; o nome adotado é **Assistente Tabuleiro** (pacote `io.github.andrexagris.assistentetabuleiro`).
+App Android nativo (Kotlin + Jetpack Compose) para jogos físicos de mesa: 19 ferramentas em oito grupos (o planejamento tinha seis; Dados veio na v0.3.0 e Roleta na v0.5.0, a pedido do André; "Sorteios" se chama "Sorteios diversos"). A especificação está em `PLANEJAMENTO.md` e, em caso de dúvida, ela decide. No planejamento o app se chama "Ajudante de Mesa"/AssistenteMesa; o nome adotado é **Assistente Tabuleiro** (pacote `io.github.andrexagris.assistentetabuleiro`).
 
 ## Resumo
 
@@ -16,7 +16,7 @@ App Android nativo (Kotlin + Jetpack Compose) para jogos físicos de mesa: 18 fe
 app/src/main/kotlin/io/github/andrexagris/assistentetabuleiro/
   MainActivity.kt          tema (escuro por padrão), tela ligada, --es ferramenta <id> abre direto
   AssistenteApp.kt         Armazem.iniciar
-  catalogo/Catalogo.kt     Grupo (7, abreDireto no Magic) e Ferramenta (18): id, nome, ícone, telaCheia, partida
+  catalogo/Catalogo.kt     Grupo (8, abreDireto no Magic e na Roleta) e Ferramenta (18): id, nome, ícone, telaCheia, partida
   dados/Armazem.kt         estado de cada ferramenta em JSON no DataStore; Armazem.estado(chave) { padrão } é um MutableState único por chave
   dados/Jogadores.kt       lista de jogadores da partida (nome + cor = índice de OdCor)
   logica/                  código puro, testado: Magic, Ampulheta (areia de verdade), Roleta, SeteWonders, Truco, PlacarRodadas, Turnos, Votacao, Sorteio, Calculadora, Dados (expressão e WoD), Baralhos, Paises, NomesCores
@@ -44,9 +44,9 @@ ferramentas/               gerar_icones.py, sincronizar_opendesign.sh, criar_cha
 - Perfil, marcadores, mana e dano de comandante abrem pop-ups grandes no centro (`PopupsMagic.kt`). Marcadores, mana e dano giram para o lado de quem tocou (`PopupMesa(graus = lugar.graus)`): dos lados ficam em paisagem. A mesa do dano é desenhada como o jogador a vê (`Lugar.vistoDe`), e o lugar do próprio jogador também conta (comandante roubado).
 - Mana é de cada jogador (`JogadorMagic.mana`), não da mesa. Dados e moeda do menu central usam as mesmas animações e a moeda escolhida na ferramenta. O perfil fica de pé, porque o teclado do Android não gira.
 - Aparência por jogador (`AparenciaMagic`, no perfil, nesta ordem): chapada, fluida, neon, texturizada e imagem (sempre por último; o arquivo fica em `files/fundos`, `ImagensFundo.kt`).
-- Cores base (`corMana`): as dos símbolos de mana impressos nas cartas (svgs.scryfall.io/card-symbols). Preto e incolor são o mesmo cinza, como no jogo.
-- Chapada, fluida e texturizada são um shader AGSL só (`SHADER_FUNDO` em `CoresMagic.kt`, `RuntimeShader`, Android 13+). As regiões vêm de `logica/DistribuicaoCores` (2 cores: metade e metade; 3: três regiões; 4 ou 5: manchas aleatórias, fixas por jogador). Texturas: céu (W), água (U), névoa (B), fogo (R), mata (G), pedra (C).
-- Animação: só a fluida e a texturizada se mexem, devagar, a uns 20 quadros por segundo na GPU (`tempoAnimado`), e param com "remover animações" do sistema (lido ao abrir o app). Fora isso, nada rodando parado: `toqueSegurar` só trabalha com o dedo na tela; a variação some com um único `delay`. Com o fundo se mexendo, o `uiautomator dump` não consegue ler a tela; para testar, desligue as animações (`settings put global animator_duration_scale 0`) e reabra o app.
+- Cores (`corMana`, principal, e `corApoio`, tom claro só para realces): a paleta que o André passou, a das cores dos símbolos de mana (W F9FAF4, U 0E68AB, B 150B00, R D3202A, G 00733E; a mesma da biblioteca mtggplot), com o incolor C6C5C5 dessa mesma paleta.
+- Chapada, fluida e texturizada são um shader AGSL só (`SHADER_FUNDO` em `CoresMagic.kt`, `RuntimeShader`, Android 13+), desenhado parado. Fluida e neon usam a distribuição aleatória (`logica/DistribuicaoCores`); chapada e texturizada, faixas iguais organizadas. Texturas abstratas e paradas: luz (W), ondas (U), tinta marmorizada (B), chama (R), folhas meio tribais (G), facetas de cristal (C).
+- **Nenhuma animação** em nenhuma aparência (o André pediu: gasta bateria). Nada rodando parado: `toqueSegurar` só trabalha com o dedo na tela; a variação some com um único `delay`.
 - Mudanças sempre pela forma funcional `mudar { it.mudarVida(i, d) }`, para dois toques simultâneos não se atropelarem.
 - `Pedir60Hz()` escolhe o modo de tela mais perto de 60 Hz enquanto a tela está aberta.
 - Pop-ups de dano e de mana são compactos (`PopupMesa(compacto = true)`, uns 60% da tela). O partner é uma coluna de botões, sem marca (`AtChip(marca = false)`).
@@ -59,7 +59,7 @@ ferramentas/               gerar_icones.py, sincronizar_opendesign.sh, criar_cha
 - Regras: só `OdTema.cores/tipografia/densidade` e `OdEspacos/OdRaios/OdMedidas`, componentes `Od*`, ícones Tabler (`AtIcones`, gerados). Componente próprio do app tem prefixo `At`. Estado nunca só por cor. Toque de 48 dp.
 - Exceções de cor: manas do Magic, peças e objetos desenhados (dados, fatias e aro da roleta, madeira e areia da ampulheta) e a cor sorteada.
 - O baralho "Padrão" do app é o `Baralho.Frances` no código (o nome do enum fica, porque está salvo).
-- Roleta (`sorteios/Roleta.kt`): o resultado é sorteado antes de girar e a animação leva até ele (`Roleta.anguloFinal`); o "tec" é um WAV curto gerado na hora e tocado pelo SoundPool. O quadro branco usa as cores de estado do tema escuro.
+- Roleta (seção própria, `sorteios/Roleta.kt`, estado em "roleta"): o resultado é sorteado antes de girar e a animação leva até ele (`Roleta.anguloFinal`); o "tec" é um WAV curto gerado na hora e tocado pelo SoundPool. O quadro branco usa as cores de estado do tema escuro.
 
 ## Código
 

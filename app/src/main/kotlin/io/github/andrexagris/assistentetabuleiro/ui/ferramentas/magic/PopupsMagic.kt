@@ -198,7 +198,7 @@ private fun CelulaDano(i: Int, k: Int, partida: PartidaMagic, mudar: Atualizar) 
     val forma = RoundedCornerShape(OdRaios.controle)
     val texto = corTexto(o.aparencia, o.cores)
     Box(Modifier.fillMaxSize().clip(forma), contentAlignment = Alignment.Center) {
-        FundoJogador(o.aparencia, o.cores, k * 7919 + o.nome.hashCode(), forma, imagem = o.imagem, animar = false)
+        FundoJogador(o.aparencia, o.cores, k * 7919 + o.nome.hashCode(), forma, imagem = o.imagem)
         val d = partida.jogadores[i].dano[k]
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center, modifier = Modifier.padding(2.dp)) {
             // O próprio lugar também conta: alguém pode roubar o comandante do jogador e atacar com ele.

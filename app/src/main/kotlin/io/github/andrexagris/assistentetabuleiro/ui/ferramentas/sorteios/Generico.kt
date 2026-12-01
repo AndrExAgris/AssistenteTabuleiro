@@ -73,8 +73,7 @@ import kotlin.random.Random
 
 enum class TipoSorteio(val nome: String, val icone: ImageVector) {
     Numero("Número", AtIcones.Numbers), Cor("Cor", AtIcones.Palette), Letra("Letra", AtIcones.Abc),
-    Lista("Lista", AtIcones.List), Roleta("Roleta", AtIcones.ChartPie), Pais("País", AtIcones.World),
-    Data("Data e horário", AtIcones.Calendar),
+    Lista("Lista", AtIcones.List), Pais("País", AtIcones.World), Data("Data e horário", AtIcones.Calendar),
 }
 
 @Serializable
@@ -110,7 +109,6 @@ data class EstadoGenerico(
     val horaDe: String = "00:00",
     val horaAte: String = "23:59",
     val ultimaData: String? = null,
-    val roleta: EstadoRoleta = EstadoRoleta(),
     /** Histórico curto de cada tipo (texto do resultado). */
     val historicos: Map<TipoSorteio, List<String>> = emptyMap(),
 ) {
@@ -124,12 +122,12 @@ private val RARAS = setOf("K", "W", "Y", "X", "Q")
 fun TelaSorteiosGenericos(padding: PaddingValues) {
     var e by remember { Armazem.estado("sorteio.generico") { EstadoGenerico() } }
     AtColuna(padding) {
-        // Todos os tipos à vista: grade de 4 colunas (a última linha completa com espaço vazio).
+        // Todos os tipos à vista: grade de 3 colunas.
         Column(verticalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
-            TipoSorteio.entries.chunked(4).forEach { linha ->
+            TipoSorteio.entries.chunked(3).forEach { linha ->
                 Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
                     linha.forEach { t -> BlocoTipo(t, e.tipo == t, Modifier.weight(1f).fillMaxHeight()) { e = e.copy(tipo = t) } }
-                    repeat(4 - linha.size) { Box(Modifier.weight(1f)) }
+                    repeat(3 - linha.size) { Box(Modifier.weight(1f)) }
                 }
             }
         }
@@ -138,7 +136,6 @@ fun TelaSorteiosGenericos(padding: PaddingValues) {
             TipoSorteio.Cor -> SorteioCor(e) { e = it }
             TipoSorteio.Letra -> SorteioLetra(e) { e = it }
             TipoSorteio.Lista -> SorteioLista(e) { e = it }
-            TipoSorteio.Roleta -> SorteioRoleta(e.roleta, { e = e.copy(roleta = it) }) { r -> e = e.comHistorico(TipoSorteio.Roleta, r) }
             TipoSorteio.Pais -> SorteioPais(e) { e = it }
             TipoSorteio.Data -> SorteioData(e) { e = it }
         }

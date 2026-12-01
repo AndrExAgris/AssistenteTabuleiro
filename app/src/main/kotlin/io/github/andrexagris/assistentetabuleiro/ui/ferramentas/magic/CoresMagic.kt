@@ -32,7 +32,6 @@ import io.github.andrexagris.assistentetabuleiro.logica.CoresDeck
 import io.github.andrexagris.assistentetabuleiro.logica.DistribuicaoCores
 import io.github.andrexagris.opendesign.OdTema
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import java.io.File
 
@@ -40,16 +39,26 @@ import java.io.File
  * Cores das manas do Magic. São cores do jogo, não da interface, por isso ficam fora do Open Design: é a exceção do
  * app à regra de não escrever cores à mão.
  *
- * As cores base são as dos símbolos de mana impressos nas cartas (o círculo atrás do símbolo, como o Scryfall
- * reproduz: svgs.scryfall.io/card-symbols). No jogo, o preto e o incolor usam o mesmo cinza.
+ * Cor principal: a do símbolo de mana no canto das cartas (a paleta de cores do Magic que todo mundo conhece; os
+ * mesmos valores da biblioteca mtggplot). O incolor, #C6C5C5, vem da mesma paleta.
  */
 fun corMana(c: CorMagic): Color = when (c) {
-    CorMagic.W -> Color(0xFFF8F6D8)
-    CorMagic.U -> Color(0xFFC1D7E9)
-    CorMagic.B -> Color(0xFFCAC5C0)
-    CorMagic.R -> Color(0xFFE49977)
-    CorMagic.G -> Color(0xFFA3C095)
-    CorMagic.C -> Color(0xFFCAC5C0)
+    CorMagic.W -> Color(0xFFF9FAF4)
+    CorMagic.U -> Color(0xFF0E68AB)
+    CorMagic.B -> Color(0xFF150B00)
+    CorMagic.R -> Color(0xFFD3202A)
+    CorMagic.G -> Color(0xFF00733E)
+    CorMagic.C -> Color(0xFFC6C5C5)
+}
+
+/** Tom claro de apoio de cada cor (pastel e fraco: só para clarões, veios e realces). O do incolor segue a mesma proporção. */
+fun corApoio(c: CorMagic): Color = when (c) {
+    CorMagic.W -> Color(0xFFF8E7B9)
+    CorMagic.U -> Color(0xFFB3CEEA)
+    CorMagic.B -> Color(0xFFA69F9D)
+    CorMagic.R -> Color(0xFFEB9F82)
+    CorMagic.G -> Color(0xFFC4D3CA)
+    CorMagic.C -> Color(0xFFE2E0DD)
 }
 
 /** Cor acesa de cada mana (aparência neon, sobre o preto). O preto vira um violeta forte para aparecer. */
@@ -62,9 +71,9 @@ fun corNeon(c: CorMagic): Color = when (c) {
     CorMagic.C -> Color(0xFFE2E6EA)
 }
 
-/** Luminância média de cada textura (para escolher texto claro ou escuro): céu claro, água, névoa, fogo, mata, pedra. */
+/** Luminância média de cada textura (para escolher texto claro ou escuro). */
 private fun luzDaTextura(c: CorMagic): Float = when (c) {
-    CorMagic.W -> 0.85f; CorMagic.U -> 0.18f; CorMagic.B -> 0.05f; CorMagic.R -> 0.30f; CorMagic.G -> 0.18f; CorMagic.C -> 0.40f
+    CorMagic.W -> 0.85f; CorMagic.U -> 0.20f; CorMagic.B -> 0.06f; CorMagic.R -> 0.22f; CorMagic.G -> 0.15f; CorMagic.C -> 0.60f
 }
 
 /** Cor do texto e dos ícones do bloco em cada aparência. */
@@ -75,7 +84,7 @@ fun corTexto(aparencia: AparenciaMagic, cores: Set<CorMagic>): Color {
         AparenciaMagic.Neon -> corNeon(ordem.first())
         AparenciaMagic.Imagem -> Color.White
         AparenciaMagic.Texturizada -> if (ordem.map(::luzDaTextura).average() > 0.5) escuro else Color.White
-        else -> if (ordem.map { corMana(it).luminance() }.average() > 0.40) escuro else Color.White
+        else -> if (ordem.map { corMana(it).luminance() }.average() > 0.5) escuro else Color.White
     }
 }
 
@@ -93,16 +102,16 @@ fun pincelNeon(cores: Set<CorMagic>): Brush {
 }
 
 /**
- * Fundo do bloco conforme a aparência. [semente] fixa onde cada cor fica; [animar] desliga o movimento (nas
- * miniaturas do dano de comandante, por exemplo).
+ * Fundo do bloco conforme a aparência. Tudo parado: nenhuma aparência tem animação (bateria). [semente] fixa onde
+ * cada cor fica na fluida e na neon (distribuição aleatória); chapada e texturizada usam faixas organizadas.
  */
 @Composable
-fun FundoJogador(aparencia: AparenciaMagic, cores: Set<CorMagic>, semente: Int, forma: androidx.compose.ui.graphics.Shape, imagem: String? = null, animar: Boolean = true) {
+fun FundoJogador(aparencia: AparenciaMagic, cores: Set<CorMagic>, semente: Int, forma: androidx.compose.ui.graphics.Shape, imagem: String? = null) {
     when (aparencia) {
-        AparenciaMagic.Chapada -> FundoShader(MODO_CHAPADA, cores, semente, false)
-        AparenciaMagic.Fluida -> FundoShader(MODO_FLUIDA, cores, semente, animar)
-        AparenciaMagic.Texturizada -> FundoShader(MODO_TEXTURA, cores, semente, animar)
-        AparenciaMagic.Neon -> FundoNeon(cores)
+        AparenciaMagic.Chapada -> FundoShader(MODO_CHAPADA, cores, semente)
+        AparenciaMagic.Fluida -> FundoShader(MODO_FLUIDA, cores, semente)
+        AparenciaMagic.Texturizada -> FundoShader(MODO_TEXTURA, cores, semente)
+        AparenciaMagic.Neon -> FundoNeon(cores, semente)
         AparenciaMagic.Imagem -> FundoImagem(imagem, cores, semente)
     }
 }
@@ -112,40 +121,27 @@ private const val MODO_FLUIDA = 1f
 private const val MODO_TEXTURA = 2f
 
 /**
- * Tempo em segundos para as aparências com movimento. Avança umas 20 vezes por segundo (é lento: não precisa de
- * mais) e para quando a pessoa pediu menos movimento ou quando [ativo] é falso.
+ * Chapada, fluida e texturizada: um shader AGSL (GPU) só, desenhado uma vez (é imagem parada: só redesenha quando
+ * o bloco muda). A fluida usa as regiões aleatórias de [DistribuicaoCores]; chapada e texturizada, faixas iguais.
  */
 @Composable
-private fun tempoAnimado(ativo: Boolean): Float {
-    val reduzido = OdTema.movimentoReduzido
-    val t by produceState(0f, ativo, reduzido) {
-        if (!ativo || reduzido) return@produceState
-        val inicio = System.nanoTime() - (value * 1e9f).toLong()
-        while (true) {
-            value = ((System.nanoTime() - inicio) / 1e9).toFloat()
-            delay(50)
-        }
-    }
-    return t
-}
-
-/** Chapada, fluida e texturizada: um shader AGSL (GPU) só, com as regiões de [DistribuicaoCores]. */
-@Composable
-private fun FundoShader(modo: Float, cores: Set<CorMagic>, semente: Int, animar: Boolean) {
+private fun FundoShader(modo: Float, cores: Set<CorMagic>, semente: Int) {
     val ordem = CoresDeck.combinacao(cores).ordem
     val sementes = remember(ordem.size, semente) { DistribuicaoCores.sementes(ordem.size, semente) }
     val shader = remember { RuntimeShader(SHADER_FUNDO) }
-    val tempo = tempoAnimado(animar && modo != MODO_CHAPADA)
     val sx = remember(sementes) { FloatArray(DistribuicaoCores.MAX_SEMENTES) { sementes.getOrNull(it)?.x ?: 0f } }
     val sy = remember(sementes) { FloatArray(DistribuicaoCores.MAX_SEMENTES) { sementes.getOrNull(it)?.y ?: 0f } }
     val sc = remember(sementes) { FloatArray(DistribuicaoCores.MAX_SEMENTES) { (sementes.getOrNull(it)?.cor ?: 0).toFloat() } }
     val cr = FloatArray(5) { corMana(ordem.getOrElse(it) { ordem[0] }).red }
     val cg = FloatArray(5) { corMana(ordem.getOrElse(it) { ordem[0] }).green }
     val cb = FloatArray(5) { corMana(ordem.getOrElse(it) { ordem[0] }).blue }
+    val ar = FloatArray(5) { corApoio(ordem.getOrElse(it) { ordem[0] }).red }
+    val ag = FloatArray(5) { corApoio(ordem.getOrElse(it) { ordem[0] }).green }
+    val ab = FloatArray(5) { corApoio(ordem.getOrElse(it) { ordem[0] }).blue }
     val mk = FloatArray(5) { ordem.getOrElse(it) { ordem[0] }.ordinal.toFloat() }
     Canvas(Modifier.fillMaxSize()) {
         shader.setFloatUniform("tam", size.width, size.height)
-        shader.setFloatUniform("tempo", tempo)
+        shader.setFloatUniform("nc", ordem.size.toFloat())
         shader.setFloatUniform("modo", modo)
         shader.setFloatUniform("n", sementes.size.toFloat())
         shader.setFloatUniform("sx", sx)
@@ -154,31 +150,39 @@ private fun FundoShader(modo: Float, cores: Set<CorMagic>, semente: Int, animar:
         shader.setFloatUniform("cr", cr)
         shader.setFloatUniform("cg", cg)
         shader.setFloatUniform("cb", cb)
+        shader.setFloatUniform("ar", ar)
+        shader.setFloatUniform("ag", ag)
+        shader.setFloatUniform("ab", ab)
         shader.setFloatUniform("mk", mk)
         drawRect(ShaderBrush(shader))
     }
 }
 
 /**
- * Shader dos fundos. Coordenadas em "unidades do lado curto" (q); v vai de 0 (topo do bloco) a 1 (base, o lado do
- * jogador). Cada pixel pega a cor da semente mais perto, com as divisas distorcidas por ruído (menos na chapada de
- * duas cores, que é uma divisão reta no meio).
+ * Shader dos fundos (parado). Coordenadas em "unidades do lado curto" (q); u e v vão de 0 a 1 na largura e na altura
+ * do bloco (v = 1 é a base, o lado do jogador).
  *
- * Texturas (mk: 0 W, 1 U, 2 B, 3 R, 4 G, 5 C), na linha dos terrenos básicos do jogo:
- * branco = céu claro com nuvens e raios de sol (Planície); azul = água com reflexos (Ilha); preto = névoa e fumaça
- * escura (Pântano); vermelho = fogo subindo (Montanha); verde = grama e folhagem (Floresta); incolor = pedra com fendas.
+ * - Chapada: faixas iguais, lado a lado, na ordem do nome da combinação, na cor principal.
+ * - Fluida: tinta não misturada, em três tons (escuro, principal e um clarão puxado para o tom de apoio), nas
+ *   regiões aleatórias das sementes, com divisas onduladas e um pouco misturadas.
+ * - Texturizada: as mesmas faixas da chapada, cada uma com uma textura abstrata que só lembra o elemento
+ *   (mk: 0 W, 1 U, 2 B, 3 R, 4 G, 5 C): raios de luz (branco), linhas de onda (azul), tinta marmorizada
+ *   (preto), cor subindo como chama (vermelho), folhas sobrepostas, meio tribais (verde), facetas de cristal (incolor).
  */
 private const val SHADER_FUNDO = """
 uniform float2 tam;
-uniform float tempo;
 uniform float modo;
 uniform float n;
+uniform float nc;
 uniform float sx[16];
 uniform float sy[16];
 uniform float sc[16];
 uniform float cr[5];
 uniform float cg[5];
 uniform float cb[5];
+uniform float ar[5];
+uniform float ag[5];
+uniform float ab[5];
 uniform float mk[5];
 
 float hash(float2 p) { return fract(sin(dot(p, float2(127.1, 311.7))) * 43758.5453); }
@@ -201,9 +205,15 @@ float fbm(float2 p) {
     return s / 0.96875;
 }
 
-float3 corDe(float idx) {
+float3 principal(float idx) {
     float3 c = float3(cr[0], cg[0], cb[0]);
     for (int k = 1; k < 5; k++) { if (abs(float(k) - idx) < 0.5) { c = float3(cr[k], cg[k], cb[k]); } }
+    return c;
+}
+
+float3 apoio(float idx) {
+    float3 c = float3(ar[0], ag[0], ab[0]);
+    for (int k = 1; k < 5; k++) { if (abs(float(k) - idx) < 0.5) { c = float3(ar[k], ag[k], ab[k]); } }
     return c;
 }
 
@@ -212,6 +222,9 @@ float manaDe(float idx) {
     for (int k = 1; k < 5; k++) { if (abs(float(k) - idx) < 0.5) { m = mk[k]; } }
     return m;
 }
+
+// Escuro de cada cor; no preto e no branco, um degrau a menos, para não sumir nem ficar cinza.
+float3 escuro(float3 p) { return p * 0.55; }
 
 // x: cor mais perto, y: segunda cor mais perto, z: distância até a divisa
 float3 regiao(float2 q, float escala) {
@@ -226,74 +239,137 @@ float3 regiao(float2 q, float escala) {
     return float3(i1, i2, d2 - d1);
 }
 
-float3 textura(float m, float2 q, float v, float t) {
-    if (m < 0.5) {
-        float nuvem = fbm(q * 1.8 + float2(t * 0.015, 0.0));
-        float3 ceu = mix(float3(1.0, 0.97, 0.86), float3(0.97, 0.86, 0.58), v);
-        float raios = pow(max(0.0, sin(atan(q.x - 0.5, q.y + 0.6) * 18.0 + t * 0.05)), 8.0) * 0.12 * (1.0 - v);
-        return mix(ceu, float3(1.0, 1.0, 0.98), smoothstep(0.45, 0.78, nuvem)) + raios;
-    } else if (m < 1.5) {
-        float onda = fbm(q * 2.6 + float2(t * 0.03, -t * 0.02));
-        float3 agua = mix(float3(0.02, 0.17, 0.36), float3(0.09, 0.45, 0.74), onda);
-        float c = abs(sin(fbm(q * 2.2 + float2(t * 0.02, t * 0.05)) * 9.0 + t * 0.35));
-        float brilho = pow(1.0 - c, 5.0) * smoothstep(0.35, 0.75, onda);
-        return agua + brilho * float3(0.45, 0.78, 1.0) * 0.35;
-    } else if (m < 2.5) {
-        float2 w = float2(fbm(q * 1.6 + t * 0.025), fbm(q * 1.6 - t * 0.02 + 4.0));
-        float f = fbm(q * 1.4 + w * 2.2);
-        return mix(float3(0.04, 0.03, 0.06), float3(0.34, 0.28, 0.42), smoothstep(0.38, 0.88, f));
-    } else if (m < 3.5) {
-        float chama = fbm(float2(q.x * 3.2, q.y * 2.0 + t * 0.9));
-        float lingua = fbm(float2(q.x * 6.0, q.y * 3.0 + t * 1.4));
-        float calor = 0.34 + v * 0.42 + (chama - 0.5) * 1.1 + (lingua - 0.5) * 0.5;
-        float3 c = mix(float3(0.10, 0.01, 0.0), float3(0.70, 0.08, 0.02), smoothstep(0.05, 0.40, calor));
-        c = mix(c, float3(1.0, 0.42, 0.05), smoothstep(0.40, 0.70, calor));
-        return mix(c, float3(1.0, 0.86, 0.38), smoothstep(0.72, 0.98, calor));
-    } else if (m < 4.5) {
-        float vento = sin(q.y * 3.0 + t * 0.9) * 0.012 * v;
-        float lamina = fbm(float2((q.x + vento) * 26.0, q.y * 2.6));
-        float folha = fbm(q * 5.0 + 7.0 + float2(sin(t * 0.35) * 0.06, cos(t * 0.27) * 0.05));
-        float3 grama = mix(float3(0.06, 0.24, 0.06), float3(0.26, 0.55, 0.14), lamina);
-        float3 mata = mix(float3(0.04, 0.17, 0.07), float3(0.45, 0.70, 0.22), smoothstep(0.42, 0.80, folha));
-        return mix(mata, grama, smoothstep(0.35, 0.75, v + (folha - 0.5) * 0.3));
+// Folha em forma de lente, deitada no eixo x, comprimento 2*L: distância com sinal (negativa dentro).
+float folhaDist(float2 p, float L, float w) {
+    float largura = w * (1.0 - (p.x * p.x) / (L * L));
+    return abs(p.y) - max(largura, 0.0) + max(abs(p.x) - L, 0.0);
+}
+
+float3 texVerde(float2 q, float3 P, float3 A) {
+    float3 fundo = escuro(P) * 0.75;
+    float3 cor = fundo;
+    float topo = -1.0;
+    float2 g = q * 4.0;
+    float2 cel = floor(g);
+    for (int j = -1; j <= 1; j++) {
+        for (int i = -1; i <= 1; i++) {
+            float2 c = cel + float2(float(i), float(j));
+            float h = hash(c);
+            float h2 = hash(c + 31.7);
+            float2 centro = c + float2(0.5) + (float2(h, h2) - 0.5) * 0.6;
+            float ang = h * 6.2831;
+            float2 d = g - centro;
+            float2 rp = float2(d.x * cos(ang) + d.y * sin(ang), -d.x * sin(ang) + d.y * cos(ang));
+            float dist = folhaDist(rp, 0.85, 0.32);
+            float z = hash(c + 7.3);
+            if (dist < 0.0 && z > topo) {
+                topo = z;
+                float3 tom = mix(P, mix(P, A, 0.45), h2);
+                tom = mix(tom, escuro(P), step(0.66, h) * 0.6);
+                float veio = 1.0 - smoothstep(0.0, 0.035, abs(rp.y));
+                float nervura = 1.0 - smoothstep(0.0, 0.03, 0.5 - abs(fract(rp.x * 3.0 + abs(rp.y) * 2.5) - 0.5));
+                tom = mix(tom, A, veio * 0.55 + nervura * 0.18 * step(abs(rp.y), 0.25));
+                float borda = smoothstep(-0.05, 0.0, dist);
+                cor = mix(tom, escuro(P) * 0.6, borda * 0.7);
+            }
+        }
     }
-    float f = fbm(q * 2.8);
-    float rid = 1.0 - abs(ruido(q * 5.5) * 2.0 - 1.0);
-    float fenda = smoothstep(0.93, 1.0, rid);
-    return mix(float3(0.40, 0.39, 0.38), float3(0.73, 0.71, 0.68), f) - fenda * 0.22;
+    return cor;
+}
+
+float3 texVermelho(float2 q, float v, float3 P, float3 A) {
+    float torcao = fbm(float2(q.x * 1.6, q.y * 0.7)) * 2.2;
+    float linha = sin((q.x * 5.0 + torcao * 2.4 + q.y * 0.6) * 3.1416);
+    float lingua = fbm(float2(q.x * 3.0 + torcao, q.y * 1.4));
+    float t = clamp(0.25 + lingua * 0.55 + linha * 0.18 + v * 0.25, 0.0, 1.0);
+    float3 laranja = mix(P, float3(0.98, 0.55, 0.18), 0.55);
+    float3 c = mix(escuro(P) * 0.7, P, smoothstep(0.15, 0.45, t));
+    c = mix(c, laranja, smoothstep(0.55, 0.78, t));
+    return mix(c, A, smoothstep(0.82, 0.98, t) * 0.7);
+}
+
+float3 texAzul(float2 q, float3 P, float3 A) {
+    float onda = q.y * 7.0 + sin(q.x * 5.0 + fbm(q * 1.3) * 3.0) * 0.9 + fbm(q * 2.0) * 1.2;
+    float faixa = fract(onda);
+    float3 c = mix(escuro(P), P, smoothstep(0.0, 0.55, faixa));
+    float crista = smoothstep(0.80, 0.90, faixa) * (1.0 - smoothstep(0.93, 1.0, faixa));
+    return mix(c, A, crista * 0.85);
+}
+
+float3 texBranco(float2 q, float2 tamq, float3 P, float3 A) {
+    float2 fonte = float2(tamq.x * 0.5, -0.35 * tamq.y);
+    float2 d = q - fonte;
+    float ang = atan(d.x, d.y);
+    float raio = smoothstep(0.35, 1.0, sin(ang * 22.0 + fbm(q * 1.5) * 1.5) * 0.5 + 0.5);
+    float halo = smoothstep(0.0, 1.0, sin(length(d) * 9.0) * 0.5 + 0.5) * 0.25;
+    float3 c = mix(A, P, 0.55);
+    c = mix(c, P, raio * 0.75);
+    return mix(c, A, halo);
+}
+
+float3 texPreto(float2 q, float3 P, float3 A) {
+    float f = fbm(q * 1.4 + 2.2 * float2(fbm(q * 1.6), fbm(q * 1.6 + 5.0)));
+    // Veios finos onde f*4 passa perto de um inteiro.
+    float perto = 0.5 - abs(fract(f * 4.0) - 0.5);
+    float veio = 1.0 - smoothstep(0.0, 0.035, perto);
+    float3 base = mix(P, mix(P, A, 0.18), smoothstep(0.3, 0.8, f));
+    return mix(base, A, veio * 0.55);
+}
+
+float3 texIncolor(float2 q, float3 P, float3 A) {
+    float2 g = q * 3.2;
+    float2 cel = floor(g);
+    float d1 = 9.0; float d2 = 9.0; float h1 = 0.0;
+    for (int j = -1; j <= 1; j++) {
+        for (int i = -1; i <= 1; i++) {
+            float2 c = cel + float2(float(i), float(j));
+            float2 pt = c + float2(hash(c), hash(c + 13.1));
+            float d = distance(g, pt);
+            if (d < d1) { d2 = d1; d1 = d; h1 = hash(c + 5.5); }
+            else if (d < d2) { d2 = d; }
+        }
+    }
+    float3 tom = mix(P * 0.62, A, h1);
+    float aresta = 1.0 - smoothstep(0.0, 0.06, d2 - d1);
+    return mix(tom, P * 0.45, aresta * 0.8);
+}
+
+float3 textura(float m, float idx, float2 q, float v, float2 tamq) {
+    float3 P = principal(idx);
+    float3 A = apoio(idx);
+    if (m < 0.5) { return texBranco(q, tamq, P, A); }
+    if (m < 1.5) { return texAzul(q, P, A); }
+    if (m < 2.5) { return texPreto(q, P, A); }
+    if (m < 3.5) { return texVermelho(q, v, P, A); }
+    if (m < 4.5) { return texVerde(q, P, A); }
+    return texIncolor(q, P, A);
 }
 
 half4 main(float2 p) {
     float escala = min(tam.x, tam.y);
     float2 q = p / escala;
+    float2 tamq = tam / escala;
+    float u = p.x / tam.x;
     float v = p.y / tam.y;
-    float t = tempo;
-    float2 qw = q;
-    float amp = 0.0;
-    if (modo > 0.5 && modo < 1.5) { amp = 0.14; }
-    else if (n > 2.5) { amp = 0.07; }
-    if (amp > 0.0) {
-        qw = q + (float2(fbm(q * 1.7 + float2(0.0, t * 0.06)), fbm(q * 1.7 + float2(5.2, 1.3) - t * 0.05)) - 0.5) * amp * 2.0;
-    }
-    float3 r = regiao(qw, escala);
+    float faixa = clamp(floor(u * nc), 0.0, nc - 1.0);
     float3 cor;
     if (modo < 0.5) {
-        cor = corDe(r.x);
+        cor = principal(faixa);
     } else if (modo < 1.5) {
-        float2 w = float2(fbm(q * 1.5 + float2(0.0, t * 0.07)), fbm(q * 1.5 + float2(5.2, 1.3) - t * 0.05));
-        float f = fbm(q * 2.1 + 3.0 * w + t * 0.03);
-        float3 b1 = corDe(r.x);
-        float3 b2 = corDe(r.y);
+        float2 qw = q + (float2(fbm(q * 1.7), fbm(q * 1.7 + float2(5.2, 1.3))) - 0.5) * 0.28;
+        float3 r = regiao(qw, escala);
+        float2 w = float2(fbm(q * 1.5), fbm(q * 1.5 + float2(5.2, 1.3)));
+        float f = fbm(q * 2.4 + 3.2 * w);
         float mistura = 0.5 + 0.5 * smoothstep(0.0, 0.10, r.z);
-        float3 b = mix(b2, b1, mistura);
-        float3 escuro = b * 0.82;
-        float3 claro = mix(b, float3(1.0), 0.6);
-        float3 c1 = mix(escuro, b, smoothstep(0.30, 0.48, f));
-        cor = mix(c1, claro, smoothstep(0.58, 0.78, f));
+        float3 b = mix(principal(r.y), principal(r.x), mistura);
+        float3 clarao = mix(b, mix(apoio(r.y), apoio(r.x), mistura), 0.75);
+        float3 c1 = mix(escuro(b), b, smoothstep(0.30, 0.48, f));
+        cor = mix(c1, clarao, smoothstep(0.58, 0.78, f));
     } else {
-        float3 t1 = textura(manaDe(r.x), q, v, t);
-        float3 t2 = textura(manaDe(r.y), q, v, t);
-        cor = mix(t2, t1, 0.5 + 0.5 * smoothstep(0.0, 0.04, r.z));
+        cor = textura(manaDe(faixa), faixa, q, v, tamq);
+        // Filete escuro entre as faixas.
+        float bordaFaixa = abs(fract(u * nc + 0.5) - 0.5) / nc * tam.x;
+        if (nc > 1.5 && u * nc > 0.5 && u * nc < nc - 0.5) { cor = mix(float3(0.0), cor, smoothstep(0.0, 2.0, bordaFaixa)); }
     }
     return half4(half3(clamp(cor, 0.0, 1.0)), 1.0);
 }
@@ -304,15 +380,17 @@ half4 main(float2 p) {
  * do traço, da mais larga e apagada à mais fina e forte, imitam o brilho).
  */
 @Composable
-private fun FundoNeon(cores: Set<CorMagic>) {
+private fun FundoNeon(cores: Set<CorMagic>, semente: Int) {
     val ordem = CoresDeck.combinacao(cores).ordem
     val neons = ordem.map(::corNeon)
+    // Os halos ficam nas sementes da distribuição aleatória (a mesma regra da fluida).
+    val sementes = remember(ordem.size, semente) { DistribuicaoCores.sementes(ordem.size, semente) }
     Canvas(Modifier.fillMaxSize()) {
         drawRect(Color(0xFF07060B))
-        val cantos = listOf(Offset(0f, size.height), Offset(size.width, 0f), Offset(size.width, size.height), Offset(0f, 0f), Offset(size.width / 2, size.height / 2))
-        neons.forEachIndexed { k, c ->
-            val o = cantos[k % cantos.size]
-            drawCircle(Brush.radialGradient(listOf(c.copy(alpha = 0.10f), Color.Transparent), o, size.maxDimension * 0.55f), size.maxDimension * 0.55f, o)
+        val raioHalo = size.maxDimension * (if (sementes.size > 3) 0.32f else 0.5f)
+        sementes.forEach { s ->
+            val o = Offset(s.x * size.width, s.y * size.height)
+            drawCircle(Brush.radialGradient(listOf(neons[s.cor].copy(alpha = 0.10f), Color.Transparent), o, raioHalo), raioHalo, o)
         }
         val pincel = if (neons.size == 1) SolidColor(neons[0]) else Brush.linearGradient(neons, Offset.Zero, Offset(size.width, size.height))
         val raio = 10.dp.toPx()
@@ -337,7 +415,7 @@ private fun FundoImagem(arquivo: String?, cores: Set<CorMagic>, semente: Int) {
         value = if (arquivo == null) null else withContext(Dispatchers.IO) { carregarImagem(arquivo, 1600) }
     }
     val img = imagem
-    if (img == null) { FundoShader(MODO_CHAPADA, cores, semente, false); return }
+    if (img == null) { FundoShader(MODO_CHAPADA, cores, semente); return }
     Box(Modifier.fillMaxSize()) {
         Image(img, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0x40000000), Color(0x80000000)))))
