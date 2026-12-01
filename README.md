@@ -10,8 +10,8 @@ A especificação completa está em [`PLANEJAMENTO.md`](PLANEJAMENTO.md).
 | Calculadoras | 7 Wonders, com sorteio de maravilhas |
 | Placares | Placar por rodadas, placar de truco, contadores livres |
 | Mesa | Turno e rodada, ampulheta, relógio de xadrez, escolher pelo dedo, votação anônima |
-| Sorteios | Dados, cara ou coroa, cartas (francês, espanhol e tarô), número, cor, letra, lista, país e data |
-| Utilitários | Bloco de notas, quadro branco, calculadora |
+| Sorteios | Dados (d4 a d100, expressões como 3d6+2, descarte), cara ou coroa, cartas (francês, espanhol e tarô), número, cor, letra, lista, país e data |
+| Utilitários | Bloco de notas, quadro branco, calculadora, dados do World of Darkness |
 
 Tudo é salvo a cada mudança: sair no meio de uma partida e voltar depois retoma de onde parou. A tela não apaga enquanto o app está aberto e na frente. O app não pede internet.
 
@@ -62,8 +62,8 @@ O visual vem do Open Design, o design system do autor, pela exportação de `tok
 ## Artes
 
 - Tarô Rider-Waite-Smith (1909) e baralho espanhol Fournier (1878): domínio público, digitalizações da Wikimedia Commons, comprimidas em WebP (`ferramentas/converter_artes.py`).
-- Cara da moeda: "olddragoncoin" do FreeSVG (CC0), em `arte/moeda-dragao.svg`.
-- Coroa da moeda (`ferramentas/gerar_moeda_imperador.py`), dados e cartas francesas: desenhos próprios, no estilo do Jogos Abertos.
+- Moeda: a comemorativa do imperador Hongxian (Yuan Shikai), de 1916, com o imperador de um lado e o dragão do outro; digitalização em domínio público da Wikimedia Commons, em `arte/moeda-hongxian-1916.png`, recortada por `ferramentas/recortar_moeda.py`.
+- Dados e cartas francesas: desenhos próprios, no estilo do Jogos Abertos.
 
 Os créditos completos estão em Configurações > Sobre o app > Licenças.
 

@@ -19,7 +19,7 @@ class CatalogoTest {
     }
 
     @Test fun contagemPorGrupoDoPlanejamento() {
-        val esperado = mapOf(Grupo.Magic to 1, Grupo.Calculadoras to 1, Grupo.Placares to 3, Grupo.Mesa to 5, Grupo.Sorteios to 4, Grupo.Utilitarios to 3)
+        val esperado = mapOf(Grupo.Magic to 1, Grupo.Calculadoras to 1, Grupo.Placares to 3, Grupo.Mesa to 5, Grupo.Sorteios to 4, Grupo.Utilitarios to 4)
         assertEquals(esperado, Grupo.entries.associateWith { Catalogo.doGrupo(it).size })
         assertTrue(Catalogo.utilitarios.all { Catalogo.ferramenta(it)?.grupo == Grupo.Utilitarios })
     }

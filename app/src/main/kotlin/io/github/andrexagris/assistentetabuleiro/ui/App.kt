@@ -29,7 +29,9 @@ fun App(prefs: OdPreferencias, aoMudarPrefs: (OdPreferencias) -> Unit, abrirFerr
     val nav = rememberNavController()
     val navegacao = remember(nav) {
         Navegacao(
-            abrir = { id -> nav.navigate("ferramenta/$id") { launchSingleTop = true } },
+            // Sem launchSingleTop: todas as ferramentas são o mesmo destino ("ferramenta/{id}"), e ele trocaria a
+            // ferramenta de cima em vez de empilhar (o Voltar da calculadora aberta pelo contador de vida saía dele).
+            abrir = { id -> if (nav.currentBackStackEntry?.arguments?.getString("id") != id) nav.navigate("ferramenta/$id") },
             voltar = { nav.popBackStack() },
             inicio = { nav.popBackStack("inicio", inclusive = false) },
         )
@@ -38,7 +40,10 @@ fun App(prefs: OdPreferencias, aoMudarPrefs: (OdPreferencias) -> Unit, abrirFerr
         NavHost(nav, startDestination = "inicio") {
             composable("inicio") {
                 TelaInicio(
-                    aoAbrirGrupo = { nav.navigate("grupo/${it.id}") },
+                    aoAbrirGrupo = { g ->
+                        val unica = Catalogo.doGrupo(g).singleOrNull()
+                        if (g.abreDireto && unica != null) navegacao.abrir(unica.id) else nav.navigate("grupo/${g.id}")
+                    },
                     aoAbrirConfiguracoes = { nav.navigate("configuracoes") },
                 )
             }

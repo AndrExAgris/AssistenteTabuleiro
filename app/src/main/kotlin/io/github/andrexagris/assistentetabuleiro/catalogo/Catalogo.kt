@@ -3,8 +3,9 @@ package io.github.andrexagris.assistentetabuleiro.catalogo
 import androidx.compose.ui.graphics.vector.ImageVector
 import io.github.andrexagris.assistentetabuleiro.ui.AtIcones
 
-enum class Grupo(val id: String, val nome: String, val descricao: String, val icone: ImageVector) {
-    Magic("magic", "Magic", "Contador de vida", AtIcones.Cards),
+/** [abreDireto]: tocar no grupo abre a única ferramenta dele, sem a lista. */
+enum class Grupo(val id: String, val nome: String, val descricao: String, val icone: ImageVector, val abreDireto: Boolean = false) {
+    Magic("magic", "Magic", "Contador de vida", AtIcones.Cards, abreDireto = true),
     Calculadoras("calculadoras", "Calculadoras", "Contas de fim de jogo", AtIcones.Calculator),
     Placares("placares", "Placares", "Pontos, truco e contadores", AtIcones.Scoreboard),
     Mesa("mesa", "Mesa", "Turnos, tempo, quem começa e votação", AtIcones.Users),
@@ -46,7 +47,7 @@ object Catalogo {
         Ferramenta("mesa.dedo", Grupo.Mesa, "Escolher pelo dedo", "Todos encostam um dedo e o app sorteia", AtIcones.HandFinger, telaCheia = true),
         Ferramenta("mesa.votacao", Grupo.Mesa, "Votação anônima", "Passe o celular e revele no fim", AtIcones.Checkbox),
 
-        Ferramenta("sorteio.dados", Grupo.Sorteios, "Dados", "Do d2 ao d100, vários de uma vez", AtIcones.Dice5),
+        Ferramenta("sorteio.dados", Grupo.Sorteios, "Dados", "d4 a d100, expressões como 3d6+2 e descarte", AtIcones.Dice5),
         Ferramenta("sorteio.moeda", Grupo.Sorteios, "Cara ou coroa", "Uma ou várias moedas", AtIcones.Coin),
         Ferramenta("sorteio.cartas", Grupo.Sorteios, "Cartas", "Baralho francês, espanhol e tarô", AtIcones.Cards),
         Ferramenta("sorteio.generico", Grupo.Sorteios, "Sorteios", "Número, cor, letra, lista, país, data e horário", AtIcones.ArrowsShuffle),
@@ -54,6 +55,7 @@ object Catalogo {
         Ferramenta("util.notas", Grupo.Utilitarios, "Bloco de notas", "Um texto só, salvo a cada letra", AtIcones.Notes, partida = false),
         Ferramenta("util.quadro", Grupo.Utilitarios, "Quadro branco", "Desenhe com o dedo", AtIcones.Brush, telaCheia = true, partida = false),
         Ferramenta("util.calculadora", Grupo.Utilitarios, "Calculadora", "Com potência, raiz, porcentagem e divisão para baixo", AtIcones.Calculator, partida = false),
+        Ferramenta("util.wod", Grupo.Utilitarios, "Dados do World of Darkness", "Parada de d10 com dificuldade: 1 tira sucesso, 10 rola de novo", AtIcones.Moon),
     )
 
     private val porId = ferramentas.associateBy { it.id }

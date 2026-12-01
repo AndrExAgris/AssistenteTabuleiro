@@ -21,6 +21,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.platform.LocalContext
@@ -138,39 +143,89 @@ fun TelaAmpulheta(padding: PaddingValues) {
     }
 }
 
-/** Ampulheta desenhada: a areia de cima diminui e a de baixo cresce conforme [fracao] (o que falta). */
+/** Cores da ampulheta (madeira e areia): são do objeto desenhado, não da interface. */
+private val MADEIRA_ESCURA = Color(0xFF6E4220)
+private val MADEIRA = Color(0xFF9C6532)
+private val MADEIRA_CLARA = Color(0xFFC8925A)
+private val AREIA = Color(0xFFE9BC6C)
+private val AREIA_ESCURA = Color(0xFFC9923F)
+
+/**
+ * Ampulheta desenhada: moldura de madeira com colunas torneadas, vidro curvo com reflexo e areia dourada.
+ * A areia de cima afunda no meio conforme escoa e a de baixo forma um monte. [fracao] é o que falta (1 = cheia em cima).
+ */
 @Composable
 fun DesenhoAmpulheta(fracao: Float, modifier: Modifier) {
-    val c = OdTema.cores
-    val vidro = c.bordaControle
-    val areia = c.aviso.cor
-    val moldura = c.texto2
+    val vidro = OdTema.cores.texto2
     Canvas(modifier) {
-        val h = size.height * 0.9f
-        val w = minOf(size.width * 0.5f, h * 0.62f)
-        val x0 = (size.width - w) / 2
-        val y0 = (size.height - h) / 2
-        val meio = Offset(size.width / 2, y0 + h / 2)
-        val pescoco = w * 0.06f
-        val corpo = Path().apply {
-            moveTo(x0, y0); lineTo(x0 + w, y0)
-            lineTo(meio.x + pescoco, meio.y); lineTo(x0 + w, y0 + h)
-            lineTo(x0, y0 + h); lineTo(meio.x - pescoco, meio.y); close()
-        }
+        val h = size.height
+        val alturaTampa = h * 0.07f
+        val larguraTampa = minOf(size.width * 0.62f, h * 0.62f)
+        val cx = size.width / 2
+        val topo = h * 0.02f
+        val base = h * 0.98f
+        val y0 = topo + alturaTampa
+        val y1 = base - alturaTampa
+        val meio = (y0 + y1) / 2
+        val larguraVidro = larguraTampa * 0.74f
+        val pescoco = larguraVidro * 0.06f
         val f = fracao.coerceIn(0f, 1f)
-        clipPath(corpo) {
-            // Areia de cima: ocupa a parte de baixo do bulbo superior, proporcional ao que falta.
-            val alturaCima = (h / 2) * f
-            drawRect(areia, Offset(x0, meio.y - alturaCima), androidx.compose.ui.geometry.Size(w, alturaCima))
-            // Areia de baixo: monte que cresce a partir da base.
-            val alturaBaixo = (h / 2) * (1 - f)
-            drawRect(areia, Offset(x0, y0 + h - alturaBaixo), androidx.compose.ui.geometry.Size(w, alturaBaixo))
-            // Fio de areia caindo enquanto há areia em cima.
-            if (f in 0.001f..0.999f) drawLine(areia, meio, Offset(meio.x, y0 + h - alturaBaixo), strokeWidth = pescoco)
+
+        // Bulbo: curvas suaves do topo até o pescoço e do pescoço até a base.
+        fun bulbo(): Path = Path().apply {
+            val l = cx - larguraVidro / 2; val r = cx + larguraVidro / 2
+            moveTo(l, y0)
+            cubicTo(l, meio - (meio - y0) * 0.25f, cx - pescoco, meio - (meio - y0) * 0.35f, cx - pescoco, meio)
+            cubicTo(cx - pescoco, meio + (y1 - meio) * 0.35f, l, y1 - (y1 - meio) * 0.25f, l, y1)
+            lineTo(r, y1)
+            cubicTo(r, y1 - (y1 - meio) * 0.25f, cx + pescoco, meio + (y1 - meio) * 0.35f, cx + pescoco, meio)
+            cubicTo(cx + pescoco, meio - (meio - y0) * 0.35f, r, meio - (meio - y0) * 0.25f, r, y0)
+            close()
         }
-        drawPath(corpo, vidro, style = Stroke(width = 3.dp.toPx()))
-        drawLine(moldura, Offset(x0 - 12.dp.toPx(), y0), Offset(x0 + w + 12.dp.toPx(), y0), strokeWidth = 6.dp.toPx())
-        drawLine(moldura, Offset(x0 - 12.dp.toPx(), y0 + h), Offset(x0 + w + 12.dp.toPx(), y0 + h), strokeWidth = 6.dp.toPx())
+        val corpo = bulbo()
+        drawPath(corpo, Color.White.copy(alpha = 0.06f))
+        clipPath(corpo) {
+            val areia = Brush.verticalGradient(listOf(AREIA, AREIA_ESCURA))
+            // Areia de cima: superfície que afunda no meio conforme escoa.
+            if (f > 0.001f) {
+                val nivel = meio - (meio - y0) * 0.92f * f
+                val afundar = (meio - y0) * 0.18f * (1 - f) + (meio - y0) * 0.04f
+                val cima = Path().apply {
+                    moveTo(0f, nivel); quadraticTo(cx, nivel + afundar * 2, size.width, nivel)
+                    lineTo(size.width, meio); lineTo(0f, meio); close()
+                }
+                drawPath(cima, areia)
+            }
+            // Monte de baixo: cresce a partir da base, com o pico no meio.
+            val alturaMonte = (y1 - meio) * 0.9f * (1 - f)
+            if (alturaMonte > 0.5f) {
+                val pico = y1 - alturaMonte
+                val monte = Path().apply {
+                    moveTo(0f, y1); lineTo(0f, pico + alturaMonte * 0.55f)
+                    quadraticTo(cx, pico - alturaMonte * 0.45f, size.width, pico + alturaMonte * 0.55f)
+                    lineTo(size.width, y1); close()
+                }
+                drawPath(monte, areia)
+            }
+            // Fio de areia caindo enquanto há areia em cima.
+            if (f in 0.001f..0.999f) drawLine(AREIA, Offset(cx, meio), Offset(cx, y1 - alturaMonte * 0.9f), strokeWidth = pescoco * 0.9f)
+        }
+        // Vidro: contorno e um reflexo na esquerda.
+        drawPath(corpo, vidro.copy(alpha = 0.7f), style = Stroke(width = 2.5.dp.toPx()))
+        drawLine(Color.White.copy(alpha = 0.35f), Offset(cx - larguraVidro * 0.36f, y0 + (meio - y0) * 0.12f), Offset(cx - larguraVidro * 0.30f, y0 + (meio - y0) * 0.55f), strokeWidth = 3.dp.toPx(), cap = StrokeCap.Round)
+        drawLine(Color.White.copy(alpha = 0.25f), Offset(cx - larguraVidro * 0.30f, y1 - (y1 - meio) * 0.55f), Offset(cx - larguraVidro * 0.36f, y1 - (y1 - meio) * 0.12f), strokeWidth = 3.dp.toPx(), cap = StrokeCap.Round)
+        // Colunas torneadas nas laterais, presas nas tampas.
+        val colunaW = larguraTampa * 0.055f
+        fun coluna(x: Float, cor: Color) {
+            drawRoundRect(cor, Offset(x - colunaW / 2, y0), Size(colunaW, y1 - y0), CornerRadius(colunaW / 2))
+            for (k in 1..3) drawOval(MADEIRA_CLARA.copy(alpha = 0.6f), Offset(x - colunaW * 0.8f, y0 + (y1 - y0) * k / 4f - colunaW * 0.5f), Size(colunaW * 1.6f, colunaW))
+        }
+        coluna(cx - larguraTampa / 2 + colunaW * 1.2f, MADEIRA)
+        coluna(cx + larguraTampa / 2 - colunaW * 1.2f, MADEIRA)
+        // Tampas de madeira com degradê.
+        val madeira = Brush.verticalGradient(listOf(MADEIRA_CLARA, MADEIRA, MADEIRA_ESCURA))
+        drawRoundRect(madeira, Offset(cx - larguraTampa / 2, topo), Size(larguraTampa, alturaTampa), CornerRadius(alturaTampa * 0.35f))
+        drawRoundRect(madeira, Offset(cx - larguraTampa / 2, y1), Size(larguraTampa, alturaTampa), CornerRadius(alturaTampa * 0.35f))
+        drawLine(MADEIRA_CLARA, Offset(cx - larguraTampa / 2 + alturaTampa * 0.3f, topo + alturaTampa * 0.25f), Offset(cx + larguraTampa / 2 - alturaTampa * 0.3f, topo + alturaTampa * 0.25f), strokeWidth = 2.dp.toPx())
     }
 }
-

@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
@@ -40,6 +41,8 @@ import io.github.andrexagris.opendesign.OdEspacos
 import io.github.andrexagris.opendesign.OdTema
 import io.github.andrexagris.opendesign.OdTipoBotao
 import kotlinx.serialization.Serializable
+import kotlin.math.PI
+import kotlin.math.sin
 import kotlin.random.Random
 
 /** true = cara (dragão), false = coroa (imperador). */
@@ -78,7 +81,7 @@ fun TelaMoeda(padding: PaddingValues) {
         }
         OdBotao("Jogar", { jogar() }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Primario, icone = AtIcones.Coin)
         AtLinhaContador("Moedas", e.quantas, { e = e.copy(quantas = it) }, min = 1, max = 10, passoSegurar = 1)
-        AtAjuda("Cara é o dragão; coroa é o imperador.")
+        AtAjuda("Cara é o dragão; coroa é o imperador. Moeda comemorativa de 1916, em domínio público.")
         if (e.historico.size > 1) AtPainel(titulo = "Últimas jogadas") {
             e.historico.drop(1).take(10).forEach { r ->
                 Text(r.joinToString(", ") { nomeLado(it) }, style = OdTema.tipografia.ui, color = OdTema.cores.texto2)
@@ -88,29 +91,40 @@ fun TelaMoeda(padding: PaddingValues) {
 }
 
 /**
- * Moeda com animação de giro no eixo Y: alterna as faces conforme o ângulo e para no lado sorteado (cerca de 1 s).
+ * Moeda jogada para o alto, no estilo dos dados: sobe girando no eixo Y (alternando as faces), cai e assenta com um
+ * pequeno quique no lado sorteado (cerca de 1 s). Sem animação quando a pessoa pediu menos movimento.
  */
 @Composable
 fun MoedaGirando(cara: Boolean, jogada: Int, indice: Int, tamanho: Dp) {
     val reduzido = OdTema.movimentoReduzido
-    val angulo = remember { Animatable(0f) }
+    val t = remember { Animatable(1f) }
+    val voltas = remember(jogada, indice) { 4 + Random.nextInt(3) }
     LaunchedEffect(jogada) {
-        val fim = (if (cara) 0f else 180f) + 360f * (4 + indice % 2)
-        if (jogada == 0 || reduzido) { angulo.snapTo(if (cara) 0f else 180f); return@LaunchedEffect }
-        angulo.snapTo(0f)
-        angulo.animateTo(fim, tween(950 + indice * 70, easing = FastOutSlowInEasing))
+        if (jogada == 0 || reduzido) { t.snapTo(1f); return@LaunchedEffect }
+        t.snapTo(0f)
+        t.animateTo(1f, tween(1000 + indice * 80, easing = LinearEasing))
     }
-    val a = ((angulo.value % 360f) + 360f) % 360f
+    val p = t.value
+    // Giro desacelerando até o lado sorteado.
+    val fim = (if (cara) 0f else 180f) + 360f * voltas
+    val giro = fim * FastOutSlowInEasing.transform(p)
+    // Altura: arco de subida e descida nos primeiros 80% e um quique pequeno no fim.
+    val altura = if (p < 0.8f) sin(PI * (p / 0.8f)).toFloat() else 0.12f * sin(PI * ((p - 0.8f) / 0.2f)).toFloat()
+    val a = ((giro % 360f) + 360f) % 360f
     val mostraCara = a < 90f || a > 270f
     Box(
-        Modifier.size(tamanho).graphicsLayer { rotationY = angulo.value; cameraDistance = 12f * density }
-            .semantics { contentDescription = nomeLado(cara) },
+        Modifier.size(tamanho).graphicsLayer {
+            translationY = -altura * tamanho.toPx() * 0.45f
+            rotationY = giro
+            val escala = 1f + 0.12f * altura
+            scaleX = escala; scaleY = escala
+            cameraDistance = 14f * density
+        }.semantics { contentDescription = nomeLado(cara) },
     ) {
         Image(
-            painterResource(if (mostraCara) R.drawable.moeda_dragao else R.drawable.moeda_imperador), null,
+            painterResource(if (mostraCara) R.drawable.moeda_cara else R.drawable.moeda_coroa), null,
             // A face de trás aparece espelhada pelo giro; desespelha.
             Modifier.size(tamanho).graphicsLayer { if (!mostraCara) rotationY = 180f },
         )
     }
 }
-

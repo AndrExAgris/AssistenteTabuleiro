@@ -11,10 +11,12 @@ Baralho espanhol: Heraclio Fournier, 1878
   https://commons.wikimedia.org/wiki/Category:Heraclio_Fournier%E2%80%99s_1878_card_deck
   Reduzidas e comprimidas em WebP para o app.
 
-Cara da moeda (dragão): "olddragoncoin"
-  OpenClipart, publicada no FreeSVG. CC0 1.0 (domínio público).
-  https://freesvg.org/olddragoncoin
+Moeda (dragão e imperador)
+  Moeda comemorativa da posse do imperador Hongxian (Yuan Shikai), 1916, cunhada em Tianjin.
+  Digitalização em domínio público na Wikimedia Commons:
+  https://commons.wikimedia.org/wiki/File:國帝華中-元統憲洪_YüanShikai_Tianjin_1916_39mm.tif
+  Cada lado recortado em círculo para o app.
 
-Coroa da moeda (imperador), dados e cartas do baralho francês
+Dados e cartas do baralho francês
   Desenhos próprios do projeto, sob a licença do app (GNU GPL 3.0). O visual dos dados e das cartas
   francesas segue o do Jogos Abertos, do mesmo autor e com a mesma licença.

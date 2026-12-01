@@ -74,57 +74,6 @@ private fun BoxScope.PainelNoBloco(titulo: String, aoVoltar: () -> Unit, conteud
     }
 }
 
-/** Dano de comandante recebido de cada oponente; toggle de partner embaixo divide o dano daquele oponente em dois. */
-@Composable
-fun BoxScope.PainelDano(i: Int, partida: PartidaMagic, mudar: Atualizar, aoVoltar: () -> Unit) {
-    val j = partida.jogadores[i]
-    PainelNoBloco("Dano de comandante em ${j.nome}", aoVoltar) {
-        AtAjuda("O dano desconta da vida automaticamente. 21 de um mesmo comandante derrota.")
-        partida.jogadores.forEachIndexed { k, o ->
-            if (k == i) return@forEachIndexed
-            val d = j.dano[k]
-            if (d?.partner == true) {
-                AtLinhaContador("${o.nome} (1)", d.a, { v -> mudar { it.mudarDano(i, k, v - d.a) } }, min = 0, passoSegurar = 10)
-                AtLinhaContador("${o.nome} (2)", d.b, { v -> mudar { it.mudarDano(i, k, v - d.b, segundo = true) } }, min = 0, passoSegurar = 10)
-            } else {
-                val a = d?.a ?: 0
-                AtLinhaContador(o.nome, a, { v -> mudar { it.mudarDano(i, k, v - a) } }, min = 0, passoSegurar = 10)
-            }
-        }
-        Text("Partner", style = OdTema.tipografia.uiMedio, color = OdTema.cores.texto2, modifier = Modifier.padding(top = OdEspacos.e2))
-        partida.jogadores.forEachIndexed { k, o ->
-            if (k == i) return@forEachIndexed
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("${o.nome} tem dois comandantes", style = OdTema.tipografia.ui, color = OdTema.cores.texto, modifier = Modifier.weight(1f))
-                OdInterruptor(j.dano[k]?.partner == true, { mudar { it.alternarPartner(i, k) } })
-            }
-        }
-    }
-}
-
-/** Todos os contadores do jogador. No bloco só aparecem os que têm valor. */
-@Composable
-fun BoxScope.PainelContadores(i: Int, partida: PartidaMagic, mudar: Atualizar, aoVoltar: () -> Unit) {
-    val j = partida.jogadores[i]
-    PainelNoBloco("Contadores de ${j.nome}", aoVoltar) {
-        ContadorMagic.entries.forEach { c ->
-            val v = partida.valorContador(i, c)
-            if (c.sim) {
-                Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(iconeContador(c), null, Modifier.size(22.dp), tint = OdTema.cores.secundaria.texto)
-                    Text(
-                        c.nome + if (c.unico) " (só um na mesa)" else "", style = OdTema.tipografia.uiMedio, color = OdTema.cores.texto,
-                        modifier = Modifier.weight(1f).padding(start = OdEspacos.e3),
-                    )
-                    OdInterruptor(v > 0, { liga -> mudar { it.mudarContador(i, c, if (liga) 1 else -1) } })
-                }
-            } else {
-                AtLinhaContador(c.nome, v, { novo -> mudar { it.mudarContador(i, c, novo - v) } }, min = 0, icone = iconeContador(c))
-            }
-        }
-    }
-}
-
 /** Perfil do jogador: nome (ou puxado da lista da partida) e cores do deck. */
 @Composable
 fun BoxScope.PainelPerfil(i: Int, partida: PartidaMagic, mudar: Atualizar, aoVoltar: () -> Unit) {

@@ -55,6 +55,7 @@ object AtIcones {
     val Leaf: ImageVector by lazy { tabler("leaf", false, "M5 21c.5 -4.5 2.5 -8 7 -10", "M9 18c6.218 0 10.5 -3.288 11 -12v-2h-4.014c-9 0 -11.986 4 -12 9c0 1 0 3 2 5h3l.014 0") }
     val Menu2: ImageVector by lazy { tabler("menu-2", false, "M4 6l16 0", "M4 12l16 0", "M4 18l16 0") }
     val Minus: ImageVector by lazy { tabler("minus", false, "M5 12l14 0") }
+    val Moon: ImageVector by lazy { tabler("moon", false, "M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454l0 .008") }
     val Notes: ImageVector by lazy { tabler("notes", false, "M5 5a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2l0 -14", "M9 7l6 0", "M9 11l6 0", "M9 15l4 0") }
     val Numbers: ImageVector by lazy { tabler("numbers", false, "M8 10v-7l-2 2", "M6 16a2 2 0 1 1 4 0c0 .591 -.601 1.46 -1 2l-3 3h4", "M15 14a2 2 0 1 0 2 -2a2 2 0 1 0 -2 -2", "M6.5 10h3") }
     val Palette: ImageVector by lazy { tabler("palette", false, "M12 21a9 9 0 0 1 0 -18c4.97 0 9 3.582 9 8c0 1.06 -.474 2.078 -1.318 2.828c-.844 .75 -1.989 1.172 -3.182 1.172h-2.5a2 2 0 0 0 -1 3.75a1.3 1.3 0 0 1 -1 2.25", "M7.5 10.5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0", "M11.5 7.5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0", "M15.5 10.5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0") }

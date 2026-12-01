@@ -1,0 +1,52 @@
+#!/usr/bin/env python3
+"""Recorta os dois lados da moeda em círculo, com fundo transparente (precisa do Pillow).
+
+Origem: arte/moeda-hongxian-1916.png, a moeda comemorativa da posse do imperador Hongxian (Yuan Shikai), 1916,
+cunhada em Tianjin. Digitalização em domínio público na Wikimedia Commons:
+https://commons.wikimedia.org/wiki/File:國帝華中-元統憲洪_YüanShikai_Tianjin_1916_39mm.tif
+O lado esquerdo é o imperador (coroa) e o direito, o dragão (cara).
+
+Uso: python3 ferramentas/recortar_moeda.py
+"""
+from pathlib import Path
+from PIL import Image, ImageDraw, ImageFilter
+
+RAIZ = Path(__file__).resolve().parent.parent
+SAIDA = RAIZ / "app/src/main/res/drawable-nodpi"
+
+
+def circulo_da_moeda(im: Image.Image):
+    """Centro e raio da moeda: centroide dos pixels que não são fundo e raio pela área (ignora sujeira na borda)."""
+    cinza = im.convert("L")
+    w, h = cinza.size
+    px = cinza.load()
+    sx = sy = n = 0
+    for y in range(h):
+        for x in range(w):
+            if px[x, y] < 225:
+                sx += x; sy += y; n += 1
+    return sx / n, sy / n, (n / 3.14159265) ** 0.5
+
+
+def recortar(metade: Image.Image, destino: Path, lado: int = 460):
+    cx, cy, r = circulo_da_moeda(metade)
+    d = 2 * r * 0.985  # um pouco para dentro, para não pegar o fundo branco
+    quadro = metade.crop((round(cx - d / 2), round(cy - d / 2), round(cx + d / 2), round(cy + d / 2))).resize((lado, lado), Image.LANCZOS)
+    # Máscara circular com borda suave (desenhada maior e reduzida, para não serrilhar).
+    m = Image.new("L", (lado * 4, lado * 4), 0)
+    ImageDraw.Draw(m).ellipse((6, 6, lado * 4 - 6, lado * 4 - 6), fill=255)
+    m = m.resize((lado, lado), Image.LANCZOS).filter(ImageFilter.GaussianBlur(0.6))
+    quadro = quadro.convert("RGBA"); quadro.putalpha(m)
+    quadro.save(destino, "WEBP", quality=88, method=6)
+
+
+def main():
+    im = Image.open(RAIZ / "arte/moeda-hongxian-1916.png").convert("RGB")
+    w, h = im.size
+    recortar(im.crop((0, 0, w // 2, h)), SAIDA / "moeda_coroa.webp")
+    recortar(im.crop((w // 2, 0, w, h)), SAIDA / "moeda_cara.webp")
+    print("ok")
+
+
+if __name__ == "__main__":
+    main()

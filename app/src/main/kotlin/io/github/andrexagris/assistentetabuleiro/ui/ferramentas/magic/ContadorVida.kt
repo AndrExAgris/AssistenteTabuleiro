@@ -34,6 +34,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
@@ -49,7 +50,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import io.github.andrexagris.assistentetabuleiro.dados.Armazem
-import io.github.andrexagris.assistentetabuleiro.dados.rememberAjustes
 import io.github.andrexagris.assistentetabuleiro.logica.ContadorMagic
 import io.github.andrexagris.assistentetabuleiro.logica.FormatoMagic
 import io.github.andrexagris.assistentetabuleiro.logica.PartidaMagic
@@ -64,27 +64,44 @@ import kotlinx.coroutines.delay
 import kotlin.math.abs
 
 /** Lugar de um bloco na tela, em frações da largura e da altura, e o giro para ficar de frente para o jogador. */
-data class Lugar(val esq: Float, val topo: Float, val dir: Float, val base: Float, val graus: Int)
+data class Lugar(val esq: Float, val topo: Float, val dir: Float, val base: Float, val graus: Int) {
+    /**
+     * O botão central (centro da tela) cai no meio da borda de cima deste bloco, como o jogador o vê?
+     * Nesse caso o nome desce para o botão não cobrir. Nos cantos do bloco ele não atrapalha o nome centralizado.
+     */
+    val botaoNoTopo: Boolean
+        get() {
+            val e = 0.001f
+            val (naBorda, s) = when (graus) {
+                0 -> (abs(topo - .5f) < e) to (.5f - esq) / (dir - esq)
+                180 -> (abs(base - .5f) < e) to (dir - .5f) / (dir - esq)
+                90 -> (abs(dir - .5f) < e) to (.5f - topo) / (base - topo)
+                else -> (abs(esq - .5f) < e) to (base - .5f) / (base - topo)
+            }
+            return naBorda && s in .15f..0.85f
+        }
+}
 
 /**
- * Distribuição dos blocos por número de jogadores (celular deitado na mesa, em retrato). Os lugares seguem o
- * sentido horário a partir do topo. Em todas, o centro da tela fica numa divisa entre blocos, onde vai o botão central.
+ * Distribuição dos blocos por número de jogadores (celular deitado na mesa, em retrato). O jogador 1 fica embaixo
+ * à esquerda e os outros seguem no sentido horário (com 4: 1 embaixo à esquerda, 2 em cima à esquerda, 3 em cima
+ * à direita, 4 embaixo à direita). Em todas, o centro da tela fica numa divisa entre blocos, onde vai o botão central.
  * Esquerda gira 90° (o "chão" do bloco aponta para a borda esquerda), direita 270°, topo 180°.
  */
 fun lugares(n: Int): List<Lugar> = when (n) {
-    2 -> listOf(Lugar(0f, 0f, 1f, .5f, 180), Lugar(0f, .5f, 1f, 1f, 0))
-    3 -> listOf(Lugar(0f, 0f, 1f, .5f, 180), Lugar(.5f, .5f, 1f, 1f, 270), Lugar(0f, .5f, .5f, 1f, 90))
-    4 -> listOf(Lugar(0f, 0f, .5f, .5f, 90), Lugar(.5f, 0f, 1f, .5f, 270), Lugar(.5f, .5f, 1f, 1f, 270), Lugar(0f, .5f, .5f, 1f, 90))
+    2 -> listOf(Lugar(0f, .5f, 1f, 1f, 0), Lugar(0f, 0f, 1f, .5f, 180))
+    3 -> listOf(Lugar(0f, .5f, .5f, 1f, 90), Lugar(0f, 0f, 1f, .5f, 180), Lugar(.5f, .5f, 1f, 1f, 270))
+    4 -> listOf(Lugar(0f, .5f, .5f, 1f, 90), Lugar(0f, 0f, .5f, .5f, 90), Lugar(.5f, 0f, 1f, .5f, 270), Lugar(.5f, .5f, 1f, 1f, 270))
     5 -> listOf(
+        Lugar(0f, .5f, .5f, 1f, 90), Lugar(0f, .2f, .5f, .5f, 90),
         Lugar(0f, 0f, 1f, .2f, 180),
         Lugar(.5f, .2f, 1f, .5f, 270), Lugar(.5f, .5f, 1f, 1f, 270),
-        Lugar(0f, .5f, .5f, 1f, 90), Lugar(0f, .2f, .5f, .5f, 90),
     )
     else -> listOf(
+        Lugar(0f, .5f, .5f, .8f, 90), Lugar(0f, .2f, .5f, .5f, 90),
         Lugar(0f, 0f, 1f, .2f, 180),
         Lugar(.5f, .2f, 1f, .5f, 270), Lugar(.5f, .5f, 1f, .8f, 270),
         Lugar(0f, .8f, 1f, 1f, 0),
-        Lugar(0f, .5f, .5f, .8f, 90), Lugar(0f, .2f, .5f, .5f, 90),
     )
 }
 
@@ -93,7 +110,7 @@ const val CHAVE_MAGIC = "magic.partida"
 /** Aplica uma mudança à partida a partir do estado mais novo. */
 typealias Atualizar = ((PartidaMagic) -> PartidaMagic) -> Unit
 
-/** O que está aberto por cima de um bloco (no próprio bloco, virado para o jogador). */
+/** O que está aberto: perfil (dentro do bloco) ou os pop-ups grandes de contadores e de dano de comandante. */
 enum class PainelBloco { Nenhum, Dano, Contadores, Perfil }
 
 /**
@@ -106,7 +123,6 @@ fun TelaContadorVida() {
     Pedir60Hz()
     val estado = remember { Armazem.estado(CHAVE_MAGIC) { PartidaMagic.nova(FormatoMagic.Commander, 4) } }
     val partida = estado.value
-    val ajustes by rememberAjustes()
     // Desfazer: as últimas mudanças ficam na memória (a partida em si fica salva).
     val historico = remember { ArrayDeque<PartidaMagic>() }
     // Toda mudança parte do valor mais novo (dois jogadores tocando ao mesmo tempo não se atropelam).
@@ -129,26 +145,38 @@ fun TelaContadorVida() {
         estado.value = estado.value.ignorarDerrota(i)
     }
     var menu by remember { mutableStateOf(false) }
-    val paineis = remember(partida.n) { List(partida.n) { mutableStateOf(PainelBloco.Nenhum) } }
+    val perfis = remember(partida.n) { List(partida.n) { mutableStateOf(false) } }
+    var popup by remember { mutableStateOf<Pair<Int, PainelBloco>?>(null) }
+    val todos = lugares(partida.n)
 
     BoxWithConstraints(Modifier.fillMaxSize().background(OdTema.cores.fundo)) {
         val w = maxWidth
         val h = maxHeight
-        lugares(partida.n).forEachIndexed { i, l ->
+        todos.forEachIndexed { i, l ->
             Box(
                 Modifier.absoluteOffset(w * l.esq, h * l.topo).size(w * (l.dir - l.esq), h * (l.base - l.topo))
                     .padding(1.5.dp),
             ) {
                 Box(Modifier.fillMaxSize().girado(l.graus)) {
                     BlocoJogador(
-                        i, partida, mudar, ajustes.degradeNoDeck,
-                        painel = paineis[i].value, aoAbrirPainel = { paineis[i].value = it },
+                        i, partida, mudar, l.botaoNoTopo,
+                        perfilAberto = perfis[i].value,
+                        aoAbrirPainel = { p -> if (p == PainelBloco.Perfil) perfis[i].value = true else popup = i to p },
+                        aoFecharPerfil = { perfis[i].value = false },
                         aoDesfazer = { desfazer(i) },
                     )
                 }
             }
         }
         BotaoCentral(Modifier.align(Alignment.Center)) { menu = true }
+    }
+    when (val p = popup) {
+        null -> {}
+        else -> when (p.second) {
+            PainelBloco.Contadores -> PopupContadores(p.first, partida, mudar) { popup = null }
+            PainelBloco.Dano -> PopupDano(p.first, partida, mudar) { popup = null }
+            else -> popup = null
+        }
     }
     if (menu) MenuCentral(partida, mudar, aoFechar = { menu = false }, aoNovaPartida = { historico.clear(); estado.value = it })
 }
@@ -158,13 +186,15 @@ fun TelaContadorVida() {
 private fun BotaoCentral(modifier: Modifier, aoClicar: () -> Unit) {
     val c = OdTema.cores
     Box(
-        modifier.size(56.dp).background(c.fundo, CircleShape).border(2.dp, c.bordaControle, CircleShape)
+        modifier.size(TAMANHO_BOTAO_CENTRAL).background(c.fundo, CircleShape).border(2.dp, c.bordaControle, CircleShape)
             .clickable(role = Role.Button, onClickLabel = "Opções da partida", onClick = aoClicar),
         contentAlignment = Alignment.Center,
     ) {
         Icon(AtIcones.Menu2, "Opções da partida", Modifier.size(26.dp), tint = c.texto)
     }
 }
+
+private val TAMANHO_BOTAO_CENTRAL = 56.dp
 
 /** Ícone de cada contador do lado direito. */
 fun iconeContador(c: ContadorMagic): ImageVector = when (c) {
@@ -178,15 +208,16 @@ fun iconeContador(c: ContadorMagic): ImageVector = when (c) {
     ContadorMagic.Storm -> AtIcones.CloudStorm
 }
 
-/** Bloco de um jogador, inteiro na cor do deck. */
+/** Bloco de um jogador, inteiro na "tinta" do deck. */
 @Composable
 private fun BlocoJogador(
     i: Int,
     partida: PartidaMagic,
     mudar: Atualizar,
-    degrade: Boolean,
-    painel: PainelBloco,
+    botaoNoTopo: Boolean,
+    perfilAberto: Boolean,
     aoAbrirPainel: (PainelBloco) -> Unit,
+    aoFecharPerfil: () -> Unit,
     aoDesfazer: () -> Unit,
 ) {
     val j = partida.jogadores[i]
@@ -205,101 +236,91 @@ private fun BlocoJogador(
         toques++
     }
 
-    BoxWithConstraints(Modifier.fillMaxSize().background(fundoDoDeck(j.cores, degrade), forma)) {
-        val larguraNome = maxWidth / 2 - 36.dp
-        // A vida (até 3 algarismos) mais o "−" e o "+" precisam caber no centro, entre as colunas dos lados.
+    BoxWithConstraints(Modifier.fillMaxSize().clip(forma)) {
+        FundoTinta(j.cores, semente = i * 7919 + j.nome.hashCode())
+        // A vida (até 3 algarismos) e os sinais ao lado precisam caber no centro, entre as colunas dos lados.
         val larguraCentro = maxWidth - (if (partida.formato.comandante) 52.dp else 0.dp) - 52.dp - OdEspacos.e4
-        val tamVida: Dp = min(maxHeight * 0.45f, larguraCentro * 0.34f)
-        Column(Modifier.fillMaxSize().padding(horizontal = OdEspacos.e2, vertical = OdEspacos.e1)) {
-            // Nome (tocar abre o perfil). Fica à esquerda e não passa da metade do bloco, para o botão central
-            // (que pode cair no meio da borda do bloco) nunca cobrir o nome.
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        val tamVida: Dp = min(maxHeight * 0.42f, larguraCentro * 0.30f)
+        val estiloSinal = OdTema.tipografia.leitura.copy(fontSize = (tamVida.value * 0.5f).sp, shadow = sombra, fontWeight = FontWeight.SemiBold)
+
+        // "−" e "+": as metades inteiras do bloco são tocáveis; os sinais ficam desenhados ao lado do número.
+        Row(Modifier.fillMaxSize()) {
+            Box(Modifier.weight(1f).fillMaxHeight().toqueSegurar("Tirar vida de ${j.nome}", { vida(-1) }, { vida(-10) }))
+            Box(Modifier.weight(1f).fillMaxHeight().toqueSegurar("Dar vida a ${j.nome}", { vida(1) }, { vida(10) }))
+        }
+        // Vida no centro do bloco, com os sinais logo ao lado.
+        Column(
+            Modifier.align(Alignment.Center).semantics { contentDescription = "Vida de ${j.nome}: ${j.vida}" },
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                if (variacao != 0) (if (variacao > 0) "+" else "−") + abs(variacao) else " ",
+                style = OdTema.tipografia.leitura.copy(fontSize = (tamVida.value * 0.28f).sp, shadow = sombra), color = texto,
+            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("−", style = estiloSinal, color = texto, modifier = Modifier.padding(end = tamVida * 0.12f))
                 Text(
-                    j.nome, style = OdTema.tipografia.uiMedio.copy(shadow = sombra, fontWeight = FontWeight.SemiBold),
-                    color = texto, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.widthIn(max = larguraNome)
-                        .clickable(role = Role.Button, onClickLabel = "Editar perfil de ${j.nome}") { aoAbrirPainel(PainelBloco.Perfil) }
-                        .padding(vertical = 4.dp, horizontal = 2.dp),
+                    j.vida.toString(),
+                    style = OdTema.tipografia.leituraDestaque.copy(fontSize = tamVida.value.sp, lineHeight = tamVida.value.sp, shadow = sombra, fontWeight = FontWeight.SemiBold),
+                    color = texto, textAlign = TextAlign.Center, maxLines = 1,
+                )
+                Text("+", style = estiloSinal, color = texto, modifier = Modifier.padding(start = tamVida * 0.12f))
+            }
+            Text(" ", style = OdTema.tipografia.leitura.copy(fontSize = (tamVida.value * 0.28f).sp))
+        }
+        // Nome centralizado no topo. Se o botão central cai no meio da borda de cima deste bloco, o nome desce.
+        Text(
+            j.nome, style = OdTema.tipografia.uiMedio.copy(shadow = sombra, fontWeight = FontWeight.SemiBold),
+            color = texto, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
+            modifier = Modifier.align(Alignment.TopCenter)
+                .padding(top = if (botaoNoTopo) TAMANHO_BOTAO_CENTRAL / 2 + 2.dp else OdEspacos.e1)
+                .widthIn(max = maxWidth - 120.dp)
+                .clickable(role = Role.Button, onClickLabel = "Editar perfil de ${j.nome}") { aoAbrirPainel(PainelBloco.Perfil) }
+                .padding(vertical = 4.dp, horizontal = OdEspacos.e2),
+        )
+        // Lado esquerdo, no alto: taxa e dano de comandante (só no Commander).
+        if (partida.formato.comandante) {
+            Column(
+                Modifier.align(Alignment.TopStart).padding(start = OdEspacos.e1, top = OdEspacos.e1).width(52.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                BotaoLado(
+                    AtIcones.ReceiptTax, if (j.taxa > 0) "+${j.taxa}" else "0", texto, sombra,
+                    Modifier.toqueSegurar(
+                        "Taxa de comandante: ${j.taxa}. Tocar registra um lançamento; segurar desfaz um.",
+                        aoTocar = { mudar { it.mudarLancamentos(i, 1) } },
+                        aoSegurar = { mudar { it.mudarLancamentos(i, -1) } },
+                    ),
+                )
+                val maior = j.dano.values.maxOfOrNull { it.maior } ?: 0
+                BotaoLado(
+                    AtIcones.Sword, maior.toString(), texto, sombra,
+                    Modifier.clickable(role = Role.Button, onClickLabel = "Dano de comandante") { aoAbrirPainel(PainelBloco.Dano) },
+                    "Dano de comandante em ${j.nome}: maior $maior",
                 )
             }
-            Row(Modifier.fillMaxWidth().weight(1f)) {
-                // Lado esquerdo: taxa e dano de comandante (só no Commander).
-                if (partida.formato.comandante) {
-                    Column(Modifier.fillMaxHeight().width(52.dp), verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically)) {
-                        BotaoLado(
-                            AtIcones.ReceiptTax, if (j.taxa > 0) "+${j.taxa}" else "0", texto, sombra,
-                            Modifier.toqueSegurar(
-                                "Taxa de comandante: ${j.taxa}. Tocar registra um lançamento; segurar desfaz um.",
-                                aoTocar = { mudar { it.mudarLancamentos(i, 1) } },
-                                aoSegurar = { mudar { it.mudarLancamentos(i, -1) } },
-                            ),
-                        )
-                        val maior = j.dano.values.maxOfOrNull { it.maior } ?: 0
-                        BotaoLado(
-                            AtIcones.Sword, maior.toString(), texto, sombra,
-                            Modifier.clickable(role = Role.Button, onClickLabel = "Dano de comandante") { aoAbrirPainel(PainelBloco.Dano) },
-                            "Dano de comandante em ${j.nome}: maior $maior",
-                        )
-                    }
-                }
-                // Centro: vida grande embaixo, "−" à esquerda e "+" à direita (as metades inteiras são tocáveis).
-                Box(Modifier.weight(1f).fillMaxHeight()) {
-                    Row(Modifier.fillMaxSize()) {
-                        Box(
-                            Modifier.weight(1f).fillMaxHeight().toqueSegurar("Tirar vida de ${j.nome}", { vida(-1) }, { vida(-10) }),
-                            contentAlignment = Alignment.BottomStart,
-                        ) {
-                            Text("−", style = OdTema.tipografia.leitura.copy(fontSize = (tamVida.value * 0.45f).sp, shadow = sombra), color = texto, modifier = Modifier.padding(start = 4.dp, bottom = tamVida * 0.12f))
-                        }
-                        Box(
-                            Modifier.weight(1f).fillMaxHeight().toqueSegurar("Dar vida a ${j.nome}", { vida(1) }, { vida(10) }),
-                            contentAlignment = Alignment.BottomEnd,
-                        ) {
-                            Text("+", style = OdTema.tipografia.leitura.copy(fontSize = (tamVida.value * 0.45f).sp, shadow = sombra), color = texto, modifier = Modifier.padding(end = 4.dp, bottom = tamVida * 0.12f))
-                        }
-                    }
-                    Column(Modifier.align(Alignment.BottomCenter).semantics { contentDescription = "Vida de ${j.nome}: ${j.vida}" }, horizontalAlignment = Alignment.CenterHorizontally) {
-                        if (variacao != 0) {
-                            Text(
-                                (if (variacao > 0) "+" else "−") + abs(variacao),
-                                style = OdTema.tipografia.leitura.copy(fontSize = (tamVida.value * 0.28f).sp, shadow = sombra), color = texto,
-                            )
-                        }
-                        Text(
-                            j.vida.toString(),
-                            style = OdTema.tipografia.leituraDestaque.copy(fontSize = tamVida.value.sp, lineHeight = tamVida.value.sp, shadow = sombra, fontWeight = FontWeight.SemiBold),
-                            color = texto, textAlign = TextAlign.Center, maxLines = 1,
-                        )
-                    }
-                }
-                // Lado direito: só os contadores com valor, e o botão que abre todos.
-                Column(
-                    Modifier.fillMaxHeight().width(52.dp).verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    partida.contadoresVisiveis(i).forEach { (c, v) ->
-                        BotaoLado(
-                            iconeContador(c), if (c.sim || c.unico) "" else v.toString(), texto, sombra,
-                            Modifier.clickable(role = Role.Button, onClickLabel = "${c.nome}: $v") { aoAbrirPainel(PainelBloco.Contadores) },
-                            "${c.nome}: $v",
-                        )
-                    }
-                    BotaoLado(
-                        AtIcones.Plus, "", texto, sombra,
-                        Modifier.clickable(role = Role.Button, onClickLabel = "Contadores de ${j.nome}") { aoAbrirPainel(PainelBloco.Contadores) },
-                        "Contadores de ${j.nome}",
-                    )
-                }
+        }
+        // Lado direito: só os contadores com valor, e o botão que abre todos.
+        Column(
+            Modifier.align(Alignment.CenterEnd).fillMaxHeight().padding(end = OdEspacos.e1).width(52.dp).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            partida.contadoresVisiveis(i).forEach { (c, v) ->
+                BotaoLado(
+                    iconeContador(c), if (c.sim || c.unico) "" else v.toString(), texto, sombra,
+                    Modifier.clickable(role = Role.Button, onClickLabel = "${c.nome}: $v") { aoAbrirPainel(PainelBloco.Contadores) },
+                    "${c.nome}: $v",
+                )
             }
+            BotaoLado(
+                AtIcones.Plus, "", texto, sombra,
+                Modifier.clickable(role = Role.Button, onClickLabel = "Contadores de ${j.nome}") { aoAbrirPainel(PainelBloco.Contadores) },
+                "Contadores de ${j.nome}",
+            )
         }
-        when (painel) {
-            PainelBloco.Dano -> PainelDano(i, partida, mudar) { aoAbrirPainel(PainelBloco.Nenhum) }
-            PainelBloco.Contadores -> PainelContadores(i, partida, mudar) { aoAbrirPainel(PainelBloco.Nenhum) }
-            PainelBloco.Perfil -> PainelPerfil(i, partida, mudar) { aoAbrirPainel(PainelBloco.Nenhum) }
-            PainelBloco.Nenhum -> {}
-        }
-        if (painel == PainelBloco.Nenhum && partida.derrotado(i)) AvisoDerrota(partida.motivoDerrota(i)!!.texto, aoDesfazer)
+        if (perfilAberto) PainelPerfil(i, partida, mudar, aoFecharPerfil)
+        else if (partida.derrotado(i)) AvisoDerrota(partida.motivoDerrota(i)!!.texto, aoDesfazer)
     }
 }
 

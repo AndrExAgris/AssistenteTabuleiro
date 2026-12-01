@@ -20,6 +20,7 @@ import io.github.andrexagris.assistentetabuleiro.ui.ferramentas.sorteios.TelaSor
 import io.github.andrexagris.assistentetabuleiro.ui.ferramentas.utilitarios.TelaCalculadora
 import io.github.andrexagris.assistentetabuleiro.ui.ferramentas.utilitarios.TelaNotas
 import io.github.andrexagris.assistentetabuleiro.ui.ferramentas.utilitarios.TelaQuadro
+import io.github.andrexagris.assistentetabuleiro.ui.ferramentas.utilitarios.TelaWorldOfDarkness
 import io.github.andrexagris.assistentetabuleiro.ui.kit.AcaoJogadores
 
 /** A tela de uma ferramenta: o conteúdo e, opcionalmente, ícones de ação para a barra superior. */
@@ -49,6 +50,7 @@ object Registro {
             "util.notas" to TelaDeFerramenta { TelaNotas(it) },
             "util.quadro" to TelaDeFerramenta { TelaQuadro() },
             "util.calculadora" to TelaDeFerramenta { TelaCalculadora(it) },
+            "util.wod" to TelaDeFerramenta { TelaWorldOfDarkness(it) },
         )
     }
 

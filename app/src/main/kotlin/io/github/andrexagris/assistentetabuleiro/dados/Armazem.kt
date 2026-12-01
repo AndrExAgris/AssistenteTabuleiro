@@ -83,6 +83,5 @@ object Armazem {
 /** Chaves do armazém, uma por ferramenta (e as compartilhadas). */
 object Chaves {
     const val JOGADORES = "jogadores"
-    const val AJUSTES = "ajustes"
     const val LISTAS_SALVAS = "listas-salvas"
 }

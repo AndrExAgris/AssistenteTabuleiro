@@ -30,7 +30,7 @@ val licencasDeTerceiros = listOf(
     Licenca("JetBrains Mono", "Fonte dos números. SIL Open Font License 1.1", "JetBrainsMono-OFL.txt"),
     Licenca("Tabler Icons 3.50.0", "Ícones. Licença MIT", "TablerIcons-MIT.txt"),
     Licenca("Android Jetpack e Kotlin", "Compose, Navigation, DataStore, kotlinx.serialization e Kotlin. Apache 2.0", "Apache-2.0.txt"),
-    Licenca("Tarô, baralho espanhol e moeda", "Rider-Waite-Smith 1909 e Fournier 1878 (domínio público); dragão do FreeSVG (CC0)", "Artes.txt"),
+    Licenca("Tarô, baralho espanhol e moeda", "Rider-Waite-Smith 1909, Fournier 1878 e moeda de 1916 (domínio público)", "Artes.txt"),
 )
 
 fun licencaPorArquivo(arquivo: String?): Licenca =
