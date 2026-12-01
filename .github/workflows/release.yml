@@ -47,7 +47,7 @@ jobs:
           cp app/build/outputs/apk/release/app-release.apk "$apk"
           notas="docs/versoes/${versao}.md"
           if [ -f "$notas" ]; then
-            gh release create "$versao" "$apk" --title "Assistente Tabuleiro ${versao}" --notes-file "$notas"
+            gh release create "$versao" "$apk" --title "Assistente de Tabuleiro ${versao}" --notes-file "$notas"
           else
-            gh release create "$versao" "$apk" --title "Assistente Tabuleiro ${versao}" --generate-notes
+            gh release create "$versao" "$apk" --title "Assistente de Tabuleiro ${versao}" --generate-notes
           fi

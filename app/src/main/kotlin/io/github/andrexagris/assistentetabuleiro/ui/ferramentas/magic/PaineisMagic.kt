@@ -98,7 +98,6 @@ fun EditorPerfil(i: Int, partida: PartidaMagic, mudar: Atualizar) {
                 AparenciaMagic.Chapada -> "Cor lisa, nas cores dos símbolos de mana; várias cores em faixas iguais."
                 AparenciaMagic.Fluida -> "Tinta não misturada, com três tons de cada cor, espalhadas pelo bloco."
                 AparenciaMagic.Neon -> "Fundo escuro; o número e a borda acesos nas cores do deck."
-                AparenciaMagic.Texturizada -> "Uma textura abstrata por cor: luz (branco), ondas (azul), tinta marmorizada (preto), chama (vermelho), folhas (verde) e cristal (incolor)."
                 AparenciaMagic.Imagem -> "Uma imagem sua no fundo do bloco."
             },
         )

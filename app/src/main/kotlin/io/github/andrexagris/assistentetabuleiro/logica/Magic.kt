@@ -62,7 +62,7 @@ object CoresDeck {
 
 /** Como o bloco do jogador é pintado, na ordem em que aparece para escolher (a imagem sempre por último). */
 enum class AparenciaMagic(val nome: String) {
-    Chapada("Chapada"), Fluida("Fluida"), Neon("Neon"), Texturizada("Texturizada"), Imagem("Imagem"),
+    Chapada("Chapada"), Fluida("Fluida"), Neon("Neon"), Imagem("Imagem"),
 }
 
 /** Contadores do lado direito do bloco. Só os que têm valor aparecem no bloco. */

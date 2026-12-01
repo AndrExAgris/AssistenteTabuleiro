@@ -34,7 +34,7 @@ import io.github.andrexagris.opendesign.OdTema
 @Composable
 fun TelaInicio(aoAbrirGrupo: (Grupo) -> Unit, aoAbrirConfiguracoes: () -> Unit) {
     OdTelaApp(
-        "Assistente Tabuleiro",
+        "Assistente de Tabuleiro",
         acoes = { OdBotaoIcone(OdIcones.Configuracoes, "Configurações", aoAbrirConfiguracoes) },
     ) { padding ->
         AtColuna(padding) {

@@ -22,7 +22,7 @@ import io.github.andrexagris.opendesign.OdTema
 /** Um componente de terceiros e o arquivo de licença dele em assets/licencas/. */
 data class Licenca(val nome: String, val detalhe: String, val arquivo: String)
 
-val licencaDoApp = Licenca("Assistente Tabuleiro", "GNU GPL 3.0. Você pode usar, estudar, modificar e redistribuir.", "GPL-3.0.txt")
+val licencaDoApp = Licenca("Assistente de Tabuleiro", "GNU GPL 3.0. Você pode usar, estudar, modificar e redistribuir.", "GPL-3.0.txt")
 
 val licencasDeTerceiros = listOf(
     Licenca("Geist", "Fonte da interface. SIL Open Font License 1.1", "Geist-OFL.txt"),

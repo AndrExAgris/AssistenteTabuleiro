@@ -9,8 +9,7 @@ enum class Grupo(val id: String, val nome: String, val descricao: String, val ic
     Calculadoras("calculadoras", "Calculadoras", "Contas de fim de jogo", AtIcones.Calculator),
     Placares("placares", "Placares", "Pontos, truco e contadores", AtIcones.Scoreboard),
     Mesa("mesa", "Mesa", "Turnos, tempo, quem começa e votação", AtIcones.Users),
-    Sorteios("sorteios", "Sorteios diversos", "Moeda, cartas, números, cores e mais", AtIcones.ArrowsShuffle),
-    Roleta("roleta", "Roleta", "Números, letras ou uma lista", AtIcones.ChartPie, abreDireto = true),
+    Sorteios("sorteios", "Sorteios", "Sorteios diversos, cartas, moeda e roleta", AtIcones.ArrowsShuffle),
     Dados("dados", "Dados", "Dados comuns e World of Darkness", AtIcones.Dice5),
     Utilitarios("utilitarios", "Utilitários", "Notas, quadro branco e calculadora", AtIcones.Tool);
 
@@ -49,11 +48,10 @@ object Catalogo {
         Ferramenta("mesa.dedo", Grupo.Mesa, "Escolher pelo dedo", "Todos encostam um dedo e o app sorteia", AtIcones.HandFinger, telaCheia = true),
         Ferramenta("mesa.votacao", Grupo.Mesa, "Votação anônima", "Passe o celular e revele no fim", AtIcones.Checkbox),
 
-        Ferramenta("sorteio.moeda", Grupo.Sorteios, "Cara ou coroa", "Uma ou várias moedas", AtIcones.Coin),
+        Ferramenta("sorteio.generico", Grupo.Sorteios, "Sorteios diversos", "Número, cor, letra, lista, país, data e horário", AtIcones.ArrowsShuffle),
         Ferramenta("sorteio.cartas", Grupo.Sorteios, "Cartas", "Baralho padrão, espanhol e tarô", AtIcones.Cards),
-        Ferramenta("sorteio.generico", Grupo.Sorteios, "Sorteios", "Número, cor, letra, lista, país, data e horário", AtIcones.ArrowsShuffle),
-
-        Ferramenta("roleta", Grupo.Roleta, "Roleta", "Uma fatia por item: números, letras ou uma lista", AtIcones.ChartPie),
+        Ferramenta("sorteio.moeda", Grupo.Sorteios, "Cara ou coroa", "Uma ou várias moedas", AtIcones.Coin),
+        Ferramenta("roleta", Grupo.Sorteios, "Roleta", "Uma fatia por item: números, letras ou uma lista", AtIcones.ChartPie),
 
         Ferramenta("dados.comuns", Grupo.Dados, "Dados", "d4 a d100, expressões como 3d6+2 e descarte", AtIcones.Dice5),
         Ferramenta("dados.wod", Grupo.Dados, "World of Darkness", "Parada de d10 com dificuldade: 1 tira sucesso, 10 rola de novo", AtIcones.Moon),

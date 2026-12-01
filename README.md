@@ -1,4 +1,4 @@
-# Assistente Tabuleiro
+# Assistente de Tabuleiro
 
 App Android, offline e só em português, para usar durante jogos físicos de tabuleiro, de cartas e de galera. Ele acompanha o estado do jogo e faz as contas chatas, mas nunca substitui as peças: dados, dinheiro e cartas continuam na mão.
 
@@ -10,8 +10,7 @@ A especificação completa está em [`PLANEJAMENTO.md`](PLANEJAMENTO.md).
 | Calculadoras | 7 Wonders, com sorteio de maravilhas |
 | Placares | Placar por rodadas, placar de truco, contadores livres |
 | Mesa | Turno e rodada, ampulheta (também a "de verdade", que vira com o celular), relógio de xadrez, escolher pelo dedo, votação anônima |
-| Sorteios diversos | Cara ou coroa (quatro moedas), cartas (padrão, espanhol e tarô), número, cor, letra, lista, país e data |
-| Roleta | Roleta de números, letras ou de uma lista, com o "tec, tec" das fatias |
+| Sorteios | Sorteios diversos (número, cor, letra, lista, país e data), cartas (padrão, espanhol e tarô), cara ou coroa (quatro moedas) e roleta (números, letras ou uma lista) |
 | Dados | Dados comuns (d4 a d100, expressões como 3d6+2, descarte) e World of Darkness (com ou sem o 10 rolar de novo) |
 | Utilitários | Bloco de notas, quadro branco, calculadora |
 
