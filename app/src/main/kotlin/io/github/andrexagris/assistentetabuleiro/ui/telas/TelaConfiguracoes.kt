@@ -1,8 +1,8 @@
 package io.github.andrexagris.assistentetabuleiro.ui.telas
 
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.Composable
 import io.github.andrexagris.assistentetabuleiro.BuildConfig
 import io.github.andrexagris.assistentetabuleiro.dados.rememberAjustes
 import io.github.andrexagris.assistentetabuleiro.dados.rememberJogadores

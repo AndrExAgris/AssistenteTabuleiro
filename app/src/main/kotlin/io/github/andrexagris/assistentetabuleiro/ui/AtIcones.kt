@@ -25,12 +25,14 @@ private fun tabler(nome: String, cheio: Boolean, vararg caminhos: String): Image
 /** Ícones Tabler do app (os dos componentes estão em OdIcones). Use com Icon(AtIcones.Dice, contentDescription = null): a cor vem do LocalContentColor. */
 object AtIcones {
     val ArrowBackUp: ImageVector by lazy { tabler("arrow-back-up", false, "M9 14l-4 -4l4 -4", "M5 10h11a4 4 0 1 1 0 8h-1") }
+    val ArrowsExchange: ImageVector by lazy { tabler("arrows-exchange", false, "M7 10h14l-4 -4", "M17 14h-14l4 4") }
     val ArrowsShuffle: ImageVector by lazy { tabler("arrows-shuffle", false, "M18 4l3 3l-3 3", "M18 20l3 -3l-3 -3", "M3 7h3a5 5 0 0 1 5 5a5 5 0 0 0 5 5h5", "M21 7h-5a4.978 4.978 0 0 0 -3 1m-4 8a4.984 4.984 0 0 1 -3 1h-3") }
     val Bolt: ImageVector by lazy { tabler("bolt", false, "M13 3l0 7l6 0l-8 11l0 -7l-6 0l8 -11") }
     val Brush: ImageVector by lazy { tabler("brush", false, "M3 21v-4a4 4 0 1 1 4 4h-4", "M21 3a16 16 0 0 0 -12.8 10.2", "M21 3a16 16 0 0 1 -10.2 12.8", "M10.6 9a9 9 0 0 1 4.4 4.4") }
     val BuildingCastle: ImageVector by lazy { tabler("building-castle", false, "M15 19v-2a3 3 0 0 0 -6 0v2a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1v-14h4v3h3v-3h4v3h3v-3h4v14a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1", "M3 11l18 0") }
     val BuildingMonument: ImageVector by lazy { tabler("building-monument", false, "M8 18l2 -13l2 -2l2 2l2 13", "M5 21v-3h14v3", "M3 21l18 0") }
     val Calculator: ImageVector by lazy { tabler("calculator", false, "M4 5a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2l0 -14", "M8 8a1 1 0 0 1 1 -1h6a1 1 0 0 1 1 1v1a1 1 0 0 1 -1 1h-6a1 1 0 0 1 -1 -1l0 -1", "M8 14l0 .01", "M12 14l0 .01", "M16 14l0 .01", "M8 17l0 .01", "M12 17l0 .01", "M16 17l0 .01") }
+    val Calendar: ImageVector by lazy { tabler("calendar", false, "M4 7a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12", "M16 3v4", "M8 3v4", "M4 11h16", "M11 15h1", "M12 15v3") }
     val Cards: ImageVector by lazy { tabler("cards", false, "M3.604 7.197l7.138 -3.109a.96 .96 0 0 1 1.27 .527l4.924 11.902a1 1 0 0 1 -.514 1.304l-7.137 3.109a.96 .96 0 0 1 -1.271 -.527l-4.924 -11.903a1 1 0 0 1 .514 -1.304l0 .001", "M15 4h1a1 1 0 0 1 1 1v3.5", "M20 6c.264 .112 .52 .217 .768 .315a1 1 0 0 1 .53 1.311l-2.298 5.374") }
     val Checkbox: ImageVector by lazy { tabler("checkbox", false, "M9 11l3 3l8 -8", "M20 12v6a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2h9") }
     val ChevronDown: ImageVector by lazy { tabler("chevron-down", false, "M6 9l6 6l6 -6") }
@@ -40,28 +42,38 @@ object AtIcones {
     val CloudStorm: ImageVector by lazy { tabler("cloud-storm", false, "M7 18a4.6 4.4 0 0 1 0 -9a5 4.5 0 0 1 11 2h1a3.5 3.5 0 0 1 0 7h-1", "M13 14l-2 4l3 0l-2 4") }
     val Coin: ImageVector by lazy { tabler("coin", false, "M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0", "M14.8 9a2 2 0 0 0 -1.8 -1h-2a2 2 0 1 0 0 4h2a2 2 0 1 1 0 4h-2a2 2 0 0 1 -1.8 -1", "M12 7v10") }
     val Crown: ImageVector by lazy { tabler("crown", false, "M12 6l4 6l5 -4l-2 10h-14l-2 -10l5 4l4 -6") }
+    val DeviceMobile: ImageVector by lazy { tabler("device-mobile", false, "M6 5a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2v-14", "M11 4h2", "M12 17v.01") }
+    val Diamond: ImageVector by lazy { tabler("diamond", false, "M6 5h12l3 5l-8.5 9.5a.7 .7 0 0 1 -1 0l-8.5 -9.5l3 -5", "M10 12l-2 -2.2l.6 -1") }
     val Dice5: ImageVector by lazy { tabler("dice-5", false, "M3 5a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-14", "M8 8.5a.5 .5 0 1 0 1 0a.5 .5 0 1 0 -1 0", "M15 8.5a.5 .5 0 1 0 1 0a.5 .5 0 1 0 -1 0", "M15 15.5a.5 .5 0 1 0 1 0a.5 .5 0 1 0 -1 0", "M8 15.5a.5 .5 0 1 0 1 0a.5 .5 0 1 0 -1 0", "M11.5 12a.5 .5 0 1 0 1 0a.5 .5 0 1 0 -1 0") }
     val Droplet: ImageVector by lazy { tabler("droplet", false, "M7.502 19.423c2.602 2.105 6.395 2.105 8.996 0c2.602 -2.105 3.262 -5.708 1.566 -8.546l-4.89 -7.26c-.42 -.625 -1.287 -.803 -1.936 -.397a1.376 1.376 0 0 0 -.41 .397l-4.893 7.26c-1.695 2.838 -1.035 6.441 1.567 8.546") }
+    val Eraser: ImageVector by lazy { tabler("eraser", false, "M19 20h-10.5l-4.21 -4.3a1 1 0 0 1 0 -1.41l10 -10a1 1 0 0 1 1.41 0l5 5a1 1 0 0 1 0 1.41l-9.2 9.3", "M18 13.3l-6.3 -6.3") }
+    val Flag: ImageVector by lazy { tabler("flag", false, "M5 5a5 5 0 0 1 7 0a5 5 0 0 0 7 0v9a5 5 0 0 1 -7 0a5 5 0 0 0 -7 0v-9", "M5 21v-7") }
     val Flame: ImageVector by lazy { tabler("flame", false, "M12 10.941c2.333 -3.308 .167 -7.823 -1 -8.941c0 3.395 -2.235 5.299 -3.667 6.706c-1.43 1.408 -2.333 3.294 -2.333 5.588c0 3.704 3.134 6.706 7 6.706c3.866 0 7 -3.002 7 -6.706c0 -1.712 -1.232 -4.403 -2.333 -5.588c-2.084 3.353 -3.257 3.353 -4.667 2.235") }
     val HandFinger: ImageVector by lazy { tabler("hand-finger", false, "M8 13v-8.5a1.5 1.5 0 0 1 3 0v7.5", "M11 11.5v-2a1.5 1.5 0 1 1 3 0v2.5", "M14 10.5a1.5 1.5 0 0 1 3 0v1.5", "M17 11.5a1.5 1.5 0 0 1 3 0v4.5a6 6 0 0 1 -6 6h-2h.208a6 6 0 0 1 -5.012 -2.7a69.74 69.74 0 0 1 -.196 -.3c-.312 -.479 -1.407 -2.388 -3.286 -5.728a1.5 1.5 0 0 1 .536 -2.022a1.867 1.867 0 0 1 2.28 .28l1.47 1.47") }
     val Heart: ImageVector by lazy { tabler("heart", false, "M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572") }
     val Hourglass: ImageVector by lazy { tabler("hourglass", false, "M6.5 7h11", "M6.5 17h11", "M6 20v-2a6 6 0 1 1 12 0v2a1 1 0 0 1 -1 1h-10a1 1 0 0 1 -1 -1", "M6 4v2a6 6 0 1 0 12 0v-2a1 1 0 0 0 -1 -1h-10a1 1 0 0 0 -1 1") }
+    val Leaf: ImageVector by lazy { tabler("leaf", false, "M5 21c.5 -4.5 2.5 -8 7 -10", "M9 18c6.218 0 10.5 -3.288 11 -12v-2h-4.014c-9 0 -11.986 4 -12 9c0 1 0 3 2 5h3l.014 0") }
     val Menu2: ImageVector by lazy { tabler("menu-2", false, "M4 6l16 0", "M4 12l16 0", "M4 18l16 0") }
     val Minus: ImageVector by lazy { tabler("minus", false, "M5 12l14 0") }
     val Notes: ImageVector by lazy { tabler("notes", false, "M5 5a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2l0 -14", "M9 7l6 0", "M9 11l6 0", "M9 15l4 0") }
     val Numbers: ImageVector by lazy { tabler("numbers", false, "M8 10v-7l-2 2", "M6 16a2 2 0 1 1 4 0c0 .591 -.601 1.46 -1 2l-3 3h4", "M15 14a2 2 0 1 0 2 -2a2 2 0 1 0 -2 -2", "M6.5 10h3") }
     val Palette: ImageVector by lazy { tabler("palette", false, "M12 21a9 9 0 0 1 0 -18c4.97 0 9 3.582 9 8c0 1.06 -.474 2.078 -1.318 2.828c-.844 .75 -1.989 1.172 -3.182 1.172h-2.5a2 2 0 0 0 -1 3.75a1.3 1.3 0 0 1 -1 2.25", "M7.5 10.5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0", "M11.5 7.5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0", "M15.5 10.5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0") }
+    val Pencil: ImageVector by lazy { tabler("pencil", false, "M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4", "M13.5 6.5l4 4") }
     val PlayCard: ImageVector by lazy { tabler("play-card", false, "M19 5v14a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2", "M8 6h.01", "M16 18h.01", "M12 16l-3 -4l3 -4l3 4l-3 4") }
     val Plus: ImageVector by lazy { tabler("plus", false, "M12 5l0 14", "M5 12l14 0") }
     val ReceiptTax: ImageVector by lazy { tabler("receipt-tax", false, "M9 14l6 -6", "M9 8.5a.5 .5 0 1 0 1 0a.5 .5 0 1 0 -1 0", "M14 13.5a.5 .5 0 1 0 1 0a.5 .5 0 1 0 -1 0", "M5 21v-16a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v16l-3 -2l-2 2l-2 -2l-2 2l-2 -2l-3 2") }
     val Refresh: ImageVector by lazy { tabler("refresh", false, "M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4", "M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4") }
     val Scoreboard: ImageVector by lazy { tabler("scoreboard", false, "M3 7a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-10", "M12 5v2", "M12 10v1", "M12 14v1", "M12 18v1", "M7 3v2", "M17 3v2", "M15 10.5v3a1.5 1.5 0 0 0 3 0v-3a1.5 1.5 0 0 0 -3 0", "M6 9h1.5a1.5 1.5 0 0 1 0 3h-.5h.5a1.5 1.5 0 0 1 0 3h-1.5") }
+    val Shield: ImageVector by lazy { tabler("shield", false, "M12 3a12 12 0 0 0 8.5 3a12 12 0 0 1 -8.5 15a12 12 0 0 1 -8.5 -15a12 12 0 0 0 8.5 -3") }
     val Skull: ImageVector by lazy { tabler("skull", false, "M12 4c4.418 0 8 3.358 8 7.5c0 1.901 -.755 3.637 -2 4.96l0 2.54a1 1 0 0 1 -1 1h-10a1 1 0 0 1 -1 -1v-2.54c-1.245 -1.322 -2 -3.058 -2 -4.96c0 -4.142 3.582 -7.5 8 -7.5", "M10 17v3", "M14 17v3", "M8 11a1 1 0 1 0 2 0a1 1 0 1 0 -2 0", "M14 11a1 1 0 1 0 2 0a1 1 0 1 0 -2 0") }
     val Star: ImageVector by lazy { tabler("star", false, "M12 17.75l-6.172 3.245l1.179 -6.873l-5 -4.867l6.9 -1l3.086 -6.253l3.086 6.253l6.9 1l-5 4.867l1.179 6.873l-6.158 -3.245") }
+    val StarFilled: ImageVector by lazy { tabler("star-filled", true, "M8.243 7.34l-6.38 .925l-.113 .023a1 1 0 0 0 -.44 1.684l4.622 4.499l-1.09 6.355l-.013 .11a1 1 0 0 0 1.464 .944l5.706 -3l5.693 3l.1 .046a1 1 0 0 0 1.352 -1.1l-1.091 -6.355l4.624 -4.5l.078 -.085a1 1 0 0 0 -.633 -1.62l-6.38 -.926l-2.852 -5.78a1 1 0 0 0 -1.794 0l-2.853 5.78z") }
     val Sun: ImageVector by lazy { tabler("sun", false, "M8 12a4 4 0 1 0 8 0a4 4 0 1 0 -8 0", "M3 12h1m8 -9v1m8 8h1m-9 8v1m-6.4 -15.4l.7 .7m12.1 -.7l-.7 .7m0 11.4l.7 .7m-12.1 -.7l-.7 .7") }
     val Sword: ImageVector by lazy { tabler("sword", false, "M20 4v5l-9 7l-4 4l-3 -3l4 -4l7 -9l5 0", "M6.5 11.5l6 6") }
     val Table: ImageVector by lazy { tabler("table", false, "M3 5a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-14", "M3 10h18", "M10 3v18") }
     val Tool: ImageVector by lazy { tabler("tool", false, "M7 10h3v-3l-3.5 -3.5a6 6 0 0 1 8 8l6 6a2 2 0 0 1 -3 3l-6 -6a6 6 0 0 1 -8 -8l3.5 3.5") }
+    val Trophy: ImageVector by lazy { tabler("trophy", false, "M8 21l8 0", "M12 17l0 4", "M7 4l10 0", "M17 4v8a5 5 0 0 1 -10 0v-8", "M3 9a2 2 0 1 0 4 0a2 2 0 1 0 -4 0", "M17 9a2 2 0 1 0 4 0a2 2 0 1 0 -4 0") }
     val User: ImageVector by lazy { tabler("user", false, "M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0", "M6 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2") }
     val Users: ImageVector by lazy { tabler("users", false, "M5 7a4 4 0 1 0 8 0a4 4 0 1 0 -8 0", "M3 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2", "M16 3.13a4 4 0 0 1 0 7.75", "M21 21v-2a4 4 0 0 0 -3 -3.85") }
+    val World: ImageVector by lazy { tabler("world", false, "M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0", "M3.6 9h16.8", "M3.6 15h16.8", "M11.5 3a17 17 0 0 0 0 18", "M12.5 3a17 17 0 0 1 0 18") }
 }

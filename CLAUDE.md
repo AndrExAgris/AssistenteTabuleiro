@@ -1,0 +1,74 @@
+# Assistente Tabuleiro
+
+App Android nativo (Kotlin + Jetpack Compose) para jogos físicos de mesa: 17 ferramentas em seis grupos. A especificação está em `PLANEJAMENTO.md` e, em caso de dúvida, ela decide. No planejamento o app se chama "Ajudante de Mesa"/AssistenteMesa; o nome adotado é **Assistente Tabuleiro** (pacote `io.github.andrexagris.assistentetabuleiro`).
+
+## Resumo
+
+- **Aparelhos-alvo:** Galaxy S20 FE (Android 13, `minSdk` 33) e Galaxy A24 (Android 14+). APIs mais novas atrás de `Build.VERSION.SDK_INT`.
+- **Offline:** sem permissão de internet. Só `VIBRATE`.
+- **Tela ligada:** `FLAG_KEEP_SCREEN_ON` na janela (`MainActivity`), sem wakelock e sem mexer no brilho.
+- **Fora do escopo:** a tabela no fim do `PLANEJAMENTO.md`. Não adicione nada dela.
+- **Interface em português do Brasil. Licença GPL-3.0.** Distribuição pelas Releases do GitHub, com o Obtainium.
+
+## Estrutura
+
+```
+app/src/main/kotlin/io/github/andrexagris/assistentetabuleiro/
+  MainActivity.kt          tema (escuro por padrão), tela ligada, --es ferramenta <id> abre direto
+  AssistenteApp.kt         Armazem.iniciar
+  catalogo/Catalogo.kt     Grupo (6) e Ferramenta (17): id, nome, ícone, telaCheia, partida
+  dados/Armazem.kt         estado de cada ferramenta em JSON no DataStore; Armazem.estado(chave) { padrão } é um MutableState único por chave
+  dados/Jogadores.kt       lista de jogadores da partida (nome + cor = índice de OdCor)
+  dados/Ajustes.kt         opções do app (degradê no deck)
+  logica/                  código puro, testado: Magic, SeteWonders, Truco, PlacarRodadas, Turnos, Votacao, Sorteio, Calculadora, Baralhos, Paises, NomesCores
+  ui/App.kt                NavHost: inicio → grupo/{id} → ferramenta/{id}; configuracoes, jogadores, licencas
+  ui/kit/                  Kit.kt (toqueSegurar, girado, SemBarrasDoSistema, AtLinhaContador, AtPainel…), Jogadores.kt (editor e folha da lista)
+  ui/telas/                Início, Grupo, Ferramenta (barra + atalho de utilitários), Configurações, Licenças
+  ui/ferramentas/Registro.kt   id → TelaDeFerramenta(acoes, conteudo)
+  ui/ferramentas/<grupo>/  magic, calculadoras, placares, mesa, sorteios, utilitarios
+app/src/main/assets/       cartas/ (tarô e espanhol em WebP), licencas/
+arte/                      SVGs das moedas
+opendesign/                cópia do módulo Compose do Open Design (só o src; o build.gradle.kts é daqui)
+ferramentas/               gerar_icones.py, sincronizar_opendesign.sh, criar_chave.sh, converter_artes.py, gerar_moeda_imperador.py
+```
+
+## Como adicionar ou mudar uma ferramenta
+
+1. Entrada em `Catalogo.kt` e uma linha em `Registro.kt`.
+2. Estado em uma `@Serializable data class`, lido com `remember { Armazem.estado("id") { Padrao() } }`. Toda mudança é salva na hora. Mudou o formato? Campos novos com valor padrão; o que não der para ler volta ao padrão.
+3. Conta ou regra de jogo vai para `logica/`, com teste em `app/src/test`.
+4. Os testes conferem que toda ferramenta do catálogo tem tela, a contagem por grupo, as artes das cartas e os países.
+
+## Contador de vida (prioridade)
+
+- Siga a seção do planejamento à risca. Layout em `lugares(n)`: o centro da tela é sempre uma divisa entre blocos.
+- **Nenhuma animação** e nada rodando parado: `toqueSegurar` só tem trabalho com o dedo na tela; a variação some com um único `delay`.
+- Mudanças sempre pela forma funcional `mudar { it.mudarVida(i, d) }`, para dois toques simultâneos não se atropelarem.
+- `Pedir60Hz()` escolhe o modo de tela mais perto de 60 Hz enquanto a tela está aberta.
+- As cores das manas (`CoresMagic.kt`) são a única cor escrita à mão no app, por serem cores do jogo.
+
+## Open Design
+
+- O pacote fica em `../open-design-1.1/open-design/`. O André autorizou editar o Open Design direto: componentes e correções novos vão para `android/opendesign/src` lá, marcados com `[Assistente Tabuleiro]`, e são trazidos com `bash ferramentas/sincronizar_opendesign.sh`.
+- Feito até agora: `rememberOdPreferencias(padrao = …)` (tema escuro por padrão) e a correção do `aoAgir` nomeado em `Configuracoes.kt`.
+- O `opendesign/build.gradle.kts` daqui não tem o plugin `kotlin.android` (o AGP 9 já traz o Kotlin), compila com `compileSdk` 37.2 e usa o BOM do app.
+- Regras: só `OdTema.cores/tipografia/densidade` e `OdEspacos/OdRaios/OdMedidas`, componentes `Od*`, ícones Tabler (`AtIcones`, gerados). Componente próprio do app tem prefixo `At`. Estado nunca só por cor. Toque de 48 dp.
+- Exceções de cor: manas do Magic, peças desenhadas (dados, cartas francesas, como no Jogos Abertos) e a cor sorteada. O quadro branco usa as cores de estado do tema escuro.
+
+## Código
+
+- Nomes em português (`aoClicar`, `estado`). Composables de tela começam com `Tela`.
+- Versões em `gradle/libs.versions.toml` (as mesmas do Ferramentas): AGP 9.5, Kotlin 2.4, Compose BOM 2026.11, DataStore 1.3, kotlinx.serialization 1.13, `compileSdk` 37.2, `targetSdk` 37, JDK 17.
+- Release com R8 (`isMinifyEnabled`). As classes salvas são `@Serializable`, e o plugin traz as regras do R8.
+- Antes de commitar: `./gradlew assembleDebug testDebugUnitTest lintDebug` (o mesmo do CI).
+
+## Releases
+
+- Notas em `docs/versoes/vX.Y.Z.md`, depois `git tag vX.Y.Z && git push origin vX.Y.Z`. O `release.yml` testa, assina e publica `assistentetabuleiro-vX.Y.Z.apk`.
+- Chave em `~/.android-chaves/assistentetabuleiro-release.jks` (senha no `.txt` ao lado) e nos segredos `AT_*`. Trocar a chave quebra as atualizações.
+- Fluxo combinado: uma versão base com tudo, testes no celular e rodadas de correção.
+
+## Teste
+
+- Emulador: `~/Android/Sdk/emulator/emulator -avd ft35 -no-window -no-audio` (ou `ft33`); `adb` em `~/Android/Sdk/platform-tools/adb`.
+- v0.1.0: as 17 telas abriram sem travar no Android 15 (debug e release com R8) e no Android 13 (release). Testados no emulador: layouts do contador de 2 a 6 jogadores, perfis e cores do deck, contadores, dano de comandante até a derrota e o desfazer, o fluxo do 7 Wonders, dados, moeda, tarô e quadro branco.

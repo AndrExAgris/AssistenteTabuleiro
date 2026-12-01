@@ -24,12 +24,13 @@ data class Licenca(val nome: String, val detalhe: String, val arquivo: String)
 
 val licencaDoApp = Licenca("Assistente Tabuleiro", "GNU GPL 3.0. Você pode usar, estudar, modificar e redistribuir.", "GPL-3.0.txt")
 
-val licencasDeTerceiros = mutableListOf(
+val licencasDeTerceiros = listOf(
     Licenca("Geist", "Fonte da interface. SIL Open Font License 1.1", "Geist-OFL.txt"),
     Licenca("Literata", "Fonte editorial. SIL Open Font License 1.1", "Literata-OFL.txt"),
     Licenca("JetBrains Mono", "Fonte dos números. SIL Open Font License 1.1", "JetBrainsMono-OFL.txt"),
     Licenca("Tabler Icons 3.50.0", "Ícones. Licença MIT", "TablerIcons-MIT.txt"),
     Licenca("Android Jetpack e Kotlin", "Compose, Navigation, DataStore, kotlinx.serialization e Kotlin. Apache 2.0", "Apache-2.0.txt"),
+    Licenca("Tarô, baralho espanhol e moeda", "Rider-Waite-Smith 1909 e Fournier 1878 (domínio público); dragão do FreeSVG (CC0)", "Artes.txt"),
 )
 
 fun licencaPorArquivo(arquivo: String?): Licenca =

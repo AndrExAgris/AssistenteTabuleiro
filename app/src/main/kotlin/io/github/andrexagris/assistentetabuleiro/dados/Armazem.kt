@@ -3,6 +3,7 @@ package io.github.andrexagris.assistentetabuleiro.dados
 import android.content.Context
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
+import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -30,21 +31,21 @@ private val Context.dataStore by preferencesDataStore(name = "estado")
 object Armazem {
     val json = Json { ignoreUnknownKeys = true; encodeDefaults = true; coerceInputValues = true }
 
-    private lateinit var contexto: Context
+    private lateinit var arquivo: DataStore<Preferences>
     private var lido: Map<String, String> = emptyMap()
     private val estados = HashMap<String, EstadoSalvo<*>>()
     private val escopo = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val fila = Channel<Pair<String, String?>>(Channel.UNLIMITED)
 
     fun iniciar(c: Context) {
-        contexto = c.applicationContext
+        arquivo = c.applicationContext.dataStore
         lido = runBlocking {
-            contexto.dataStore.data.first().asMap().entries.associate { (k, v) -> k.name to v.toString() }
+            arquivo.data.first().asMap().entries.associate { (k, v) -> k.name to v.toString() }
         }
         escopo.launch {
             for ((chave, valor) in fila) {
                 val k = stringPreferencesKey(chave)
-                contexto.dataStore.edit { p -> if (valor == null) p.remove(k) else p[k] = valor }
+                arquivo.edit { p -> if (valor == null) p.remove(k) else p[k] = valor }
             }
         }
     }

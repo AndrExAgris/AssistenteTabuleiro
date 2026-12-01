@@ -1,6 +1,8 @@
 package io.github.andrexagris.assistentetabuleiro.ui.ferramentas.magic
 
-import android.app.Activity
+import androidx.activity.compose.LocalActivity
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -17,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -26,18 +29,15 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -119,9 +119,14 @@ fun TelaContadorVida() {
             estado.value = nova
         }
     }
+    // Desfazer a derrota: volta ao último estado em que o jogador ainda não estava derrotado
+    // (segurar o botão gera várias mudanças seguidas). Sem histórico (app reaberto), só tira a marca.
     fun desfazer(i: Int) {
-        val anterior = historico.removeLastOrNull()
-        estado.value = anterior ?: estado.value.ignorarDerrota(i)
+        while (historico.isNotEmpty()) {
+            val anterior = historico.removeLast()
+            if (anterior.n == estado.value.n && !anterior.derrotado(i)) { estado.value = anterior; return }
+        }
+        estado.value = estado.value.ignorarDerrota(i)
     }
     var menu by remember { mutableStateOf(false) }
     val paineis = remember(partida.n) { List(partida.n) { mutableStateOf(PainelBloco.Nenhum) } }
@@ -201,19 +206,20 @@ private fun BlocoJogador(
     }
 
     BoxWithConstraints(Modifier.fillMaxSize().background(fundoDoDeck(j.cores, degrade), forma)) {
-        val compacto = maxHeight < 170.dp
-        val tamVida: Dp = min(maxHeight * (if (compacto) 0.5f else 0.42f), maxWidth * 0.30f)
+        val larguraNome = maxWidth / 2 - 36.dp
+        // A vida (até 3 algarismos) mais o "−" e o "+" precisam caber no centro, entre as colunas dos lados.
+        val larguraCentro = maxWidth - (if (partida.formato.comandante) 52.dp else 0.dp) - 52.dp - OdEspacos.e4
+        val tamVida: Dp = min(maxHeight * 0.45f, larguraCentro * 0.34f)
         Column(Modifier.fillMaxSize().padding(horizontal = OdEspacos.e2, vertical = OdEspacos.e1)) {
-            // Nome (tocar abre o perfil).
-            Row(
-                Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = "Editar perfil de ${j.nome}") { aoAbrirPainel(PainelBloco.Perfil) }
-                    .padding(vertical = 2.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center,
-            ) {
+            // Nome (tocar abre o perfil). Fica à esquerda e não passa da metade do bloco, para o botão central
+            // (que pode cair no meio da borda do bloco) nunca cobrir o nome.
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     j.nome, style = OdTema.tipografia.uiMedio.copy(shadow = sombra, fontWeight = FontWeight.SemiBold),
                     color = texto, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.widthIn(max = larguraNome)
+                        .clickable(role = Role.Button, onClickLabel = "Editar perfil de ${j.nome}") { aoAbrirPainel(PainelBloco.Perfil) }
+                        .padding(vertical = 4.dp, horizontal = 2.dp),
                 )
             }
             Row(Modifier.fillMaxWidth().weight(1f)) {
@@ -232,6 +238,7 @@ private fun BlocoJogador(
                         BotaoLado(
                             AtIcones.Sword, maior.toString(), texto, sombra,
                             Modifier.clickable(role = Role.Button, onClickLabel = "Dano de comandante") { aoAbrirPainel(PainelBloco.Dano) },
+                            "Dano de comandante em ${j.nome}: maior $maior",
                         )
                     }
                 }
@@ -275,11 +282,13 @@ private fun BlocoJogador(
                         BotaoLado(
                             iconeContador(c), if (c.sim || c.unico) "" else v.toString(), texto, sombra,
                             Modifier.clickable(role = Role.Button, onClickLabel = "${c.nome}: $v") { aoAbrirPainel(PainelBloco.Contadores) },
+                            "${c.nome}: $v",
                         )
                     }
                     BotaoLado(
                         AtIcones.Plus, "", texto, sombra,
                         Modifier.clickable(role = Role.Button, onClickLabel = "Contadores de ${j.nome}") { aoAbrirPainel(PainelBloco.Contadores) },
+                        "Contadores de ${j.nome}",
                     )
                 }
             }
@@ -296,9 +305,10 @@ private fun BlocoJogador(
 
 /** Ícone com valor no lado do bloco (área de toque de 48 dp). */
 @Composable
-private fun BotaoLado(icone: ImageVector, valor: String, cor: Color, sombra: Shadow, modifier: Modifier) {
+private fun BotaoLado(icone: ImageVector, valor: String, cor: Color, sombra: Shadow, modifier: Modifier, descricao: String? = null) {
     Column(
-        modifier.sizeIn(minWidth = OdMedidas.alvoToque, minHeight = OdMedidas.alvoToque).padding(2.dp),
+        modifier.sizeIn(minWidth = OdMedidas.alvoToque, minHeight = OdMedidas.alvoToque).padding(2.dp)
+            .then(if (descricao != null) Modifier.semantics(mergeDescendants = true) { contentDescription = descricao } else Modifier),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
     ) {
         Icon(icone, null, Modifier.size(22.dp), tint = cor)
@@ -312,7 +322,7 @@ private fun BotaoLado(icone: ImageVector, valor: String, cor: Color, sombra: Sha
  */
 @Composable
 fun Pedir60Hz() {
-    val atividade = LocalContext.current as? Activity ?: return
+    val atividade = LocalActivity.current ?: return
     DisposableEffect(atividade) {
         val janela = atividade.window
         val antes = janela.attributes.preferredDisplayModeId

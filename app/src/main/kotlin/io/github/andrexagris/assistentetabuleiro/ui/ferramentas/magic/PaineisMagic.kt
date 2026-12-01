@@ -1,5 +1,7 @@
 package io.github.andrexagris.assistentetabuleiro.ui.ferramentas.magic
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -11,7 +13,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -24,13 +25,13 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -166,7 +167,8 @@ fun SimboloMana(cor: CorMagic, marcado: Boolean, aoClicar: () -> Unit) {
     val c = OdTema.cores
     val fundo = corMana(cor)
     Box(
-        Modifier.size(OdMedidas.alvoToque).clickable(role = Role.Checkbox, onClickLabel = cor.nome, onClick = aoClicar),
+        Modifier.size(OdMedidas.alvoToque).clickable(role = Role.Checkbox, onClickLabel = cor.nome, onClick = aoClicar)
+            .semantics { contentDescription = cor.nome + if (marcado) ", marcado" else "" },
         contentAlignment = Alignment.Center,
     ) {
         Box(

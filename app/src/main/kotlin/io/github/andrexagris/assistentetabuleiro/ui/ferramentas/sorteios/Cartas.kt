@@ -1,0 +1,165 @@
+package io.github.andrexagris.assistentetabuleiro.ui.ferramentas.sorteios
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import android.graphics.BitmapFactory
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import io.github.andrexagris.assistentetabuleiro.dados.Armazem
+import io.github.andrexagris.assistentetabuleiro.logica.Baralho
+import io.github.andrexagris.assistentetabuleiro.logica.Baralhos
+import io.github.andrexagris.assistentetabuleiro.logica.Carta
+import io.github.andrexagris.assistentetabuleiro.logica.Monte
+import io.github.andrexagris.assistentetabuleiro.logica.comNovo
+import io.github.andrexagris.assistentetabuleiro.ui.AtIcones
+import io.github.andrexagris.assistentetabuleiro.ui.kit.AtAjuda
+import io.github.andrexagris.assistentetabuleiro.ui.kit.AtChip
+import io.github.andrexagris.assistentetabuleiro.ui.kit.AtColuna
+import io.github.andrexagris.assistentetabuleiro.ui.kit.AtLinhaContador
+import io.github.andrexagris.assistentetabuleiro.ui.kit.AtPainel
+import io.github.andrexagris.opendesign.OdBotao
+import io.github.andrexagris.opendesign.OdEspacos
+import io.github.andrexagris.opendesign.OdIcones
+import io.github.andrexagris.opendesign.OdInterruptor
+import io.github.andrexagris.opendesign.OdSegmentado
+import io.github.andrexagris.opendesign.OdTema
+import io.github.andrexagris.opendesign.OdTipoBotao
+import kotlinx.serialization.Serializable
+import kotlin.random.Random
+
+/** Cores das cartas francesas desenhadas, as mesmas do Jogos Abertos. São peças, não interface. */
+private val CARTA_BRANCA = Color(0xFFFAFCFD)
+private val CARTA_PRETA = Color(0xFF1B2329)
+private val CARTA_VERMELHA = Color(0xFFC0272D)
+
+/** Uma carta sorteada: índice no baralho e se saiu invertida (tarô). */
+@Serializable
+data class Sorteada(val indice: Int, val invertida: Boolean = false)
+
+@Serializable
+data class EstadoCartas(
+    val baralho: Baralho = Baralho.Frances,
+    val semRepetir: Boolean = true,
+    val quantas: Int = 1,
+    val invertidas: Boolean = false,
+    /** Monte de cada baralho (o que já saiu, no modo sem repetir). */
+    val montes: Map<Baralho, Monte> = emptyMap(),
+    val ultima: List<Sorteada> = emptyList(),
+    val historico: List<List<Sorteada>> = emptyList(),
+) {
+    fun monte(): Monte = (montes[baralho] ?: Monte(baralho.cartas.size)).copy(total = baralho.cartas.size, semRepeticao = semRepetir)
+}
+
+@Composable
+fun TelaCartas(padding: PaddingValues) {
+    var e by remember { Armazem.estado("sorteio.cartas") { EstadoCartas() } }
+    val cartas = e.baralho.cartas
+    val monte = e.monte()
+    fun sortear() {
+        val (idx, novo) = monte.tirar(e.quantas, Random.Default)
+        val r = idx.map { Sorteada(it, e.baralho == Baralho.Taro && e.invertidas && Random.nextBoolean()) }
+        e = e.copy(montes = e.montes + (e.baralho to novo), ultima = r, historico = e.historico.comNovo(r, 30))
+    }
+    AtColuna(padding) {
+        if (e.ultima.isNotEmpty()) {
+            val largura = when (e.ultima.size) { 1 -> 180.dp; 2 -> 140.dp; in 3..4 -> 100.dp; else -> 80.dp }
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
+                e.ultima.forEach { s -> cartas.getOrNull(s.indice)?.let { ImagemCarta(it, s.invertida, largura) } }
+            }
+            Text(
+                e.ultima.mapNotNull { s -> cartas.getOrNull(s.indice)?.let { it.nome + if (s.invertida) " (invertida)" else "" } }.joinToString(", "),
+                style = OdTema.tipografia.uiSubtitulo, color = OdTema.cores.texto, modifier = Modifier.fillMaxWidth(),
+            )
+        } else AtAjuda("Escolha o baralho e toque em Sortear.")
+        if (monte.esgotado) {
+            AtPainel {
+                Text("O monte acabou.", style = OdTema.tipografia.uiMedio, color = OdTema.cores.texto)
+                OdBotao("Reembaralhar", { e = e.copy(montes = e.montes + (e.baralho to monte.reembaralhar())) }, tipo = OdTipoBotao.Primario, icone = AtIcones.ArrowsShuffle)
+            }
+        } else {
+            OdBotao(if (e.quantas == 1) "Sortear uma carta" else "Sortear ${e.quantas} cartas", { sortear() }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Primario, icone = AtIcones.Cards)
+        }
+        if (e.semRepetir) AtAjuda("${monte.restantes} de ${cartas.size} cartas no monte.")
+        AtPainel(titulo = "Baralho") {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
+                Baralho.entries.forEach { b -> AtChip(b.nome, e.baralho == b, { e = e.copy(baralho = b, ultima = emptyList()) }) }
+            }
+            OdSegmentado(listOf(true to "Sem repetir", false to "Sempre do baralho completo"), e.semRepetir, { e = e.copy(semRepetir = it) }, Modifier.fillMaxWidth())
+            AtLinhaContador("Cartas por sorteio", e.quantas, { e = e.copy(quantas = it) }, min = 1, max = 10, passoSegurar = 1)
+            if (e.baralho == Baralho.Taro) Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Cartas invertidas", style = OdTema.tipografia.uiMedio, color = OdTema.cores.texto, modifier = Modifier.weight(1f))
+                OdInterruptor(e.invertidas, { e = e.copy(invertidas = it) })
+            }
+            if (e.semRepetir && monte.saidos.isNotEmpty()) OdBotao("Reembaralhar agora", { e = e.copy(montes = e.montes + (e.baralho to monte.reembaralhar())) }, tipo = OdTipoBotao.Terciario, icone = OdIcones.Restaurar)
+        }
+        if (e.historico.size > 1) AtPainel(titulo = "Já saíram") {
+            e.historico.drop(1).take(15).forEach { r ->
+                Text(r.mapNotNull { s -> cartas.getOrNull(s.indice)?.let { it.nome + if (s.invertida) " (inv.)" else "" } }.joinToString(", "), style = OdTema.tipografia.ui, color = OdTema.cores.texto2)
+            }
+        }
+    }
+}
+
+/** Carta com arte (espanhol, tarô) carregada dos assets, ou francesa desenhada no estilo do Jogos Abertos. */
+@Composable
+fun ImagemCarta(carta: Carta, invertida: Boolean, largura: Dp) {
+    val forma = RoundedCornerShape(largura * 0.06f)
+    val mod = Modifier.semantics { contentDescription = carta.nome + if (invertida) ", invertida" else "" }.then(if (invertida) Modifier.rotate(180f) else Modifier)
+    if (carta.arquivo != null) {
+        val contexto = LocalContext.current
+        val imagem = remember(carta.arquivo) {
+            runCatching { contexto.assets.open(carta.arquivo).use { BitmapFactory.decodeStream(it) }?.asImageBitmap() }.getOrNull()
+        }
+        if (imagem != null) {
+            val proporcao = imagem.height.toFloat() / imagem.width
+            Image(imagem, null, mod.size(largura, largura * proporcao).clip(forma), contentScale = ContentScale.Fit)
+            return
+        }
+    }
+    CartaFrancesa(carta, largura, mod, forma)
+}
+
+@Composable
+private fun CartaFrancesa(carta: Carta, largura: Dp, modifier: Modifier, forma: RoundedCornerShape) {
+    val cor = if (carta.vermelha) CARTA_VERMELHA else CARTA_PRETA
+    val naipe = Baralhos.SIMBOLOS_NAIPE.getOrNull(carta.naipe) ?: ""
+    Box(modifier.size(largura, largura * 1.42f).background(CARTA_BRANCA, forma).border(1.dp, CARTA_PRETA.copy(alpha = 0.3f), forma)) {
+        androidx.compose.foundation.layout.Column(Modifier.padding(start = largura * 0.05f, top = largura * 0.03f), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(carta.valor, color = cor, style = OdTema.tipografia.ui.copy(fontWeight = FontWeight.Bold, fontSize = (largura.value * 0.26f).sp, lineHeight = (largura.value * 0.28f).sp))
+            if (naipe.isNotEmpty()) Text(naipe, color = cor, style = OdTema.tipografia.ui.copy(fontSize = (largura.value * 0.22f).sp, lineHeight = (largura.value * 0.24f).sp))
+        }
+        Text(
+            if (carta.naipe < 0) "Coringa" else naipe, color = cor,
+            style = OdTema.tipografia.ui.copy(fontWeight = FontWeight.SemiBold, fontSize = (largura.value * (if (carta.naipe < 0) 0.16f else 0.55f)).sp),
+            modifier = Modifier.align(if (carta.naipe < 0) Alignment.Center else Alignment.BottomEnd).padding(end = largura * 0.06f, bottom = largura * 0.02f),
+        )
+    }
+}
+

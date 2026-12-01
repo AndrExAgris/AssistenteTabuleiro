@@ -1,1 +1,72 @@
-# AssistenteTabuleiro
+# Assistente Tabuleiro
+
+App Android, offline e só em português, para usar durante jogos físicos de tabuleiro, de cartas e de galera. Ele acompanha o estado do jogo e faz as contas chatas, mas nunca substitui as peças: dados, dinheiro e cartas continuam na mão.
+
+A especificação completa está em [`PLANEJAMENTO.md`](PLANEJAMENTO.md).
+
+| Grupo | Ferramentas |
+|---|---|
+| Magic | Contador de vida (2 a 6 jogadores, 60 cartas ou Commander) |
+| Calculadoras | 7 Wonders, com sorteio de maravilhas |
+| Placares | Placar por rodadas, placar de truco, contadores livres |
+| Mesa | Turno e rodada, ampulheta, relógio de xadrez, escolher pelo dedo, votação anônima |
+| Sorteios | Dados, cara ou coroa, cartas (francês, espanhol e tarô), número, cor, letra, lista, país e data |
+| Utilitários | Bloco de notas, quadro branco, calculadora |
+
+Tudo é salvo a cada mudança: sair no meio de uma partida e voltar depois retoma de onde parou. A tela não apaga enquanto o app está aberto e na frente. O app não pede internet.
+
+## Instalar no celular (Obtainium)
+
+O APK assinado sai nas [Releases do GitHub](https://github.com/AndrExAgris/AssistenteTabuleiro/releases). O jeito mais fácil de instalar e receber as atualizações é o [Obtainium](https://github.com/ImranR98/Obtainium):
+
+1. Instale o Obtainium.
+2. Toque em **Adicionar app** e cole `https://github.com/AndrExAgris/AssistenteTabuleiro`.
+3. Como o repositório é privado, informe um token de acesso pessoal do GitHub (com leitura do repositório) nas configurações da fonte GitHub do Obtainium. Se o repositório virar público, isso deixa de ser necessário.
+4. Toque em **Instalar**. O Obtainium avisa quando sair uma versão nova.
+
+Também dá para baixar o arquivo `assistentetabuleiro-vX.Y.Z.apk` da release e abrir no celular (é preciso permitir a instalação de apps desconhecidos).
+
+Funciona no Galaxy S20 FE (Android 13) e no Galaxy A24 (Android 14 ou mais novo). O mínimo é Android 13.
+
+## Compilar
+
+Requisitos: JDK 17 (o Gradle baixa sozinho se faltar) e o Android SDK com a plataforma 37 (`local.properties` com `sdk.dir=...`, ou a variável `ANDROID_HOME`).
+
+```bash
+./gradlew assembleDebug                      # app/build/outputs/apk/debug/app-debug.apk
+./gradlew testDebugUnitTest                  # testes da lógica (7 Wonders, truco, sorteios, calculadora, Magic…)
+./gradlew assembleDebug testDebugUnitTest lintDebug   # o mesmo que o CI roda
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+```
+
+O build de debug instala como `io.github.andrexagris.assistentetabuleiro.debug`, ao lado da versão da release. Para abrir uma ferramenta direto:
+
+```bash
+adb shell am start -n io.github.andrexagris.assistentetabuleiro.debug/io.github.andrexagris.assistentetabuleiro.MainActivity --es ferramenta magic.vida
+```
+
+### Release assinada
+
+A chave de assinatura fica fora do repositório, em `~/.android-chaves/assistentetabuleiro-release.jks` (a senha está no `.txt` ao lado). Faça backup dos dois: sem a mesma chave, o celular não aceita as atualizações e é preciso desinstalar o app.
+
+- **Primeira vez em um computador:** `bash ferramentas/criar_chave.sh`. O script cria a chave (ou reaproveita a que existe), cadastra os segredos `AT_KEYSTORE_BASE64`, `AT_KEYSTORE_SENHA`, `AT_CHAVE_ALIAS` e `AT_CHAVE_SENHA` no GitHub e escreve o `keystore.properties` local, que o git ignora.
+- **APK assinado local:** `./gradlew assembleRelease -PversaoNome=0.1.0` gera `app/build/outputs/apk/release/app-release.apk`.
+- **Publicar:** escreva `docs/versoes/vX.Y.Z.md`, faça o commit e rode `git tag vX.Y.Z && git push origin vX.Y.Z`. O workflow `release.yml` roda os testes, gera o APK assinado (`assistentetabuleiro-vX.Y.Z.apk`) e cria a release com essas notas.
+
+A versão vem da tag: `versionName` = X.Y.Z e `versionCode` = X·10000 + Y·100 + Z, sempre crescente para o Obtainium.
+
+## Design
+
+O visual vem do Open Design, o design system do autor, pela exportação de `tokens.json` para Compose. O módulo `opendesign/` é uma cópia de `../open-design*/open-design/android/opendesign/src`. Os componentes novos são feitos no próprio Open Design e trazidos com `bash ferramentas/sincronizar_opendesign.sh`. Os ícones são da Tabler; para usar um novo, escreva `AtIcones.NomeEmPascalCase` no código e rode `python3 ferramentas/gerar_icones.py`.
+
+## Artes
+
+- Tarô Rider-Waite-Smith (1909) e baralho espanhol Fournier (1878): domínio público, digitalizações da Wikimedia Commons, comprimidas em WebP (`ferramentas/converter_artes.py`).
+- Cara da moeda: "olddragoncoin" do FreeSVG (CC0), em `arte/moeda-dragao.svg`.
+- Coroa da moeda (`ferramentas/gerar_moeda_imperador.py`), dados e cartas francesas: desenhos próprios, no estilo do Jogos Abertos.
+
+Os créditos completos estão em Configurações > Sobre o app > Licenças.
+
+## Licença
+
+GNU GPL 3.0. Veja [`LICENSE`](LICENSE).

@@ -1,6 +1,8 @@
 package io.github.andrexagris.assistentetabuleiro.ui.kit
 
-import android.app.Activity
+import androidx.activity.compose.LocalActivity
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -28,11 +30,9 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,7 +41,6 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
@@ -133,7 +132,7 @@ fun Modifier.girado(graus: Int): Modifier = layout { medivel, restricoes ->
 /** Esconde as barras do sistema enquanto a tela está aberta (deslizar da borda mostra de novo). */
 @Composable
 fun SemBarrasDoSistema() {
-    val atividade = LocalContext.current as? Activity ?: return
+    val atividade = LocalActivity.current ?: return
     DisposableEffect(atividade) {
         val controle = WindowCompat.getInsetsController(atividade.window, atividade.window.decorView)
         controle.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
@@ -189,8 +188,8 @@ fun AtBotaoPasso(
     icone: ImageVector,
     descricao: String,
     aoTocar: () -> Unit,
-    aoSegurar: () -> Unit = aoTocar,
     modifier: Modifier = Modifier,
+    aoSegurar: () -> Unit = aoTocar,
     habilitado: Boolean = true,
 ) {
     val c = OdTema.cores
@@ -217,6 +216,7 @@ fun AtLinhaContador(
     max: Int? = null,
     icone: ImageVector? = null,
     corIcone: Color? = null,
+    aoClicarTitulo: (() -> Unit)? = null,
 ) {
     val c = OdTema.cores
     Row(modifier.fillMaxWidth().sizeIn(minHeight = OdMedidas.alvoToque), verticalAlignment = Alignment.CenterVertically) {
@@ -224,17 +224,21 @@ fun AtLinhaContador(
             Icon(icone, null, Modifier.size(22.dp), tint = corIcone ?: c.secundaria.texto)
             Box(Modifier.size(OdEspacos.e3))
         }
-        Column(Modifier.weight(1f)) {
+        Column(
+            Modifier.weight(1f).sizeIn(minHeight = OdMedidas.alvoToque)
+                .then(if (aoClicarTitulo != null) Modifier.clickable(role = Role.Button, onClickLabel = "Editar $titulo", onClick = aoClicarTitulo) else Modifier),
+            verticalArrangement = Arrangement.Center,
+        ) {
             Text(titulo, style = OdTema.tipografia.uiMedio, color = c.texto)
             if (descricao != null) Text(descricao, style = OdTema.tipografia.uiPequeno, color = c.texto2)
         }
         fun limitar(v: Int) = v.let { if (min != null) maxOf(min, it) else it }.let { if (max != null) minOf(max, it) else it }
-        AtBotaoPasso(AtIcones.Minus, "Diminuir $titulo", { aoMudar(limitar(valor - 1)) }, { aoMudar(limitar(valor - passoSegurar)) }, habilitado = min == null || valor > min)
+        AtBotaoPasso(AtIcones.Minus, "Diminuir $titulo", { aoMudar(limitar(valor - 1)) }, aoSegurar = { aoMudar(limitar(valor - passoSegurar)) }, habilitado = min == null || valor > min)
         Text(
             valor.toString(), style = OdTema.tipografia.leitura, color = c.texto, textAlign = TextAlign.Center,
             modifier = Modifier.sizeIn(minWidth = 56.dp),
         )
-        AtBotaoPasso(AtIcones.Plus, "Aumentar $titulo", { aoMudar(limitar(valor + 1)) }, { aoMudar(limitar(valor + passoSegurar)) }, habilitado = max == null || valor < max)
+        AtBotaoPasso(AtIcones.Plus, "Aumentar $titulo", { aoMudar(limitar(valor + 1)) }, aoSegurar = { aoMudar(limitar(valor + passoSegurar)) }, habilitado = max == null || valor < max)
     }
 }
 

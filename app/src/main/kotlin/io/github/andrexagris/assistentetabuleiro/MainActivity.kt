@@ -1,12 +1,12 @@
 package io.github.andrexagris.assistentetabuleiro
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import io.github.andrexagris.assistentetabuleiro.ui.App
 import io.github.andrexagris.opendesign.OdModo
 import io.github.andrexagris.opendesign.OdPreferencias
