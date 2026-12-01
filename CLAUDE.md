@@ -28,7 +28,7 @@ app/src/main/kotlin/io/github/andrexagris/assistentetabuleiro/
 app/src/main/assets/       cartas/ (francês, espanhol e tarô em WebP), licencas/
 arte/                      fotos das moedas de 1916 e de 1889 (origem dos recortes)
 opendesign/                cópia do módulo Compose do Open Design (só o src; o build.gradle.kts é daqui)
-ferramentas/               gerar_icones.py, sincronizar_opendesign.sh, criar_chave.sh, converter_artes.py, recortar_moeda.py, gerar_cartas_francesas.py
+ferramentas/               gerar_icones.py, sincronizar_opendesign.sh, criar_chave.sh, recortar_moeda.py, gerar_cartas_francesas.py, gerar_cartas_espanholas.py, gerar_taro.py (as cartas baixam as fontes para build/arte; precisam de Pillow e, as francesas e espanholas, de cairosvg; as espanholas também de numpy e scipy)
 ```
 
 ## Como adicionar ou mudar uma ferramenta

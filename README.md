@@ -61,7 +61,8 @@ O visual vem do Open Design, o design system do autor, pela exportação de `tok
 
 ## Artes
 
-- Tarô Rider-Waite-Smith (1909) e baralho espanhol Fournier (1878): domínio público, digitalizações da Wikimedia Commons, comprimidas em WebP (`ferramentas/converter_artes.py`).
+- Tarô Rider-Waite-Smith (1909), em domínio público, na restauração de Steve P. distribuída pelo repositório mixvlad/TarotCards (`ferramentas/gerar_taro.py`).
+- Baralho espanhol de Basquetteur e Germarquezm, vetorizado por gjenkins20 (CC BY-SA 3.0), com as moedas de ouros redesenhadas no estilo do truco (`ferramentas/gerar_cartas_espanholas.py`).
 - Baralho francês: padrão inglês de Dmitry Fomin, com coringas, CC0, da Wikimedia Commons (`ferramentas/gerar_cartas_francesas.py` baixa a folha e recorta as cartas).
 - Moedas: a comemorativa do imperador Hongxian (Yuan Shikai), de 1916, em domínio público; e 2000 réis de D. Pedro II, de 1889, foto de Windrain (CC BY-SA 4.0). As duas estão em `arte/` e são recortadas por `ferramentas/recortar_moeda.py`. As de R$ 1 e cartoon são desenhadas pelo app.
 - Dados: desenhos próprios, no estilo do Jogos Abertos.
