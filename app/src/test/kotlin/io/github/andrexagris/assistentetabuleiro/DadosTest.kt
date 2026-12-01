@@ -77,4 +77,12 @@ class DadosTest {
             assertEquals(10 + r.extras, r.dados.size)
         }
     }
+
+    @Test fun wodSemCriticoNaoRolaDeNovo() {
+        repeat(300) { s ->
+            val r = WoD.rolar(10, 8, Random(s), dezRolaDeNovo = false)
+            assertEquals(0, r.extras)
+            assertEquals(10, r.dados.size)
+        }
+    }
 }

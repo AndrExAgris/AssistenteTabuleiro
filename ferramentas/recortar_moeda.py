@@ -10,6 +10,10 @@ Moeda clássica: arte/moeda-pedro-ii-1889.png, 2000 réis de D. Pedro II (1889):
 coroa imperial (coroa). Foto de Windrain, CC BY-SA 4.0:
 https://commons.wikimedia.org/wiki/File:2000_reis_Pedro_II_-_1889.png
 
+Moeda de R$ 1: arte/moeda-1-real-1998.png, frente e verso da moeda de 1 real de 1998 (Banco Central do Brasil),
+em domínio público: https://commons.wikimedia.org/wiki/File:Moeda_de_1_Real_de_1998.png
+O lado esquerdo é o valor (coroa) e o direito, a efígie da República (cara).
+
 Uso: python3 ferramentas/recortar_moeda.py
 """
 from pathlib import Path
@@ -49,8 +53,12 @@ def main():
     for arquivo, esquerda, direita in [
         ("moeda-hongxian-1916.png", "moeda_coroa", "moeda_cara"),
         ("moeda-pedro-ii-1889.png", "moeda_classica_cara", "moeda_classica_coroa"),
+        ("moeda-1-real-1998.png", "moeda_real_coroa", "moeda_real_cara"),
     ]:
-        im = Image.open(RAIZ / "arte" / arquivo).convert("RGB")
+        original = Image.open(RAIZ / "arte" / arquivo).convert("RGBA")
+        im = Image.new("RGBA", original.size, (255, 255, 255, 255))
+        im.alpha_composite(original)  # fundo transparente vira branco, como nas outras
+        im = im.convert("RGB")
         w, h = im.size
         recortar(im.crop((0, 0, w // 2, h)), SAIDA / f"{esquerda}.webp")
         recortar(im.crop((w // 2, 0, w, h)), SAIDA / f"{direita}.webp")

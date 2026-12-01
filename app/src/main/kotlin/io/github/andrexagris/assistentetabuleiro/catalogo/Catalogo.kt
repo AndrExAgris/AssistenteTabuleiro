@@ -49,7 +49,7 @@ object Catalogo {
         Ferramenta("mesa.votacao", Grupo.Mesa, "Votação anônima", "Passe o celular e revele no fim", AtIcones.Checkbox),
 
         Ferramenta("sorteio.moeda", Grupo.Sorteios, "Cara ou coroa", "Uma ou várias moedas", AtIcones.Coin),
-        Ferramenta("sorteio.cartas", Grupo.Sorteios, "Cartas", "Baralho francês, espanhol e tarô", AtIcones.Cards),
+        Ferramenta("sorteio.cartas", Grupo.Sorteios, "Cartas", "Baralho padrão, espanhol e tarô", AtIcones.Cards),
         Ferramenta("sorteio.generico", Grupo.Sorteios, "Sorteios", "Número, cor, letra, lista, país, data e horário", AtIcones.ArrowsShuffle),
 
         Ferramenta("dados.comuns", Grupo.Dados, "Dados", "d4 a d100, expressões como 3d6+2 e descarte", AtIcones.Dice5),

@@ -128,9 +128,10 @@ object WoD {
     fun avaliar(dados: List<Int>, alvo: Int, extras: Int = 0) =
         ResultadoWod(dados, extras, alvo, dados.count { it >= alvo }, dados.count { it == 1 })
 
-    fun rolar(quantos: Int, alvo: Int = ALVO_PADRAO, aleatorio: Random = Random.Default): ResultadoWod {
+    /** [dezRolaDeNovo] desligado: sem o "crítico" do 10 (rolagens de dano, por exemplo); cada 10 é um sucesso só. */
+    fun rolar(quantos: Int, alvo: Int = ALVO_PADRAO, aleatorio: Random = Random.Default, dezRolaDeNovo: Boolean = true): ResultadoWod {
         val dados = MutableList(maxOf(0, quantos)) { aleatorio.nextInt(1, 11) }
-        var pendentes = dados.count { it == 10 }
+        var pendentes = if (dezRolaDeNovo) dados.count { it == 10 } else 0
         var extras = 0
         while (pendentes > 0 && extras < LIMITE_EXTRAS) {
             val v = aleatorio.nextInt(1, 11)

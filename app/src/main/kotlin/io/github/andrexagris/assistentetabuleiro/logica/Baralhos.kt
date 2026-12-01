@@ -1,8 +1,8 @@
 package io.github.andrexagris.assistentetabuleiro.logica
 
-/** Os baralhos do sorteio de cartas. Cada carta tem um nome em português e, se tiver arte, o arquivo em assets/cartas. */
+/** Os baralhos do sorteio de cartas. "Frances" no código é o baralho padrão (o nome fica, porque está salvo). Cada carta tem um nome em português e, se tiver arte, o arquivo em assets/cartas. */
 enum class Baralho(val nome: String) {
-    Frances("Francês (52)"), FrancesCoringas("Francês com coringas (54)"), Espanhol("Espanhol (40)"), Taro("Tarô (78)");
+    Frances("Padrão (52)"), FrancesCoringas("Padrão com coringas (54)"), Espanhol("Espanhol (40)"), Taro("Tarô (78)");
 
     val cartas: List<Carta> by lazy {
         when (this) {
@@ -30,9 +30,9 @@ object Baralhos {
 
     fun frances(coringas: Boolean): List<Carta> {
         val l = (0..3).flatMap { n ->
-            VALORES_FR.indices.map { v -> Carta("${NOMES_FR[v]} de ${NAIPES_FR[n]}", "cartas/frances/${NAIPES_FR[n]}_%02d.webp".format(v + 1), VALORES_FR[v], n) }
+            VALORES_FR.indices.map { v -> Carta("${NOMES_FR[v]} de ${NAIPES_FR[n]}", "cartas/padrao/${NAIPES_FR[n]}_%02d.webp".format(v + 1), VALORES_FR[v], n) }
         }
-        return if (coringas) l + Carta("Coringa colorido", "cartas/frances/coringa_colorido.webp", "★") + Carta("Coringa preto", "cartas/frances/coringa_preto.webp", "★") else l
+        return if (coringas) l + Carta("Coringa vermelho", "cartas/padrao/coringa_vermelho.webp", "★") + Carta("Coringa preto", "cartas/padrao/coringa_preto.webp", "★") else l
     }
 
     private val NAIPES_ES = listOf("oros" to "ouros", "copas" to "copas", "espadas" to "espadas", "bastos" to "paus")

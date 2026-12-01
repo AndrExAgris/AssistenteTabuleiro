@@ -10,8 +10,8 @@ A especificação completa está em [`PLANEJAMENTO.md`](PLANEJAMENTO.md).
 | Calculadoras | 7 Wonders, com sorteio de maravilhas |
 | Placares | Placar por rodadas, placar de truco, contadores livres |
 | Mesa | Turno e rodada, ampulheta (também a "de verdade", que vira com o celular), relógio de xadrez, escolher pelo dedo, votação anônima |
-| Sorteios | Cara ou coroa (quatro moedas), cartas (francês, espanhol e tarô), número, cor, letra, lista, país e data |
-| Dados | Dados comuns (d4 a d100, expressões como 3d6+2, descarte) e World of Darkness |
+| Sorteios | Cara ou coroa (quatro moedas), cartas (padrão, espanhol e tarô), número, cor, letra, lista, roleta, país e data |
+| Dados | Dados comuns (d4 a d100, expressões como 3d6+2, descarte) e World of Darkness (com ou sem o 10 rolar de novo) |
 | Utilitários | Bloco de notas, quadro branco, calculadora |
 
 Tudo é salvo a cada mudança: sair no meio de uma partida e voltar depois retoma de onde parou. A tela não apaga enquanto o app está aberto e na frente. O app não pede internet.
@@ -63,8 +63,8 @@ O visual vem do Open Design, o design system do autor, pela exportação de `tok
 
 - Tarô Rider-Waite-Smith (1909), em domínio público, na restauração de Steve P. distribuída pelo repositório mixvlad/TarotCards (`ferramentas/gerar_taro.py`).
 - Baralho espanhol de Basquetteur e Germarquezm, vetorizado por gjenkins20 (CC BY-SA 3.0), com as moedas de ouros redesenhadas no estilo do truco (`ferramentas/gerar_cartas_espanholas.py`).
-- Baralho francês: padrão inglês de Dmitry Fomin, com coringas, CC0, da Wikimedia Commons (`ferramentas/gerar_cartas_francesas.py` baixa a folha e recorta as cartas).
-- Moedas: a comemorativa do imperador Hongxian (Yuan Shikai), de 1916, em domínio público; e 2000 réis de D. Pedro II, de 1889, foto de Windrain (CC BY-SA 4.0). As duas estão em `arte/` e são recortadas por `ferramentas/recortar_moeda.py`. As de R$ 1 e cartoon são desenhadas pelo app.
+- Baralho padrão: Public Domain and CC0 Playing Cards, de AustinGabriel, CC0 (`ferramentas/gerar_cartas_padrao.py`).
+- Moedas: a comemorativa do imperador Hongxian (Yuan Shikai), de 1916, em domínio público; e 2000 réis de D. Pedro II, de 1889, foto de Windrain (CC BY-SA 4.0). A de R$ 1 é a imagem do Banco Central, de 1998, em domínio público. As três estão em `arte/` e são recortadas por `ferramentas/recortar_moeda.py`. A de pixel art vem do ícone CC0 de 7Soul1 (`ferramentas/gerar_moeda_pixel.py`).
 - Dados: desenhos próprios, no estilo do Jogos Abertos.
 
 Os créditos completos estão em Configurações > Sobre o app > Licenças.

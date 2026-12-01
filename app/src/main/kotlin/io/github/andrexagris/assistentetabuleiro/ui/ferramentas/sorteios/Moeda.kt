@@ -31,8 +31,11 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.graphics.painter.BitmapPainter
+import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -55,12 +58,12 @@ import kotlin.math.PI
 import kotlin.math.sin
 import kotlin.random.Random
 
-/** As moedas que dá para escolher. As duas primeiras são fotos; R$ 1 e cartoon são desenhadas pelo app. */
+/** As moedas que dá para escolher: três fotos de moedas de verdade e uma de videogame, em pixel art. */
 enum class TipoMoeda(val nome: String, val legenda: String) {
     Dragao("Dragão", "Cara é o dragão; coroa é o imperador. Moeda chinesa comemorativa de 1916, em domínio público."),
     Classica("Clássica", "Cara é D. Pedro II; coroa é o brasão com a coroa imperial. 2000 réis de 1889 (foto de Windrain, CC BY-SA 4.0)."),
-    Real("R$ 1", "Cara é a efígie da República; coroa é o valor. Desenho próprio, inspirado na moeda de 1 real."),
-    Cartoon("Cartoon", "Cara é a carinha sorrindo; coroa é a coroa."),
+    Real("R$ 1", "Cara é a efígie da República; coroa é o valor. Moeda de 1 real de 1998 (Banco Central do Brasil, domínio público)."),
+    Pixel("Pixel", "Moeda de videogame em pixel art. Cara tem a estrela; coroa, a coroa. Ícone de 7Soul1 (CC0)."),
 }
 
 /** true = cara, false = coroa. */
@@ -171,13 +174,14 @@ fun EscolhaMoeda(atual: TipoMoeda, aoEscolher: (TipoMoeda) -> Unit) {
     }
 }
 
-/** Um lado da moeda: foto recortada (dragão, clássica) ou desenho (R$ 1, cartoon). */
+/** Um lado da moeda. A de pixel art é ampliada sem suavizar, para os pixels ficarem nítidos. */
 @Composable
 fun FaceMoeda(tipo: TipoMoeda, cara: Boolean, modifier: Modifier) {
-    when (tipo) {
-        TipoMoeda.Dragao -> Image(painterResource(if (cara) R.drawable.moeda_cara else R.drawable.moeda_coroa), null, modifier)
-        TipoMoeda.Classica -> Image(painterResource(if (cara) R.drawable.moeda_classica_cara else R.drawable.moeda_classica_coroa), null, modifier)
-        TipoMoeda.Real -> MoedaReal(cara, modifier)
-        TipoMoeda.Cartoon -> MoedaCartoon(cara, modifier)
+    val (desenho, filtro) = when (tipo) {
+        TipoMoeda.Dragao -> (if (cara) R.drawable.moeda_cara else R.drawable.moeda_coroa) to FilterQuality.Low
+        TipoMoeda.Classica -> (if (cara) R.drawable.moeda_classica_cara else R.drawable.moeda_classica_coroa) to FilterQuality.Low
+        TipoMoeda.Real -> (if (cara) R.drawable.moeda_real_cara else R.drawable.moeda_real_coroa) to FilterQuality.Low
+        TipoMoeda.Pixel -> (if (cara) R.drawable.moeda_pixel_cara else R.drawable.moeda_pixel_coroa) to FilterQuality.None
     }
+    Image(BitmapPainter(ImageBitmap.imageResource(desenho), filterQuality = filtro), null, modifier)
 }

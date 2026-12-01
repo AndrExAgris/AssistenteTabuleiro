@@ -22,11 +22,10 @@ Moeda (dragão e imperador)
   https://commons.wikimedia.org/wiki/File:國帝華中-元統憲洪_YüanShikai_Tianjin_1916_39mm.tif
   Cada lado recortado em círculo para o app.
 
-Baralho francês (padrão inglês, com coringas)
-  Cartas de Dmitry Fomin (Дмитрий Фомин); coringas e versos reunidos por Linux_dr.
-  CC0 1.0 (dedicadas ao domínio público). Wikimedia Commons:
-  https://commons.wikimedia.org/wiki/File:English_pattern_playing_cards_deck_PLUS_CC0.svg
-  Recortadas e convertidas em WebP para o app (ferramentas/gerar_cartas_francesas.py).
+Baralho padrão (com coringas)
+  Public Domain and CC0 Playing Cards, de AustinGabriel, CC0 1.0 (domínio público):
+  https://github.com/AustinGabriel/Public-Domain-and-CC0-Playing-Cards
+  Convertidas em WebP para o app (ferramentas/gerar_cartas_padrao.py).
 
 Moeda clássica (D. Pedro II e coroa)
   2000 réis do Império do Brasil, 1889. Foto de Windrain, licença Creative Commons
@@ -35,7 +34,16 @@ Moeda clássica (D. Pedro II e coroa)
   Original: https://commons.wikimedia.org/wiki/File:2000_reis_Pedro_II_-_1889.png
   Modificação: cada lado recortado em círculo, com fundo transparente. Os recortes seguem a mesma licença.
 
-Moedas de R$ 1 e cartoon, e dados
-  Desenhos próprios do projeto, sob a licença do app (GNU GPL 3.0). A moeda de R$ 1 é um desenho
-  simplificado inspirado na moeda brasileira, não uma reprodução. O visual dos dados segue o do Jogos
-  Abertos, do mesmo autor e com a mesma licença.
+Moeda de R$ 1
+  Frente e verso da moeda de 1 real de 1998, imagem do Banco Central do Brasil, em domínio público:
+  https://commons.wikimedia.org/wiki/File:Moeda_de_1_Real_de_1998.png
+  Cada lado recortado em círculo para o app.
+
+Moeda em pixel art
+  Ícone de moeda do conjunto "420 RPG icons" de 7Soul1, CC0 1.0 (domínio público):
+  https://commons.wikimedia.org/wiki/File:I_GoldCoin.png
+  Os dois lados (estrela e coroa no miolo) foram feitos para o app (ferramentas/gerar_moeda_pixel.py).
+
+Dados e roleta
+  Desenhos próprios do projeto, sob a licença do app (GNU GPL 3.0). O visual dos dados segue o do Jogos
+  Abertos, do mesmo autor e com a mesma licença. O som da roleta é gerado pelo próprio app.

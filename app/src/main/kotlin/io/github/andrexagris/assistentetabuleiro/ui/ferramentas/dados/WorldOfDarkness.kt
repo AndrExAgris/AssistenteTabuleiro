@@ -40,6 +40,7 @@ import io.github.andrexagris.opendesign.OdBotao
 import io.github.andrexagris.opendesign.OdEspacos
 import io.github.andrexagris.opendesign.OdFamilia
 import io.github.andrexagris.opendesign.OdIcones
+import io.github.andrexagris.opendesign.OdInterruptor
 import io.github.andrexagris.opendesign.OdMedidas
 import io.github.andrexagris.opendesign.OdRaios
 import io.github.andrexagris.opendesign.OdTema
@@ -50,6 +51,8 @@ import kotlinx.serialization.Serializable
 data class EstadoWod(
     val quantos: Int = 5,
     val alvo: Int = WoD.ALVO_PADRAO,
+    /** O "crítico": cada 10 rola de novo. Desligado em rolagens sem crítico, como as de dano. */
+    val dezRolaDeNovo: Boolean = true,
     val ultima: ResultadoWod? = null,
     val historico: List<ResultadoWod> = emptyList(),
 )
@@ -76,7 +79,7 @@ fun TelaWorldOfDarkness(padding: PaddingValues) {
                     val extra = i >= r.dados.size - r.extras
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Box(Modifier.alpha(if (v in 2 until r.alvo) 0.45f else 1f)) { DadoAnimado(10, v, rolagens, i, 56.dp) }
-                        val marca = when { v == 1 -> "−1"; v >= r.alvo && v == 10 -> "✓ +dado"; v >= r.alvo -> "✓"; else -> "" }
+                        val marca = when { v == 1 -> "−1"; v == 10 && v >= r.alvo && e.dezRolaDeNovo -> "✓ +dado"; v >= r.alvo -> "✓"; else -> "" }
                         Text(
                             (if (extra) "extra " else "") + marca, style = OdTema.tipografia.uiPequeno,
                             color = when { v == 1 -> c.erro.texto; v >= r.alvo -> c.sucesso.texto; else -> c.texto2 },
@@ -86,13 +89,20 @@ fun TelaWorldOfDarkness(padding: PaddingValues) {
             }
         }
         OdBotao("Rolar ${e.quantos}d10", {
-            val novo = WoD.rolar(e.quantos, e.alvo)
+            val novo = WoD.rolar(e.quantos, e.alvo, dezRolaDeNovo = e.dezRolaDeNovo)
             e = e.copy(ultima = novo, historico = e.historico.comNovo(novo, 15)); rolagens++
         }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Primario, icone = AtIcones.Dice5)
         AtPainel {
             AtLinhaContador("Dados (d10)", e.quantos, { e = e.copy(quantos = it) }, min = 1, max = 30, passoSegurar = 5)
             AtLinhaContador("Dificuldade", e.alvo, { e = e.copy(alvo = it) }, min = 2, max = 10, passoSegurar = 1, descricao = "Sucesso com ${e.alvo} ou mais")
-            AtAjuda("Cada 1 tira um sucesso; cada 10 é rolado de novo (o dado extra conta normalmente). Falha crítica: nenhum sucesso e pelo menos um 1. Sucesso crítico: ${WoD.SUCESSOS_CRITICO} ou mais sucessos.")
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Crítico: 10 rola de novo", style = OdTema.tipografia.uiMedio, color = c.texto)
+                    AtAjuda(if (e.dezRolaDeNovo) "Cada 10 ganha um dado extra, que conta normalmente." else "Desligado (dano, por exemplo): o 10 é só um sucesso.")
+                }
+                OdInterruptor(e.dezRolaDeNovo, { e = e.copy(dezRolaDeNovo = it) })
+            }
+            AtAjuda("Cada 1 tira um sucesso. Falha crítica: nenhum sucesso e pelo menos um 1. Sucesso crítico: ${WoD.SUCESSOS_CRITICO} ou mais sucessos.")
         }
         if (e.historico.size > 1) AtPainel(titulo = "Últimas rolagens") {
             e.historico.drop(1).take(10).forEach { h ->
