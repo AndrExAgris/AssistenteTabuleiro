@@ -36,7 +36,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.andrexagris.assistentetabuleiro.dados.rememberJogadores
-import io.github.andrexagris.assistentetabuleiro.logica.ContadorMagic
+import io.github.andrexagris.assistentetabuleiro.logica.AparenciaMagic
 import io.github.andrexagris.assistentetabuleiro.logica.CorMagic
 import io.github.andrexagris.assistentetabuleiro.logica.CoresDeck
 import io.github.andrexagris.assistentetabuleiro.logica.PartidaMagic
@@ -50,35 +50,9 @@ import io.github.andrexagris.opendesign.OdEspacos
 import io.github.andrexagris.opendesign.OdInterruptor
 import io.github.andrexagris.opendesign.OdMedidas
 import io.github.andrexagris.opendesign.OdRaios
+import io.github.andrexagris.opendesign.OdSegmentado
 import io.github.andrexagris.opendesign.OdTema
 import io.github.andrexagris.opendesign.OdTipoBotao
-
-/** Painel que cobre o bloco do jogador (já girado para ele), com "Voltar ao jogo" embaixo. */
-@Composable
-private fun BoxScope.PainelNoBloco(titulo: String, aoVoltar: () -> Unit, conteudo: @Composable ColumnScope.() -> Unit) {
-    val c = OdTema.cores
-    val forma = RoundedCornerShape(OdEspacos.e2)
-    Column(
-        Modifier.matchParentSize().background(c.superficieElevada, forma).border(OdMedidas.bordaFina, c.borda, forma)
-            // Segura os toques para não passarem para o bloco por baixo.
-            .clickable(remember { MutableInteractionSource() }, indication = null, onClick = {})
-            .padding(OdEspacos.e2),
-    ) {
-        Text(titulo, style = OdTema.tipografia.uiSubtitulo, color = c.texto, modifier = Modifier.padding(horizontal = OdEspacos.e1))
-        Column(
-            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = OdEspacos.e1),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-            content = conteudo,
-        )
-        OdBotao("Voltar ao jogo", aoVoltar, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Primario)
-    }
-}
-
-/** Perfil do jogador: nome (ou puxado da lista da partida) e cores do deck. */
-@Composable
-fun BoxScope.PainelPerfil(i: Int, partida: PartidaMagic, mudar: Atualizar, aoVoltar: () -> Unit) {
-    PainelNoBloco("Perfil", aoVoltar) { EditorPerfil(i, partida, mudar) }
-}
 
 @Composable
 fun EditorPerfil(i: Int, partida: PartidaMagic, mudar: Atualizar) {
@@ -107,6 +81,16 @@ fun EditorPerfil(i: Int, partida: PartidaMagic, mudar: Atualizar) {
             }
         }
         Text(CoresDeck.combinacao(j.cores).nome, style = OdTema.tipografia.uiSubtitulo, color = OdTema.cores.texto)
+        Text("Aparência do bloco", style = OdTema.tipografia.uiMedio, color = OdTema.cores.texto)
+        OdSegmentado(AparenciaMagic.entries.map { it to it.nome }, j.aparencia, { a -> mudar { it.mudarAparencia(i, a) } }, Modifier.fillMaxWidth())
+        AtAjuda(
+            when (j.aparencia) {
+                AparenciaMagic.Fluida -> "Tinta em ondas, com três tons de cada cor."
+                AparenciaMagic.Chapada -> "Cor lisa; com várias cores, faixas diagonais do mesmo tamanho."
+                AparenciaMagic.Pastel -> "Cor lisa em tom claro e suave, com texto escuro."
+                AparenciaMagic.Neon -> "Fundo preto; o número e a borda acesos nas cores do deck."
+            },
+        )
     }
 }
 

@@ -35,9 +35,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -50,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import io.github.andrexagris.assistentetabuleiro.dados.Armazem
+import io.github.andrexagris.assistentetabuleiro.logica.AparenciaMagic
 import io.github.andrexagris.assistentetabuleiro.logica.ContadorMagic
 import io.github.andrexagris.assistentetabuleiro.logica.FormatoMagic
 import io.github.andrexagris.assistentetabuleiro.logica.PartidaMagic
@@ -80,6 +83,17 @@ data class Lugar(val esq: Float, val topo: Float, val dir: Float, val base: Floa
             }
             return naBorda && s in .15f..0.85f
         }
+
+    /**
+     * Este lugar como é visto por quem está sentado no lado girado [graus] (o conteúdo girado [graus] no sentido
+     * horário volta a coincidir com a tela). Serve para desenhar a mesa dentro de um pop-up virado para um jogador.
+     */
+    fun vistoDe(graus: Int): Lugar = when (((graus % 360) + 360) % 360) {
+        90 -> Lugar(topo, 1 - dir, base, 1 - esq, 0)
+        180 -> Lugar(1 - dir, 1 - base, 1 - esq, 1 - topo, 0)
+        270 -> Lugar(1 - base, esq, 1 - topo, dir, 0)
+        else -> copy(graus = 0)
+    }
 }
 
 /**
@@ -110,8 +124,8 @@ const val CHAVE_MAGIC = "magic.partida"
 /** Aplica uma mudança à partida a partir do estado mais novo. */
 typealias Atualizar = ((PartidaMagic) -> PartidaMagic) -> Unit
 
-/** O que está aberto: perfil (dentro do bloco) ou os pop-ups grandes de contadores e de dano de comandante. */
-enum class PainelBloco { Nenhum, Dano, Contadores, Perfil }
+/** Pop-up grande aberto por um jogador: perfil, marcadores ou dano de comandante. */
+enum class PainelBloco { Dano, Contadores, Perfil }
 
 /**
  * Contador de vida de Magic. Nenhuma animação: a tela só redesenha quando alguém toca (e quando a variação
@@ -145,7 +159,6 @@ fun TelaContadorVida() {
         estado.value = estado.value.ignorarDerrota(i)
     }
     var menu by remember { mutableStateOf(false) }
-    val perfis = remember(partida.n) { List(partida.n) { mutableStateOf(false) } }
     var popup by remember { mutableStateOf<Pair<Int, PainelBloco>?>(null) }
     val todos = lugares(partida.n)
 
@@ -160,9 +173,7 @@ fun TelaContadorVida() {
                 Box(Modifier.fillMaxSize().girado(l.graus)) {
                     BlocoJogador(
                         i, partida, mudar, l.botaoNoTopo,
-                        perfilAberto = perfis[i].value,
-                        aoAbrirPainel = { p -> if (p == PainelBloco.Perfil) perfis[i].value = true else popup = i to p },
-                        aoFecharPerfil = { perfis[i].value = false },
+                        aoAbrirPainel = { p -> popup = i to p },
                         aoDesfazer = { desfazer(i) },
                     )
                 }
@@ -170,12 +181,12 @@ fun TelaContadorVida() {
         }
         BotaoCentral(Modifier.align(Alignment.Center)) { menu = true }
     }
-    when (val p = popup) {
-        null -> {}
-        else -> when (p.second) {
-            PainelBloco.Contadores -> PopupContadores(p.first, partida, mudar) { popup = null }
-            PainelBloco.Dano -> PopupDano(p.first, partida, mudar) { popup = null }
-            else -> popup = null
+    popup?.let { (i, p) ->
+        val fechar = { popup = null }
+        when (p) {
+            PainelBloco.Contadores -> PopupContadores(i, partida, mudar, fechar)
+            PainelBloco.Dano -> PopupDano(i, partida, mudar, fechar)
+            PainelBloco.Perfil -> PopupPerfil(i, partida, mudar, fechar)
         }
     }
     if (menu) MenuCentral(partida, mudar, aoFechar = { menu = false }, aoNovaPartida = { historico.clear(); estado.value = it })
@@ -215,14 +226,13 @@ private fun BlocoJogador(
     partida: PartidaMagic,
     mudar: Atualizar,
     botaoNoTopo: Boolean,
-    perfilAberto: Boolean,
     aoAbrirPainel: (PainelBloco) -> Unit,
-    aoFecharPerfil: () -> Unit,
     aoDesfazer: () -> Unit,
 ) {
     val j = partida.jogadores[i]
-    val texto = textoDoDeck(j.cores)
-    val sombra = Shadow(sombraDoTexto(texto), Offset(0f, 1f), 6f)
+    val texto = corTexto(j.aparencia, j.cores)
+    val sombra = sombraTexto(j.aparencia, texto)
+    val neon = j.aparencia == AparenciaMagic.Neon
     val forma = RoundedCornerShape(OdEspacos.e2)
     // Variação acumulada ("−7"): some 3 s depois do último toque. Só na memória.
     var variacao by remember { mutableIntStateOf(0) }
@@ -237,7 +247,7 @@ private fun BlocoJogador(
     }
 
     BoxWithConstraints(Modifier.fillMaxSize().clip(forma)) {
-        FundoTinta(j.cores, semente = i * 7919 + j.nome.hashCode())
+        FundoJogador(j.aparencia, j.cores, semente = i * 7919 + j.nome.hashCode(), forma)
         // A vida (até 3 algarismos) e os sinais ao lado precisam caber no centro, entre as colunas dos lados.
         val larguraCentro = maxWidth - (if (partida.formato.comandante) 52.dp else 0.dp) - 52.dp - OdEspacos.e4
         val tamVida: Dp = min(maxHeight * 0.42f, larguraCentro * 0.30f)
@@ -259,10 +269,13 @@ private fun BlocoJogador(
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("−", style = estiloSinal, color = texto, modifier = Modifier.padding(end = tamVida * 0.12f))
+                val estiloVida = OdTema.tipografia.leituraDestaque.copy(fontSize = tamVida.value.sp, lineHeight = tamVida.value.sp, shadow = sombra, fontWeight = FontWeight.SemiBold)
+                // Neon: só o contorno do número, nas cores acesas do deck.
+                val contorno = with(LocalDensity.current) { (tamVida * 0.035f).toPx() }
                 Text(
                     j.vida.toString(),
-                    style = OdTema.tipografia.leituraDestaque.copy(fontSize = tamVida.value.sp, lineHeight = tamVida.value.sp, shadow = sombra, fontWeight = FontWeight.SemiBold),
-                    color = texto, textAlign = TextAlign.Center, maxLines = 1,
+                    style = if (neon) estiloVida.merge(TextStyle(brush = pincelNeon(j.cores), drawStyle = Stroke(width = contorno))) else estiloVida,
+                    color = if (neon) Color.Unspecified else texto, textAlign = TextAlign.Center, maxLines = 1,
                 )
                 Text("+", style = estiloSinal, color = texto, modifier = Modifier.padding(start = tamVida * 0.12f))
             }
@@ -319,8 +332,7 @@ private fun BlocoJogador(
                 "Contadores de ${j.nome}",
             )
         }
-        if (perfilAberto) PainelPerfil(i, partida, mudar, aoFecharPerfil)
-        else if (partida.derrotado(i)) AvisoDerrota(partida.motivoDerrota(i)!!.texto, aoDesfazer)
+        if (partida.derrotado(i)) AvisoDerrota(partida.motivoDerrota(i)!!.texto, aoDesfazer)
     }
 }
 

@@ -2,6 +2,9 @@ package io.github.andrexagris.assistentetabuleiro.ui.ferramentas.magic
 
 import android.graphics.Bitmap
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -10,6 +13,12 @@ import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -17,12 +26,14 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
+import io.github.andrexagris.assistentetabuleiro.logica.AparenciaMagic
 import io.github.andrexagris.assistentetabuleiro.logica.CoresDeck
 import io.github.andrexagris.assistentetabuleiro.logica.CorMagic
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.floor
 import kotlin.math.roundToInt
+import kotlin.math.sqrt
 
 /**
  * Cores das manas do Magic. São cores do jogo (identidade de cor dos decks), não da interface, por isso ficam fora
@@ -55,6 +66,82 @@ fun textoDoDeck(cores: Set<CorMagic>): Color {
 
 fun sombraDoTexto(texto: Color): Color = if (texto.luminance() > 0.5f) Color(0xB3000000) else Color(0x99FFFFFF)
 
+/** Tom claro e suave de cada mana (aparência pastel): a cor base misturada com branco. */
+fun corPastel(c: CorMagic): Color {
+    val b = corMana(c)
+    val t = if (c == CorMagic.W) 0.35f else 0.58f
+    return Color(b.red + (1 - b.red) * t, b.green + (1 - b.green) * t, b.blue + (1 - b.blue) * t)
+}
+
+/** Cor acesa de cada mana (aparência neon, sobre o preto). O preto vira um violeta forte para aparecer. */
+fun corNeon(c: CorMagic): Color = when (c) {
+    CorMagic.W -> Color(0xFFFFF3C4)
+    CorMagic.U -> Color(0xFF38C8FF)
+    CorMagic.B -> Color(0xFFB57BFF)
+    CorMagic.R -> Color(0xFFFF4A3D)
+    CorMagic.G -> Color(0xFF5CF06A)
+    CorMagic.C -> Color(0xFFD6DADF)
+}
+
+/** Cor do texto e dos ícones do bloco em cada aparência. */
+fun corTexto(aparencia: AparenciaMagic, cores: Set<CorMagic>): Color = when (aparencia) {
+    AparenciaMagic.Pastel -> Color(0xFF221D28)
+    AparenciaMagic.Neon -> corNeon(CoresDeck.combinacao(cores).ordem.first())
+    else -> textoDoDeck(cores)
+}
+
+/** Sombra do texto: no neon é um brilho da própria cor; nas outras, o tom oposto para dar contraste. */
+fun sombraTexto(aparencia: AparenciaMagic, texto: Color): Shadow =
+    if (aparencia == AparenciaMagic.Neon) Shadow(texto.copy(alpha = 0.85f), Offset.Zero, 16f)
+    else Shadow(sombraDoTexto(texto), Offset(0f, 1f), 6f)
+
+/** Pincel com as cores acesas do deck (número e contorno no neon). */
+fun pincelNeon(cores: Set<CorMagic>): Brush {
+    val l = CoresDeck.combinacao(cores).ordem.map(::corNeon)
+    return if (l.size == 1) SolidColor(l[0]) else Brush.linearGradient(l)
+}
+
+/**
+ * Faixas diagonais de mesma área. A posição ao longo do bloco é t = (x/largura + y/altura)/2, e as divisas ficam
+ * paralelas à diagonal que vai do canto de cima à direita ao de baixo à esquerda. Como as pontas são triângulos, as
+ * divisas não ficam em k/n: são calculadas para cada cor ter a mesma área (senão as das pontas quase somem).
+ */
+object FaixasDiagonais {
+    /** Fração da área do bloco com posição até [t]. */
+    fun area(t: Float): Float = if (t <= 0.5f) 2 * t * t else 1 - 2 * (1 - t) * (1 - t)
+
+    /** Posição da divisa que deixa a fração [p] da área antes dela. */
+    fun divisa(p: Float): Float = if (p <= 0.5f) sqrt(p / 2) else 1 - sqrt((1 - p) / 2)
+
+    /** Faixas de cor chapada com divisas retas, num retângulo de tamanho [tam]. */
+    fun pincel(cores: List<Color>, tam: Size): Brush {
+        if (cores.size == 1) return SolidColor(cores[0])
+        val n = cores.size
+        val paradas = buildList {
+            cores.forEachIndexed { k, c ->
+                add(divisa(k.toFloat() / n) to c)
+                add(divisa((k + 1).toFloat() / n) to c)
+            }
+        }.toTypedArray()
+        // Vetor do degradê perpendicular às divisas, chegando a 1 no canto de baixo à direita.
+        val w = tam.width; val h = tam.height
+        val k = 2 * w * h / (w * w + h * h)
+        return Brush.linearGradient(*paradas, start = Offset.Zero, end = Offset(h * k, w * k))
+    }
+}
+
+/** Fundo do bloco conforme a aparência escolhida pelo jogador. */
+@Composable
+fun FundoJogador(aparencia: AparenciaMagic, cores: Set<CorMagic>, semente: Int, forma: Shape) {
+    val ordem = CoresDeck.combinacao(cores).ordem
+    when (aparencia) {
+        AparenciaMagic.Fluida -> FundoTinta(cores, semente)
+        AparenciaMagic.Chapada -> Canvas(Modifier.fillMaxSize()) { drawRect(FaixasDiagonais.pincel(ordem.map(::corMana), size)) }
+        AparenciaMagic.Pastel -> Canvas(Modifier.fillMaxSize()) { drawRect(FaixasDiagonais.pincel(ordem.map(::corPastel), size)) }
+        AparenciaMagic.Neon -> Box(Modifier.fillMaxSize().background(Color.Black, forma).border(2.dp, pincelNeon(cores), forma))
+    }
+}
+
 /**
  * Fundo de tinta do bloco. Enquanto a imagem é calculada (alguns milissegundos, fora da tela principal) aparece um
  * degradê simples com as mesmas cores. Depois é só uma imagem parada: nada é redesenhado sem toque.
@@ -72,8 +159,7 @@ fun FundoTinta(cores: Set<CorMagic>, semente: Int) {
         Canvas(Modifier.fillMaxSize()) {
             val img = imagem
             if (img == null) {
-                val base = ordem.map(::corMana)
-                drawRect(if (base.size == 1) Brush.linearGradient(listOf(base[0], base[0])) else Brush.horizontalGradient(base))
+                drawRect(FaixasDiagonais.pincel(ordem.map(::corMana), size))
             } else {
                 drawImage(img, srcSize = IntSize(img.width, img.height), dstOffset = IntOffset.Zero, dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()), filterQuality = FilterQuality.Low)
             }
@@ -83,8 +169,9 @@ fun FundoTinta(cores: Set<CorMagic>, semente: Int) {
 
 /**
  * "Tinta não totalmente misturada": ruído com distorção do domínio (domain warping) dá ondas e redemoinhos; o valor
- * do ruído escolhe entre os três tons de cada mana. Com várias cores, um degradê ao longo do bloco (na ordem do nome
- * da combinação) passa de uma tinta para a outra, também torcido pelo ruído, como cores se misturando no balde.
+ * do ruído escolhe entre os três tons de cada mana. Com duas cores, um degradê ao longo do bloco passa de uma tinta
+ * para a outra, torcido pelo ruído. Com três ou mais, cada cor ganha uma faixa diagonal de mesma área (na ordem do
+ * nome da combinação), com divisas onduladas pelo ruído: lado a lado, as cores das pontas quase sumiam.
  * Calculado em 1/4 da resolução e ampliado com filtro: as manchas são suaves, então não perde nada.
  */
 object Tinta {
@@ -104,7 +191,20 @@ object Tinta {
             val qx = ruido.fbm(u, v)
             val qy = ruido.fbm(u + 5.2f, v + 1.3f)
             val f = ruido.fbm(u + 3.5f * qx, v + 3.5f * qy)
-            val cor = if (n == 1) rampa(tons[0], f) else {
+            val cor = if (n == 1) rampa(tons[0], f) else if (n >= 3) {
+                // Faixas diagonais de mesma área; o ruído ondula as divisas e mistura só perto delas.
+                val amp = 0.9f / n
+                val t = ((x.toFloat() / (w - 1) + y.toFloat() / (h - 1)) / 2 + (qx - 0.5f) * amp + (qy - 0.5f) * amp * 0.4f).coerceIn(0f, 1f)
+                val s = FaixasDiagonais.area(t) * n
+                val k = floor(s).toInt().coerceIn(0, n - 1)
+                val d = s - k
+                val propria = rampa(tons[k], f)
+                when {
+                    d < 0.12f && k > 0 -> misturar(rampa(tons[k - 1], f), propria, 0.5f + 0.5f * suave(0f, 0.12f, d))
+                    d > 0.88f && k < n - 1 -> misturar(propria, rampa(tons[k + 1], f), 0.5f - 0.5f * suave(0f, 0.12f, 1 - d))
+                    else -> propria
+                }
+            } else {
                 // Posição ao longo do degradê, torcida pelo ruído (as cores invadem umas às outras em ondas).
                 val t = (x.toFloat() / (w - 1) + (qx - 0.5f) * 0.55f + (qy - 0.5f) * 0.25f).coerceIn(0f, 1f)
                 val s = t * (n - 1)

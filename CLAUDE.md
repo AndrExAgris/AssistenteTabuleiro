@@ -41,8 +41,9 @@ ferramentas/               gerar_icones.py, sincronizar_opendesign.sh, criar_cha
 ## Contador de vida (prioridade)
 
 - Siga a seção do planejamento à risca, com os ajustes da v0.2.0: jogador 1 embaixo à esquerda e os outros em sentido horário (`lugares(n)`); vida no centro do bloco com "−" e "+" ao lado (as metades inteiras são tocáveis); nome centralizado no topo, descendo quando o botão central cai no meio da borda (`Lugar.botaoNoTopo`); taxa e dano no alto à esquerda.
-- Marcadores e dano de comandante abrem pop-ups grandes e sem girar (`PopupsMagic.kt`). O de dano é um quadrado com a disposição da mesa (os mesmos `lugares`), com o partner embaixo.
-- Fundo de "tinta não misturada" (`CoresMagic.kt`): ruído com distorção do domínio, três tons por mana; várias cores viram um degradê marmorizado na ordem do nome da combinação. Calculado uma vez por bloco, em 1/4 da resolução e fora da thread principal; depois é imagem parada. Não há mais faixas nem a opção de degradê.
+- Perfil, marcadores e dano de comandante abrem pop-ups grandes no centro (`PopupsMagic.kt`). Marcadores e dano giram para o lado de quem tocou (`PopupMesa(graus = lugar.graus)`): dos lados ficam em paisagem. A mesa do dano é desenhada como o jogador a vê (`Lugar.vistoDe`). O perfil fica de pé, porque o teclado do Android não gira.
+- Aparência por jogador (`AparenciaMagic`, no perfil): fluida, chapada, pastel e neon (fundo preto, número só com contorno nas cores do deck).
+- Fluida (`CoresMagic.kt`): "tinta não misturada", com ruído, distorção do domínio e três tons por mana. Com duas cores é um degradê marmorizado; com três ou mais, faixas diagonais de mesma área (`FaixasDiagonais`) com divisas onduladas, porque lado a lado as cores das pontas sumiam. Calculada uma vez por bloco, em 1/4 da resolução e fora da thread principal; depois é imagem parada. Chapada e pastel usam as mesmas faixas, com divisas retas.
 - **Nenhuma animação** e nada rodando parado: `toqueSegurar` só tem trabalho com o dedo na tela; a variação some com um único `delay`.
 - Mudanças sempre pela forma funcional `mudar { it.mudarVida(i, d) }`, para dois toques simultâneos não se atropelarem.
 - `Pedir60Hz()` escolhe o modo de tela mais perto de 60 Hz enquanto a tela está aberta.
@@ -78,4 +79,5 @@ ferramentas/               gerar_icones.py, sincronizar_opendesign.sh, criar_cha
 
 - Emulador: `~/Android/Sdk/emulator/emulator -avd ft35 -no-window -no-audio` (ou `ft33`); `adb` em `~/Android/Sdk/platform-tools/adb`.
 - v0.1.0: as 17 telas abriram sem travar no Android 15 (debug e release com R8) e no Android 13 (release). Testados no emulador: layouts do contador de 2 a 6 jogadores, perfis e cores do deck, contadores, dano de comandante até a derrota e o desfazer, o fluxo do 7 Wonders, dados, moeda, tarô e quadro branco.
+- v0.3.0: no emulador Android 15, conferidas as quatro aparências, as cinco cores em faixas, o perfil no centro e os pop-ups de dano e de marcadores girados para os jogadores da esquerda e da direita.
 - v0.2.0: no emulador Android 15, conferidos o contador com 2, 4 e 5 jogadores (tinta, nomes, pop-ups de dano e marcadores), Magic abrindo direto, dados, moeda, ampulheta e World of Darkness.

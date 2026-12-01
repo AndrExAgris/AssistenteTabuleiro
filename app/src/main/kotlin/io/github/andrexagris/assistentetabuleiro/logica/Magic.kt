@@ -60,6 +60,11 @@ object CoresDeck {
     }
 }
 
+/** Como o bloco do jogador é pintado. */
+enum class AparenciaMagic(val nome: String) {
+    Fluida("Fluida"), Chapada("Chapada"), Pastel("Pastel"), Neon("Neon"),
+}
+
 /** Contadores do lado direito do bloco. Só os que têm valor aparecem no bloco. */
 enum class ContadorMagic(val nome: String, val unico: Boolean = false, val sim: Boolean = false) {
     Monarca("Monarca", unico = true, sim = true),
@@ -90,6 +95,7 @@ data class JogadorMagic(
     val dano: Map<Int, DanoComandante> = emptyMap(),
     /** Contadores numéricos (energia, veneno, experiência, o Anel, storm) e ascensão (0 ou 1). */
     val contadores: Map<ContadorMagic, Int> = emptyMap(),
+    val aparencia: AparenciaMagic = AparenciaMagic.Fluida,
 ) {
     val taxa get() = 2 * lancamentos
     fun contador(c: ContadorMagic) = contadores[c] ?: 0
@@ -187,21 +193,28 @@ data class PartidaMagic(
         jogadores = jogadores.mapIndexed { k, j -> if (k == i) j.copy(nome = nome, cores = CoresDeck.normalizar(cores)) else j },
     )
 
-    /** Mesmos jogadores (nome e cores) e formato, tudo zerado. */
+    fun mudarAparencia(i: Int, a: AparenciaMagic) = copy(
+        jogadores = jogadores.mapIndexed { k, j -> if (k == i) j.copy(aparencia = a) else j },
+    )
+
+    /** Mesmos jogadores (nome, cores e aparência) e formato, tudo zerado. */
     fun reiniciada() = nova(formato, n, this)
 
     companion object {
         const val MIN_JOGADORES = 2
         const val MAX_JOGADORES = 6
 
-        /** Partida nova. Reaproveita nome e cores de quem estava sentado em cada lugar, se houver. */
+        /** Partida nova. Reaproveita nome, cores e aparência de quem estava sentado em cada lugar, se houver. */
         fun nova(formato: FormatoMagic, n: Int, anterior: PartidaMagic? = null): PartidaMagic {
             val q = n.coerceIn(MIN_JOGADORES, MAX_JOGADORES)
             return PartidaMagic(
                 formato = formato,
                 jogadores = List(q) { i ->
                     val velho = anterior?.jogadores?.getOrNull(i)
-                    JogadorMagic(velho?.nome ?: "Jogador ${i + 1}", velho?.cores ?: setOf(CorMagic.C), vida = formato.vidaInicial)
+                    JogadorMagic(
+                        velho?.nome ?: "Jogador ${i + 1}", velho?.cores ?: setOf(CorMagic.C), vida = formato.vidaInicial,
+                        aparencia = velho?.aparencia ?: AparenciaMagic.Fluida,
+                    )
                 },
             )
         }

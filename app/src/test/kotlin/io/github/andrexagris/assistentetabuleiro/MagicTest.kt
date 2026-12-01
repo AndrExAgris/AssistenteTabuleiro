@@ -1,5 +1,6 @@
 package io.github.andrexagris.assistentetabuleiro
 
+import io.github.andrexagris.assistentetabuleiro.logica.AparenciaMagic
 import io.github.andrexagris.assistentetabuleiro.logica.ContadorMagic
 import io.github.andrexagris.assistentetabuleiro.logica.CorMagic
 import io.github.andrexagris.assistentetabuleiro.logica.CoresDeck
@@ -118,7 +119,10 @@ class MagicTest {
 
     @Test fun reiniciarMantemJogadoresEFormato() {
         val p = PartidaMagic.nova(FormatoMagic.Commander, 3).perfil(1, "Ana", cores("BG")).mudarVida(1, -7).mudarContador(1, ContadorMagic.Veneno, 3)
+            .mudarAparencia(1, AparenciaMagic.Neon)
         val r = p.reiniciada()
+        assertEquals(AparenciaMagic.Neon, r.jogadores[1].aparencia)
+        assertEquals(AparenciaMagic.Fluida, r.jogadores[0].aparencia)
         assertEquals("Ana", r.jogadores[1].nome)
         assertEquals(cores("BG"), r.jogadores[1].cores)
         assertEquals(40, r.jogadores[1].vida)
