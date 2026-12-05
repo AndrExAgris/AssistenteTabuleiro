@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Gerado por ferramentas/gerar_simbolos_mana.py a partir de arte/mana/wastes.svg (mtg-vectors, MPL 2.0). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24.00dp" android:height="24.00dp"
+    android:viewportWidth="480.0" android:viewportHeight="480.0">
+    <path android:fillColor="#FF000000" android:fillType="nonZero"
+        android:pathData="M240 0a499.97 499.97 0 0 0 240 240 499.97 499.97 0 0 0-240 240A499.97 499.97 0 0 0 0 240 499.97 499.97 0 0 0 240 0m0 90A299.96 299.96 0 0 1 90 240a299.96 299.96 0 0 1 150 150 299.96 299.96 0 0 1 150-150A299.96 299.96 0 0 1 240 90" />
+</vector>

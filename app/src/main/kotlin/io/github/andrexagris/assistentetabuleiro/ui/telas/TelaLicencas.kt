@@ -15,6 +15,7 @@ import io.github.andrexagris.assistentetabuleiro.ui.kit.AtAjuda
 import io.github.andrexagris.assistentetabuleiro.ui.kit.AtColuna
 import io.github.andrexagris.opendesign.OdEspacos
 import io.github.andrexagris.opendesign.OdGrupoConfig
+import io.github.andrexagris.opendesign.OdLinhaConfig
 import io.github.andrexagris.opendesign.OdLinhaValor
 import io.github.andrexagris.opendesign.OdTelaApp
 import io.github.andrexagris.opendesign.OdTema
@@ -31,6 +32,7 @@ val licencasDeTerceiros = listOf(
     Licenca("Tabler Icons 3.50.0", "Ícones. Licença MIT", "TablerIcons-MIT.txt"),
     Licenca("Android Jetpack e Kotlin", "Compose, Navigation, DataStore, kotlinx.serialization e Kotlin. Apache 2.0", "Apache-2.0.txt"),
     Licenca("Tarô, baralho espanhol e moeda", "Rider-Waite-Smith 1909, Fournier 1878 e moeda de 1916 (domínio público)", "Artes.txt"),
+    Licenca("mtg-vectors", "Símbolos de mana do contador de vida. Mozilla Public License 2.0", "MPL-2.0.txt"),
 )
 
 fun licencaPorArquivo(arquivo: String?): Licenca =
@@ -38,8 +40,12 @@ fun licencaPorArquivo(arquivo: String?): Licenca =
 
 @Composable
 fun TelaLicencas(aoAbrir: (Licenca) -> Unit, aoVoltar: () -> Unit) {
-    OdTelaApp("Licenças de código aberto", aoVoltar = aoVoltar) { padding ->
+    OdTelaApp("Créditos e licenças", aoVoltar = aoVoltar) { padding ->
         AtColuna(padding) {
+            OdGrupoConfig("Créditos") {
+                OdLinhaConfig("Idealização e design", descricao = "André")
+                OdLinhaConfig("Programação", descricao = "Claude (Claude Code), a partir das instruções do André")
+            }
             OdGrupoConfig("Este app") { OdLinhaValor(licencaDoApp.nome, null, { aoAbrir(licencaDoApp) }, licencaDoApp.detalhe) }
             OdGrupoConfig("Terceiros") { licencasDeTerceiros.forEach { l -> OdLinhaValor(l.nome, null, { aoAbrir(l) }, l.detalhe) } }
             AtAjuda("O visual vem do Open Design, o design system do autor, copiado para o módulo opendesign do código-fonte.")

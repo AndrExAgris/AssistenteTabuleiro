@@ -9,6 +9,7 @@ import io.github.andrexagris.assistentetabuleiro.ui.ferramentas.dados.TelaWorldO
 import io.github.andrexagris.assistentetabuleiro.ui.ferramentas.magic.TelaContadorVida
 import io.github.andrexagris.assistentetabuleiro.ui.ferramentas.mesa.TelaAmpulheta
 import io.github.andrexagris.assistentetabuleiro.ui.ferramentas.mesa.TelaDedo
+import io.github.andrexagris.assistentetabuleiro.ui.ferramentas.mesa.TelaEquipes
 import io.github.andrexagris.assistentetabuleiro.ui.ferramentas.mesa.TelaTurnos
 import io.github.andrexagris.assistentetabuleiro.ui.ferramentas.mesa.TelaVotacao
 import io.github.andrexagris.assistentetabuleiro.ui.ferramentas.mesa.TelaXadrez
@@ -43,6 +44,7 @@ object Registro {
             "mesa.ampulheta" to TelaDeFerramenta { TelaAmpulheta(it) },
             "mesa.xadrez" to TelaDeFerramenta { TelaXadrez() },
             "mesa.dedo" to TelaDeFerramenta { TelaDedo() },
+            "mesa.equipes" to TelaDeFerramenta { TelaEquipes() },
             "mesa.votacao" to TelaDeFerramenta { TelaVotacao(it) },
             "dados.comuns" to TelaDeFerramenta { TelaDados(it) },
             "dados.wod" to TelaDeFerramenta { TelaWorldOfDarkness(it) },

@@ -28,6 +28,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableIntStateOf
@@ -40,8 +41,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -54,7 +53,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import io.github.andrexagris.assistentetabuleiro.dados.Armazem
-import io.github.andrexagris.assistentetabuleiro.logica.AparenciaMagic
 import io.github.andrexagris.assistentetabuleiro.logica.ContadorMagic
 import io.github.andrexagris.assistentetabuleiro.logica.CorMagic
 import io.github.andrexagris.assistentetabuleiro.logica.FormatoMagic
@@ -68,6 +66,7 @@ import io.github.andrexagris.opendesign.OdMedidas
 import io.github.andrexagris.opendesign.OdTema
 import kotlinx.coroutines.delay
 import kotlin.math.abs
+import kotlin.random.Random
 
 /** Lugar de um bloco na tela, em frações da largura e da altura, e o giro para ficar de frente para o jogador. */
 data class Lugar(val esq: Float, val topo: Float, val dir: Float, val base: Float, val graus: Int) {
@@ -164,36 +163,40 @@ fun TelaContadorVida() {
     var menu by remember { mutableStateOf(false) }
     var popup by remember { mutableStateOf<Pair<Int, PainelBloco>?>(null) }
     val todos = lugares(partida.n)
+    // Direção do degradê do Liso de cada jogador, sorteada cada vez que a tela abre.
+    val direcoes = remember { IntArray(PartidaMagic.MAX_JOGADORES) { Random.nextInt(4) } }
 
-    BoxWithConstraints(Modifier.fillMaxSize().background(OdTema.cores.fundo)) {
-        val w = maxWidth
-        val h = maxHeight
-        todos.forEachIndexed { i, l ->
-            Box(
-                Modifier.absoluteOffset(w * l.esq, h * l.topo).size(w * (l.dir - l.esq), h * (l.base - l.topo))
-                    .padding(1.5.dp),
-            ) {
-                Box(Modifier.fillMaxSize().girado(l.graus)) {
-                    BlocoJogador(
-                        i, partida, mudar, l.botaoNoTopo,
-                        aoAbrirPainel = { p -> popup = i to p },
-                        aoDesfazer = { desfazer(i) },
-                    )
+    CompositionLocalProvider(LocalDirecoesLiso provides direcoes) {
+        BoxWithConstraints(Modifier.fillMaxSize().background(OdTema.cores.fundo)) {
+            val w = maxWidth
+            val h = maxHeight
+            todos.forEachIndexed { i, l ->
+                Box(
+                    Modifier.absoluteOffset(w * l.esq, h * l.topo).size(w * (l.dir - l.esq), h * (l.base - l.topo))
+                        .padding(1.5.dp),
+                ) {
+                    Box(Modifier.fillMaxSize().girado(l.graus)) {
+                        BlocoJogador(
+                            i, partida, mudar, l.botaoNoTopo,
+                            aoAbrirPainel = { p -> popup = i to p },
+                            aoDesfazer = { desfazer(i) },
+                        )
+                    }
                 }
             }
+            BotaoCentral(Modifier.align(Alignment.Center)) { menu = true }
         }
-        BotaoCentral(Modifier.align(Alignment.Center)) { menu = true }
-    }
-    popup?.let { (i, p) ->
-        val fechar = { popup = null }
-        when (p) {
-            PainelBloco.Contadores -> PopupContadores(i, partida, mudar, fechar)
-            PainelBloco.Dano -> PopupDano(i, partida, mudar, fechar)
-            PainelBloco.Perfil -> PopupPerfil(i, partida, mudar, fechar)
-            PainelBloco.Mana -> PopupMana(i, partida, mudar, fechar)
+        popup?.let { (i, p) ->
+            val fechar = { popup = null }
+            when (p) {
+                PainelBloco.Contadores -> PopupContadores(i, partida, mudar, fechar)
+                PainelBloco.Dano -> PopupDano(i, partida, mudar, fechar)
+                PainelBloco.Perfil -> PopupPerfil(i, partida, mudar, fechar)
+                PainelBloco.Mana -> PopupMana(i, partida, mudar, fechar)
+            }
         }
+        if (menu) MenuCentral(partida, mudar, aoFechar = { menu = false }, aoNovaPartida = { historico.clear(); estado.value = it })
     }
-    if (menu) MenuCentral(partida, mudar, aoFechar = { menu = false }, aoNovaPartida = { historico.clear(); estado.value = it })
 }
 
 /** Botão central: sempre exatamente no centro da tela, entre os blocos. */
@@ -234,9 +237,9 @@ private fun BlocoJogador(
     aoDesfazer: () -> Unit,
 ) {
     val j = partida.jogadores[i]
-    val texto = corTexto(j.aparencia, j.cores)
-    val sombra = sombraTexto(j.aparencia, texto)
-    val neon = j.aparencia == AparenciaMagic.Neon
+    val fundo = rememberFundo(j, i)
+    val texto = corTexto(fundo)
+    val sombra = sombraTexto(texto)
     val forma = RoundedCornerShape(OdEspacos.e2)
     // Variação acumulada ("−7"): some 3 s depois do último toque. Só na memória.
     var variacao by remember { mutableIntStateOf(0) }
@@ -251,7 +254,7 @@ private fun BlocoJogador(
     }
 
     BoxWithConstraints(Modifier.fillMaxSize().clip(forma)) {
-        FundoJogador(j.aparencia, j.cores, semente = i * 7919 + j.nome.hashCode(), forma, imagem = j.imagem)
+        FundoJogador(fundo)
         // A vida (até 3 algarismos) e os sinais ao lado precisam caber no centro, entre as colunas dos lados.
         val larguraCentro = maxWidth - (if (partida.formato.comandante) 52.dp else 0.dp) - 52.dp - OdEspacos.e4
         val tamVida: Dp = min(maxHeight * 0.42f, larguraCentro * 0.30f)
@@ -274,13 +277,7 @@ private fun BlocoJogador(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("−", style = estiloSinal, color = texto, modifier = Modifier.padding(end = tamVida * 0.12f))
                 val estiloVida = OdTema.tipografia.leituraDestaque.copy(fontSize = tamVida.value.sp, lineHeight = tamVida.value.sp, shadow = sombra, fontWeight = FontWeight.SemiBold)
-                // Neon: só o contorno do número, nas cores acesas do deck.
-                val contorno = with(LocalDensity.current) { (tamVida * 0.05f).toPx() }
-                Text(
-                    j.vida.toString(),
-                    style = if (neon) estiloVida.merge(TextStyle(brush = pincelNeon(j.cores), drawStyle = Stroke(width = contorno))) else estiloVida,
-                    color = if (neon) Color.Unspecified else texto, textAlign = TextAlign.Center, maxLines = 1,
-                )
+                Text(j.vida.toString(), style = estiloVida, color = texto, textAlign = TextAlign.Center, maxLines = 1)
                 Text("+", style = estiloSinal, color = texto, modifier = Modifier.padding(start = tamVida * 0.12f))
             }
             Text(" ", style = OdTema.tipografia.leitura.copy(fontSize = (tamVida.value * 0.28f).sp))

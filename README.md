@@ -9,7 +9,7 @@ A especificação completa está em [`PLANEJAMENTO.md`](PLANEJAMENTO.md).
 | Magic | Contador de vida (2 a 6 jogadores, 60 cartas ou Commander) |
 | Calculadoras | 7 Wonders, com sorteio de maravilhas |
 | Placares | Placar por rodadas, placar de truco, contadores livres |
-| Mesa | Turno e rodada, ampulheta (também a "de verdade", que vira com o celular), relógio de xadrez, escolher pelo dedo, votação anônima |
+| Mesa | Turno e rodada, ampulheta (também a "de verdade", que vira com o celular), relógio de xadrez, escolher pelo dedo, escolher equipes, votação anônima |
 | Sorteios | Sorteios diversos (número, cor, letra, lista, país e data), cartas (padrão, espanhol e tarô), cara ou coroa (quatro moedas) e roleta (números, letras ou uma lista) |
 | Dados | Dados comuns (d4 a d100, expressões como 3d6+2, descarte) e World of Darkness (com ou sem o 10 rolar de novo) |
 | Utilitários | Bloco de notas, quadro branco, calculadora |
@@ -66,9 +66,15 @@ O visual vem do Open Design, o design system do autor, pela exportação de `tok
 - Baralho padrão: Public Domain and CC0 Playing Cards, de AustinGabriel, CC0 (`ferramentas/gerar_cartas_padrao.py`).
 - Moedas: a comemorativa do imperador Hongxian (Yuan Shikai), de 1916, em domínio público; e 2000 réis de D. Pedro II, de 1889, foto de Windrain (CC BY-SA 4.0). A de R$ 1 é a imagem do Banco Central, de 1998, em domínio público. As três estão em `arte/` e são recortadas por `ferramentas/recortar_moeda.py`. A de pixel art vem do ícone CC0 de 7Soul1 (`ferramentas/gerar_moeda_pixel.py`).
 - Dados: desenhos próprios, no estilo do Jogos Abertos.
+- Símbolos de mana: marcas d'água das terras básicas do [mtg-vectors](https://github.com/Investigamer/mtg-vectors), de Investigamer (MPL 2.0). Os SVGs originais ficam intactos em `arte/mana/` e viram VectorDrawables com `ferramentas/gerar_simbolos_mana.py`. Os símbolos são da Wizards of the Coast; o app não é oficial.
+- Fundos do contador de vida: mapas em tons de cinza gerados por `ferramentas/gerar_fundos.py` (ruído com domain warping, névoa, Voronoi) e pintados no celular com as cores do deck.
 
-Os créditos completos estão em Configurações > Sobre o app > Licenças.
+Os créditos completos estão em Configurações > Sobre o app > Licenças de código aberto.
+
+## Autoria
+
+O Assistente de Tabuleiro é um projeto do André: ele decide o que entra no app, tem as ideias, define como cada ferramenta deve funcionar e testa tudo no celular. A programação é feita pelo Claude (Claude Code), a partir dessas instruções. Os mesmos créditos aparecem no app, em Configurações > Sobre o app > Licenças de código aberto.
 
 ## Licença
 
-GNU GPL 3.0. Veja [`LICENSE`](LICENSE).
+O projeto é de código aberto, sob a GNU GPL 3.0: você pode usar, estudar, modificar e redistribuir o app, desde que as versões modificadas sigam a mesma licença. Veja [`LICENSE`](LICENSE).

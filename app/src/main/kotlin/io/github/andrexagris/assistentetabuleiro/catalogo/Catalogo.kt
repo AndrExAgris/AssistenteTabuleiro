@@ -8,7 +8,7 @@ enum class Grupo(val id: String, val nome: String, val descricao: String, val ic
     Magic("magic", "Magic", "Contador de vida", AtIcones.Cards, abreDireto = true),
     Calculadoras("calculadoras", "Calculadoras", "Contas de fim de jogo", AtIcones.Calculator),
     Placares("placares", "Placares", "Pontos, truco e contadores", AtIcones.Scoreboard),
-    Mesa("mesa", "Mesa", "Turnos, tempo, quem começa e votação", AtIcones.Users),
+    Mesa("mesa", "Mesa", "Turnos, tempo, quem começa, equipes e votação", AtIcones.Users),
     Sorteios("sorteios", "Sorteios", "Sorteios diversos, cartas, moeda e roleta", AtIcones.ArrowsShuffle),
     Dados("dados", "Dados", "Dados comuns e World of Darkness", AtIcones.Dice5),
     Utilitarios("utilitarios", "Utilitários", "Notas, quadro branco e calculadora", AtIcones.Tool);
@@ -45,7 +45,8 @@ object Catalogo {
         Ferramenta("mesa.turnos", Grupo.Mesa, "Turno e rodada", "De quem é a vez e em que rodada estão", AtIcones.Refresh),
         Ferramenta("mesa.ampulheta", Grupo.Mesa, "Ampulheta", "Temporizador de decisão", AtIcones.Hourglass),
         Ferramenta("mesa.xadrez", Grupo.Mesa, "Relógio de xadrez", "Dois jogadores, com acréscimo opcional", AtIcones.Clock, telaCheia = true),
-        Ferramenta("mesa.dedo", Grupo.Mesa, "Escolher pelo dedo", "Todos encostam um dedo e o app sorteia", AtIcones.HandFinger, telaCheia = true),
+        Ferramenta("mesa.dedo", Grupo.Mesa, "Escolher pelo dedo", "Todos encostam um dedo e o app sorteia quem começa", AtIcones.HandFinger, telaCheia = true),
+        Ferramenta("mesa.equipes", Grupo.Mesa, "Escolher equipes", "Todos encostam um dedo e cada um recebe a cor da sua equipe", AtIcones.Users, telaCheia = true),
         Ferramenta("mesa.votacao", Grupo.Mesa, "Votação anônima", "Passe o celular e revele no fim", AtIcones.Checkbox),
 
         Ferramenta("sorteio.generico", Grupo.Sorteios, "Sorteios diversos", "Número, cor, letra, lista, país, data e horário", AtIcones.ArrowsShuffle),

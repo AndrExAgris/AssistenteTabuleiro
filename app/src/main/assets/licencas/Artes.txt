@@ -51,3 +51,12 @@ Cores e símbolos de mana do Magic
 Dados e roleta
   Desenhos próprios do projeto, sob a licença do app (GNU GPL 3.0). O visual dos dados segue o do Jogos
   Abertos, do mesmo autor e com a mesma licença. O som da roleta é gerado pelo próprio app.
+
+Símbolos de mana (contador de vida do Magic)
+  Marcas d'água das terras básicas (plains, island, swamp, mountain, forest e wastes) do repositório
+  Investigamer/mtg-vectors, versões otimizadas (svg/optimized/watermark, commit a20afba):
+  https://github.com/Investigamer/mtg-vectors
+  Licença Mozilla Public License 2.0 (veja "mtg-vectors" na lista de licenças). Os SVGs originais estão sem
+  modificação em arte/mana no código-fonte; o app usa o mesmo desenho convertido em VectorDrawable
+  (ferramentas/gerar_simbolos_mana.py). Os símbolos de mana e Magic: The Gathering são da Wizards of the Coast;
+  este app não é oficial nem tem ligação com a Wizards of the Coast.

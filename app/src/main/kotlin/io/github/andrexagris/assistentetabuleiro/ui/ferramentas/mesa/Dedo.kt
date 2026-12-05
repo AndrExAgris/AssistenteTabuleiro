@@ -25,11 +25,15 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.andrexagris.assistentetabuleiro.dados.Armazem
 import io.github.andrexagris.assistentetabuleiro.ui.kit.LocalNavegacao
 import io.github.andrexagris.assistentetabuleiro.ui.kit.SemBarrasDoSistema
+import io.github.andrexagris.assistentetabuleiro.ui.kit.textoSobre
 import io.github.andrexagris.opendesign.OdBotaoIcone
 import io.github.andrexagris.opendesign.OdEspacos
 import io.github.andrexagris.opendesign.OdIcones
@@ -39,34 +43,49 @@ import kotlinx.coroutines.delay
 import kotlinx.serialization.Serializable
 import kotlin.random.Random
 
+/** Quantas equipes sortear (2, 3 ou 4: mais que isso não cabe dedo na tela). */
 @Serializable
-data class AjustesDedo(val times: Int = 1)
+data class AjustesEquipes(val equipes: Int = 2)
 
 /** Tempo com os dedos parados (sem entrar nem sair dedo) até o sorteio. */
 private const val MS_ESPERA = 3000L
 
+/** Escolher quem começa: todo mundo encosta um dedo e, depois de uns segundos sem mudança, o app destaca um. */
+@Composable
+fun TelaDedo() = TelaDedos(equipes = false)
+
 /**
- * Todo mundo encosta um dedo; depois de uns segundos sem mudança, o app destaca um dedo sorteado
- * (ou divide os dedos em times por cor). Até 10 dedos.
+ * Escolher equipes: o mesmo sistema do dedo, mas no fim cada dedo recebe, todos ao mesmo tempo, a cor e o número da
+ * sua equipe (equipes do mesmo tamanho, ou com um a mais).
  */
 @Composable
-fun TelaDedo() {
+fun TelaEquipes() = TelaDedos(equipes = true)
+
+/** Até 10 dedos. [equipes]: divide os dedos em equipes em vez de escolher um. */
+@Composable
+private fun TelaDedos(equipes: Boolean) {
     SemBarrasDoSistema()
     val nav = LocalNavegacao.current
     val contexto = LocalContext.current
-    var ajustes by remember { Armazem.estado("mesa.dedo") { AjustesDedo() } }
+    var ajustes by remember { Armazem.estado("mesa.equipes") { AjustesEquipes() } }
+    val times = if (equipes) ajustes.equipes.coerceIn(2, 4) else 1
+    val medidor = rememberTextMeasurer()
+    val estiloNumero = OdTema.tipografia.uiTitulo.copy(fontWeight = FontWeight.Bold)
     val dedos = remember { mutableStateMapOf<PointerId, Offset>() }
     val ordem = remember { mutableStateMapOf<PointerId, Int>() } // cor de cada dedo, pela ordem de chegada
     var mudancas by remember { mutableStateOf(0) }
     var resultado by remember { mutableStateOf<Map<PointerId, Int>?>(null) } // dedo → time (ou 0 = escolhido)
     val familias = OdTema.cores.familias
+    val neutro = OdTema.cores.texto2
 
-    LaunchedEffect(mudancas, ajustes.times) {
-        if (resultado != null || dedos.size < 2) return@LaunchedEffect
+    LaunchedEffect(mudancas, times) {
+        // Com equipes, precisa de pelo menos um dedo por equipe.
+        if (resultado != null || dedos.size < maxOf(2, times)) return@LaunchedEffect
         delay(MS_ESPERA)
         val ids = dedos.keys.toList().shuffled(Random.Default)
-        resultado = if (ajustes.times <= 1) mapOf(ids.first() to 0)
-        else ids.mapIndexed { i, id -> id to (i % ajustes.times) }.toMap()
+        resultado = if (times <= 1) mapOf(ids.first() to 0)
+        // A ordem das equipes também é sorteada: com dedos sobrando, a equipe que fica com um a mais varia.
+        else (0 until times).shuffled(Random.Default).let { ordemEquipes -> ids.mapIndexed { i, id -> id to ordemEquipes[i % times] }.toMap() }
         Aviso.vibrar(contexto, 120)
     }
 
@@ -102,25 +121,34 @@ fun TelaDedo() {
             dedos.forEach { (id, pos) ->
                 val res = resultado
                 val cor = when {
+                    // Antes do sorteio das equipes, todos os dedos ficam iguais: as cores só aparecem juntas no fim.
+                    res == null && times > 1 -> neutro
                     res == null -> familias[(ordem[id] ?: 0) % familias.size].cor
-                    ajustes.times <= 1 -> if (id in res) familias[0].cor else familias[0].cor.copy(alpha = 0.18f)
+                    times <= 1 -> if (id in res) familias[0].cor else familias[0].cor.copy(alpha = 0.18f)
                     else -> familias[(res[id] ?: 0) % familias.size].cor
                 }
-                val escolhido = res != null && ajustes.times <= 1 && id in res
+                val escolhido = res != null && times <= 1 && id in res
                 drawCircle(cor, if (escolhido) r * 1.6f else r, pos)
                 drawCircle(cor, (if (escolhido) r * 1.6f else r) + 10.dp.toPx(), pos, style = Stroke(4.dp.toPx()))
+                // O número da equipe, além da cor (estado nunca só por cor).
+                val equipe = res?.get(id)
+                if (times > 1 && equipe != null) {
+                    val t = medidor.measure("${equipe + 1}", estiloNumero.copy(color = textoSobre(cor)))
+                    drawText(t, topLeft = Offset(pos.x - t.size.width / 2f, pos.y - t.size.height / 2f))
+                }
             }
         }
         Column(Modifier.fillMaxWidth().safeDrawingPadding().padding(OdEspacos.e2)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
                 OdBotaoIcone(OdIcones.Voltar, "Voltar", nav.voltar)
-                OdSegmentado(listOf(1 to "Um", 2 to "2 times", 3 to "3", 4 to "4"), ajustes.times, { ajustes = ajustes.copy(times = it); resultado = null })
+                if (equipes) OdSegmentado(listOf(2 to "2 equipes", 3 to "3", 4 to "4"), times, { ajustes = ajustes.copy(equipes = it); resultado = null })
             }
         }
         val texto = when {
-            resultado != null && ajustes.times <= 1 -> "Escolhido! Tire os dedos para jogar de novo."
-            resultado != null -> "Times divididos pelas cores. Tire os dedos para jogar de novo."
-            dedos.size >= 2 -> "Não mexam os dedos…"
+            resultado != null && times <= 1 -> "Escolhido! Tire os dedos para jogar de novo."
+            resultado != null -> "Equipes pela cor e pelo número. Tire os dedos para sortear de novo."
+            dedos.size >= maxOf(2, times) -> "Não mexam os dedos…"
+            dedos.size >= 1 && times > 1 -> "Esperando mais dedos (pelo menos $times)"
             dedos.size == 1 -> "Esperando mais dedos"
             else -> "Todo mundo encosta um dedo na tela"
         }

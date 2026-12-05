@@ -95,9 +95,12 @@ fun EditorPerfil(i: Int, partida: PartidaMagic, mudar: Atualizar) {
         }
         AtAjuda(
             when (j.aparencia) {
-                AparenciaMagic.Chapada -> "Cor lisa, nas cores dos símbolos de mana; várias cores em faixas iguais."
+                AparenciaMagic.Liso -> if (CoresDeck.combinacao(j.cores).ordem.size == 1) "O tom claro da cor com o símbolo de mana grande."
+                else "Degradê diagonal entre as cores do deck, numa direção sorteada a cada vez que o contador abre."
+                AparenciaMagic.Marmorizada -> "Redemoinhos de tinta líquida nas cores do deck."
+                AparenciaMagic.Atmosferica -> "Névoa suave das cores, como fumaça ou nuvens."
                 AparenciaMagic.Fluida -> "Tinta não misturada, com três tons de cada cor, espalhadas pelo bloco."
-                AparenciaMagic.Neon -> "Fundo escuro; o número e a borda acesos nas cores do deck."
+                AparenciaMagic.Vitral -> "Células de vidro nas cores do deck, com contornos escuros de chumbo."
                 AparenciaMagic.Imagem -> "Uma imagem sua no fundo do bloco."
             },
         )
@@ -131,7 +134,7 @@ private fun EscolherImagem(i: Int, atual: String?, mudar: Atualizar) {
         Modifier.fillMaxWidth(), icone = AtIcones.Photo,
     )
     if (erro) AtAjuda("Não consegui abrir essa imagem.")
-    else if (atual == null) AtAjuda("Sem imagem, o bloco fica com a cor chapada.")
+    else if (atual == null) AtAjuda("Sem imagem, o bloco fica no estilo Liso.")
 }
 
 /** Símbolo de mana marcável: círculo na cor da mana com a letra. */

@@ -1,6 +1,6 @@
 # Assistente de Tabuleiro
 
-App Android nativo (Kotlin + Jetpack Compose) para jogos físicos de mesa: 19 ferramentas em sete grupos (o planejamento tinha seis; Dados veio na v0.3.0, a pedido do André). No grupo Sorteios ficam Sorteios diversos (a ferramenta `sorteio.generico`), Cartas, Cara ou coroa e Roleta. A especificação está em `PLANEJAMENTO.md` e, em caso de dúvida, ela decide. No planejamento o app se chama "Ajudante de Mesa"/AssistenteMesa; o nome do app é **Assistente de Tabuleiro** desde a v0.6.0. O pacote (`io.github.andrexagris.assistentetabuleiro`), o repositório e os arquivos continuam "AssistenteTabuleiro" (trocar o pacote quebraria as atualizações pelo Obtainium).
+App Android nativo (Kotlin + Jetpack Compose) para jogos físicos de mesa: 20 ferramentas em sete grupos (o planejamento tinha seis; Dados veio na v0.3.0, a pedido do André). No grupo Sorteios ficam Sorteios diversos (a ferramenta `sorteio.generico`), Cartas, Cara ou coroa e Roleta. A especificação está em `PLANEJAMENTO.md` e, em caso de dúvida, ela decide. No planejamento o app se chama "Ajudante de Mesa"/AssistenteMesa; o nome do app é **Assistente de Tabuleiro** desde a v0.6.0. O pacote (`io.github.andrexagris.assistentetabuleiro`), o repositório e os arquivos continuam "AssistenteTabuleiro" (trocar o pacote quebraria as atualizações pelo Obtainium).
 
 ## Resumo
 
@@ -16,19 +16,19 @@ App Android nativo (Kotlin + Jetpack Compose) para jogos físicos de mesa: 19 fe
 app/src/main/kotlin/io/github/andrexagris/assistentetabuleiro/
   MainActivity.kt          tema (escuro por padrão), tela ligada, --es ferramenta <id> abre direto
   AssistenteApp.kt         Armazem.iniciar
-  catalogo/Catalogo.kt     Grupo (7, abreDireto no Magic) e Ferramenta (18): id, nome, ícone, telaCheia, partida
+  catalogo/Catalogo.kt     Grupo (7, abreDireto no Magic) e Ferramenta (20): id, nome, ícone, telaCheia, partida
   dados/Armazem.kt         estado de cada ferramenta em JSON no DataStore; Armazem.estado(chave) { padrão } é um MutableState único por chave
   dados/Jogadores.kt       lista de jogadores da partida (nome + cor = índice de OdCor)
-  logica/                  código puro, testado: Magic, Ampulheta (areia de verdade), Roleta, SeteWonders, Truco, PlacarRodadas, Turnos, Votacao, Sorteio, Calculadora, Dados (expressão e WoD), Baralhos, Paises, NomesCores
+  logica/                  código puro, testado: Magic, Ampulheta (areia de verdade), Roleta, SeteWonders, Truco, PlacarRodadas, Turnos, Votacao, Sorteio, Calculadora, Dados (expressão e WoD), Baralhos, Paises, NomesCores, PinturaFundo (pinta os mapas dos fundos do Magic e escolhe texto branco ou preto)
   ui/App.kt                NavHost: inicio → grupo/{id} → ferramenta/{id}; configuracoes, jogadores, licencas
   ui/kit/                  Kit.kt (toqueSegurar, girado, SemBarrasDoSistema, AtLinhaContador, AtPainel…), Jogadores.kt (editor e folha da lista)
   ui/telas/                Início, Grupo, Ferramenta (barra + atalho de utilitários), Configurações, Licenças
   ui/ferramentas/Registro.kt   id → TelaDeFerramenta(acoes, conteudo)
   ui/ferramentas/<grupo>/  magic, calculadoras, placares, mesa, sorteios, dados, utilitarios
-app/src/main/assets/       cartas/ (francês, espanhol e tarô em WebP), licencas/
-arte/                      fotos das moedas de 1916 e de 1889 (origem dos recortes)
+app/src/main/assets/       cartas/ (francês, espanhol e tarô em WebP), fundos/ (mapas em tons de cinza dos fundos do Magic), licencas/
+arte/                      fotos das moedas de 1916 e de 1889 (origem dos recortes); mana/ com os SVGs originais dos símbolos de mana (mtg-vectors, MPL 2.0, sem modificação)
 opendesign/                cópia do módulo Compose do Open Design (só o src; o build.gradle.kts é daqui)
-ferramentas/               gerar_icones.py, sincronizar_opendesign.sh, criar_chave.sh, recortar_moeda.py, gerar_moeda_pixel.py, gerar_cartas_padrao.py, gerar_cartas_espanholas.py, gerar_taro.py (as cartas baixam as fontes para build/arte; precisam de Pillow e, as padrão e espanholas, de cairosvg; as espanholas também de numpy e scipy)
+ferramentas/               gerar_fundos.py (mapas dos fundos; numpy e Pillow), gerar_simbolos_mana.py (valida os SVGs e gera res/drawable/mana_*.xml), gerar_icones.py, sincronizar_opendesign.sh, criar_chave.sh, recortar_moeda.py, gerar_moeda_pixel.py, gerar_cartas_padrao.py, gerar_cartas_espanholas.py, gerar_taro.py (as cartas baixam as fontes para build/arte; precisam de Pillow e, as padrão e espanholas, de cairosvg; as espanholas também de numpy e scipy)
 ```
 
 ## Como adicionar ou mudar uma ferramenta
@@ -43,9 +43,11 @@ ferramentas/               gerar_icones.py, sincronizar_opendesign.sh, criar_cha
 - Siga a seção do planejamento à risca, com os ajustes da v0.2.0: jogador 1 embaixo à esquerda e os outros em sentido horário (`lugares(n)`); vida no centro do bloco com "−" e "+" ao lado (as metades inteiras são tocáveis); nome centralizado no topo, descendo quando o botão central cai no meio da borda (`Lugar.botaoNoTopo`); taxa e dano compactos, no meio da altura à esquerda; à direita, os marcadores com valor, a mana do pool e o "+".
 - Perfil, marcadores, mana e dano de comandante abrem pop-ups grandes no centro (`PopupsMagic.kt`). Marcadores, mana e dano giram para o lado de quem tocou (`PopupMesa(graus = lugar.graus)`): dos lados ficam em paisagem. A mesa do dano é desenhada como o jogador a vê (`Lugar.vistoDe`), e o lugar do próprio jogador também conta (comandante roubado).
 - Mana é de cada jogador (`JogadorMagic.mana`), não da mesa. Dados e moeda do menu central usam as mesmas animações e a moeda escolhida na ferramenta. O perfil fica de pé, porque o teclado do Android não gira.
-- Aparência por jogador (`AparenciaMagic`, no perfil, nesta ordem): chapada, fluida, neon e imagem (a texturizada saiu na v0.6.0; fica para depois) (sempre por último; o arquivo fica em `files/fundos`, `ImagensFundo.kt`).
-- Cores (`corMana`, principal, e `corApoio`, tom claro só para realces): a paleta que o André passou, a das cores dos símbolos de mana (W F9FAF4, U 0E68AB, B 150B00, R D3202A, G 00733E; a mesma da biblioteca mtggplot), com o incolor C6C5C5 dessa mesma paleta.
-- Chapada e fluida são um shader AGSL só (`SHADER_FUNDO` em `CoresMagic.kt`, `RuntimeShader`, Android 13+), desenhado parado. A fluida usa a distribuição aleatória (`logica/DistribuicaoCores`); a chapada, faixas iguais organizadas. A neon é a da v0.4.0 (halos fracos nos cantos), que o André prefere.
+- Aparência por jogador (`AparenciaMagic`, no perfil, nesta ordem): Liso (o nome salvo continua "Chapada"), Tinta marmorizada, Atmosférico, Fluido, Vitral e Imagem (sempre por último; o arquivo fica em `files/fundos`, `ImagensFundo.kt`). Neon e texturizada saíram na v0.7.0 (o salvo cai no padrão, Fluido).
+- Cores (`corMana`, principal, e `corApoio`, tom claro): a paleta que o André passou, a dos símbolos de mana (principal W F9FAF4, U 0E68AB, B 150B00, R D3202A, G 00733E, C C6C5C5; apoio W F8E7B9, U B3CEEA, B A69F9D, R EB9F82, G C4D3CA, C CAC5C0, o do incolor tirado da fonte Mana).
+- Liso: uma cor = fundo no apoio com o símbolo de mana grande na principal (o símbolo só aparece aqui); várias = degradê diagonal das principais, direção sorteada por jogador a cada vez que a tela abre (`LocalDirecoesLiso`).
+- Marmorizada, Atmosférico, Fluido e Vitral vêm de mapas em tons de cinza gerados no build (`ferramentas/gerar_fundos.py`, assets/fundos), pintados uma vez com as cores do deck por `logica/PinturaFundo` e guardados (`rememberFundo`, `FundosMagic`, LRU em memória). Nada de shader nem de ruído no celular.
+- Contraste automático: texto e ícones do bloco brancos ou pretos, pela luminosidade média do fundo (inclusive a imagem do jogador).
 - **Nenhuma animação** em nenhuma aparência (o André pediu: gasta bateria). Nada rodando parado: `toqueSegurar` só trabalha com o dedo na tela; a variação some com um único `delay`.
 - Mudanças sempre pela forma funcional `mudar { it.mudarVida(i, d) }`, para dois toques simultâneos não se atropelarem.
 - `Pedir60Hz()` escolhe o modo de tela mais perto de 60 Hz enquanto a tela está aberta.
@@ -57,7 +59,7 @@ ferramentas/               gerar_icones.py, sincronizar_opendesign.sh, criar_cha
 - Feito até agora: `rememberOdPreferencias(padrao = …)` (tema escuro por padrão) e a correção do `aoAgir` nomeado em `Configuracoes.kt`.
 - O `opendesign/build.gradle.kts` daqui não tem o plugin `kotlin.android` (o AGP 9 já traz o Kotlin), compila com `compileSdk` 37.2 e usa o BOM do app.
 - Regras: só `OdTema.cores/tipografia/densidade` e `OdEspacos/OdRaios/OdMedidas`, componentes `Od*`, ícones Tabler (`AtIcones`, gerados). Componente próprio do app tem prefixo `At`. Estado nunca só por cor. Toque de 48 dp.
-- Exceções de cor: manas do Magic, peças e objetos desenhados (dados, fatias e aro da roleta, madeira e areia da ampulheta) e a cor sorteada.
+- Exceções de cor: manas e fundos do Magic, peças e objetos desenhados (dados, fatias e aro da roleta, madeira e areia da ampulheta) e a cor sorteada.
 - O baralho "Padrão" do app é o `Baralho.Frances` no código (o nome do enum fica, porque está salvo).
 - Roleta (ferramenta do grupo Sorteios, `sorteios/Roleta.kt`, estado em "roleta"): o resultado é sorteado antes de girar e a animação leva até ele (`Roleta.anguloFinal`); o "tec" é um WAV curto gerado na hora e tocado pelo SoundPool. O quadro branco usa as cores de estado do tema escuro.
 

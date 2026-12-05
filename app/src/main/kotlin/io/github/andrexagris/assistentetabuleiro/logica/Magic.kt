@@ -1,5 +1,6 @@
 package io.github.andrexagris.assistentetabuleiro.logica
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /** Cores de mana. A ordem é a canônica (WUBRG) seguida do incolor. */
@@ -60,9 +61,18 @@ object CoresDeck {
     }
 }
 
-/** Como o bloco do jogador é pintado, na ordem em que aparece para escolher (a imagem sempre por último). */
+/**
+ * Como o bloco do jogador é pintado, na ordem em que aparece para escolher (a imagem sempre por último). O Liso é a
+ * antiga "Chapada" (o nome salvo continua o mesmo); quem estava no neon ou na texturizada volta ao padrão.
+ */
+@Serializable
 enum class AparenciaMagic(val nome: String) {
-    Chapada("Chapada"), Fluida("Fluida"), Neon("Neon"), Imagem("Imagem"),
+    @SerialName("Chapada") Liso("Liso"),
+    Marmorizada("Tinta marmorizada"),
+    Atmosferica("Atmosférico"),
+    Fluida("Fluido"),
+    Vitral("Vitral"),
+    Imagem("Imagem"),
 }
 
 /** Contadores do lado direito do bloco. Só os que têm valor aparecem no bloco. */
