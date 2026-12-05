@@ -1,6 +1,6 @@
 # Assistente de Tabuleiro
 
-App Android nativo (Kotlin + Jetpack Compose) para jogos físicos de mesa: 20 ferramentas em sete grupos (o planejamento tinha seis; Dados veio na v0.3.0, a pedido do André). No grupo Sorteios ficam Sorteios diversos (a ferramenta `sorteio.generico`), Cartas, Cara ou coroa e Roleta. A especificação está em `PLANEJAMENTO.md` e, em caso de dúvida, ela decide. No planejamento o app se chama "Ajudante de Mesa"/AssistenteMesa; o nome do app é **Assistente de Tabuleiro** desde a v0.6.0. O pacote (`io.github.andrexagris.assistentetabuleiro`), o repositório e os arquivos continuam "AssistenteTabuleiro" (trocar o pacote quebraria as atualizações pelo Obtainium).
+App Android nativo (Kotlin + Jetpack Compose) para jogos físicos de mesa: 22 ferramentas em sete grupos (o planejamento tinha seis; Dados veio na v0.3.0, a pedido do André). O grupo Calculadoras se chama "Jogos" na tela desde a v0.10.0 (id `calculadoras` mantido): 7 Wonders, Gerador de tabuleiro de Catan e Ficha do Detetive, pedidos pelo André apesar da tabela de fora do escopo. No grupo Sorteios ficam Sorteios diversos (a ferramenta `sorteio.generico`), Cartas, Cara ou coroa e Roleta. A especificação está em `PLANEJAMENTO.md` e, em caso de dúvida, ela decide. No planejamento o app se chama "Ajudante de Mesa"/AssistenteMesa; o nome do app é **Assistente de Tabuleiro** desde a v0.6.0. O pacote (`io.github.andrexagris.assistentetabuleiro`), o repositório e os arquivos continuam "AssistenteTabuleiro" (trocar o pacote quebraria as atualizações pelo Obtainium).
 
 ## Resumo
 
@@ -15,20 +15,20 @@ App Android nativo (Kotlin + Jetpack Compose) para jogos físicos de mesa: 20 fe
 ```
 app/src/main/kotlin/io/github/andrexagris/assistentetabuleiro/
   MainActivity.kt          tema (escuro por padrão), tela ligada, --es ferramenta <id> abre direto
-  AssistenteApp.kt         Armazem.iniciar
-  catalogo/Catalogo.kt     Grupo (7, abreDireto no Magic) e Ferramenta (20): id, nome, ícone, telaCheia, partida
+  AssistenteApp.kt         RegistroErros.instalar (grava o erro que fechou o app; a tela inicial oferece copiar) e Armazem.iniciar
+  catalogo/Catalogo.kt     Grupo (7, abreDireto no Magic) e Ferramenta (22): id, nome, ícone, telaCheia, partida
   dados/Armazem.kt         estado de cada ferramenta em JSON no DataStore; Armazem.estado(chave) { padrão } é um MutableState único por chave
   dados/Jogadores.kt       lista de jogadores da partida (nome + cor = índice de OdCor)
-  logica/                  código puro, testado: Magic, Ampulheta (areia de verdade), Roleta, SeteWonders, Truco, PlacarRodadas, Turnos, Votacao, Sorteio, Calculadora, Dados (expressão e WoD), Baralhos, Paises, NomesCores, PinturaFundo (pinta os mapas dos fundos do Magic)
+  logica/                  código puro, testado: Magic, Ampulheta (areia de verdade), Roleta, SeteWonders, Truco, PlacarRodadas, Turnos, Votacao, Sorteio, Calculadora, Dados (expressão e WoD), Baralhos, Paises, NomesCores, PinturaFundo (pinta os mapas dos fundos do Magic), Catan (tabuleiro equilibrado e custos), Detetive (edições e ficha)
   ui/App.kt                NavHost: inicio → grupo/{id} → ferramenta/{id}; configuracoes, jogadores, licencas
-  ui/kit/                  Kit.kt (toqueSegurar, girado, SemBarrasDoSistema, AtLinhaContador, AtPainel…), Jogadores.kt (editor e folha da lista)
-  ui/telas/                Início, Grupo, Ferramenta (barra + atalho de utilitários), Configurações, Licenças
+  ui/kit/                  Kit.kt (toqueSegurar, girado, SemBarrasDoSistema, AtLinhaContador, AtPainel…), Jogadores.kt (editor e folha da lista), Cartoes.kt (AtQuadroIcone, AtCartaoGrade, AtGrade2: o visual do Minijogos)
+  ui/telas/                Início (usadas por último e grupos em grade de 2 colunas), Grupo (grade), Ferramenta (barra + atalho de utilitários; guarda as recentes), Configurações, Licenças
   ui/ferramentas/Registro.kt   id → TelaDeFerramenta(acoes, conteudo)
   ui/ferramentas/<grupo>/  magic, calculadoras, placares, mesa, sorteios, dados, utilitarios
 app/src/main/assets/       cartas/ (francês, espanhol e tarô em WebP), fundos/ (mapas em tons de cinza dos fundos do Magic), simbolos.json (índice dos símbolos de fundo, com o caminho de cada um), licencas/
 arte/                      fotos das moedas de 1916 e de 1889 (origem dos recortes); simbolos/ com os SVGs originais dos símbolos (mtg-vectors, MPL 2.0, sem modificação)
 opendesign/                cópia do módulo Compose do Open Design (só o src; o build.gradle.kts é daqui)
-ferramentas/               gerar_fundos.py (mapas dos fundos; numpy, scipy e Pillow), gerar_simbolos.py (valida os SVGs e gera assets/simbolos.json), gerar_icones.py, sincronizar_opendesign.sh, criar_chave.sh, recortar_moeda.py, gerar_moeda_pixel.py, gerar_cartas_padrao.py, gerar_cartas_espanholas.py, gerar_taro.py (as cartas baixam as fontes para build/arte; precisam de Pillow e, as padrão e espanholas, de cairosvg; as espanholas também de numpy e scipy)
+ferramentas/               gerar_fundos.py (mapas dos fundos; numpy, scipy e Pillow), gerar_simbolos.py (valida os SVGs e gera assets/simbolos.json), gerar_icones.py, gerar_terrenos.py (arte própria dos terrenos do Catan, assets/catan; numpy e Pillow), sincronizar_opendesign.sh, criar_chave.sh, recortar_moeda.py, gerar_moeda_pixel.py, gerar_cartas_padrao.py, gerar_cartas_espanholas.py, gerar_taro.py (as cartas baixam as fontes para build/arte; precisam de Pillow e, as padrão e espanholas, de cairosvg; as espanholas também de numpy e scipy)
 ```
 
 ## Como adicionar ou mudar uma ferramenta
@@ -51,6 +51,8 @@ ferramentas/               gerar_fundos.py (mapas dos fundos; numpy, scipy e Pil
 - Cor do texto: o jogador escolhe no perfil (`JogadorMagic.textoPreto`). Branco = vida, nome e botões brancos e o símbolo de fundo preto; preto = o contrário. O contraste automático da v0.7.0 saiu.
 - Símbolo de fundo (`JogadorMagic.simbolo`, `Simbolos.kt`): independente das cores e do estilo, escolhido no botão "Símbolo" do perfil (no lugar do incolor, que deixou de ser opção: nenhuma cor = incolor). null = automático (`simboloEfetivo`: o de mana no Liso de uma cor), "nenhum" = sem símbolo. Os grupos de quatro cores não têm símbolo oficial: são compostos dos quatro de mana.
 - O pop-up do perfil mostra uma prévia do bloco (`EditorPerfil(previa = true)`); a lista de jogadores do menu central não.
+- Vida: só um círculo em volta do "−" e do "+" muda a vida (`CirculoVida`, `toqueSegurar(circulo = true)`), centrado no sinal medido depois do layout; os botões dos lados ficam por cima. Antes eram as metades do bloco, e um toque perto da taxa mudava a vida.
+- O símbolo de fundo tem contorno de 1 dp na cor do texto.
 - **Nenhuma animação** em nenhuma aparência (o André pediu: gasta bateria). Nada rodando parado: `toqueSegurar` só trabalha com o dedo na tela; a variação some com um único `delay`.
 - Mudanças sempre pela forma funcional `mudar { it.mudarVida(i, d) }`, para dois toques simultâneos não se atropelarem.
 - `Pedir60Hz()` escolhe o modo de tela mais perto de 60 Hz enquanto a tela está aberta.
@@ -64,6 +66,9 @@ ferramentas/               gerar_fundos.py (mapas dos fundos; numpy, scipy e Pil
 - Regras: só `OdTema.cores/tipografia/densidade` e `OdEspacos/OdRaios/OdMedidas`, componentes `Od*`, ícones Tabler (`AtIcones`, gerados). Componente próprio do app tem prefixo `At`. Estado nunca só por cor. Toque de 48 dp.
 - Exceções de cor: manas e fundos do Magic, peças e objetos desenhados (dados, fatias e aro da roleta, madeira e areia da ampulheta) e a cor sorteada.
 - O baralho "Padrão" do app é o `Baralho.Frances` no código (o nome do enum fica, porque está salvo).
+- 7 Wonders: pontuação em páginas (`PontuacaoSeteWonders.kt`), uma por categoria na ordem da folha (militar, tesouro, maravilha, civil, comércio, guildas, ciência) e o total; selos com forma própria, campos no formato do símbolo, "Como pontuar ?" por categoria e "Contabilizar" para o resultado (com "Melhor em cada categoria").
+- Catan (`jogo.catan`): 6 e 8 nunca vizinhos, números iguais nunca vizinhos, nenhum vértice acima de 11 pontinhos; nota para terrenos iguais juntos, 2 e 12 juntos e recursos desequilibrados. Custo de construção como referência (regras não têm direito autoral; o nome Catan é marca, aviso de não oficial na tela).
+- Ficha do Detetive (`jogo.detetive`): edições Detetive atual (8/8/11), clássico (6/6/9) e Clue em inglês; as listas atuais não foram confirmadas numa fonte oficial, por isso os nomes são editáveis.
 - Roleta (ferramenta do grupo Sorteios, `sorteios/Roleta.kt`, estado em "roleta"): o resultado é sorteado antes de girar e a animação leva até ele (`Roleta.anguloFinal`); o "tec" é um WAV curto gerado na hora e tocado pelo SoundPool. O quadro branco usa as cores de estado do tema escuro.
 
 ## Código
@@ -81,7 +86,8 @@ ferramentas/               gerar_fundos.py (mapas dos fundos; numpy, scipy e Pil
 
 ## Navegação
 
-- Tocar em Magic abre o contador direto (`Grupo.abreDireto`). Calculadoras continua com a lista, porque vão entrar outros jogos.
+- Tocar em Magic abre o contador direto (`Grupo.abreDireto`). Jogos (o grupo Calculadoras) continua com a lista.
+- Visual das listas igual ao do Minijogos (`~/code/JogosMobile`): cartões em grade de 2 colunas com quadro de ícone (grafite com 12% da cor do grupo, `corGrupo`), e "Usadas por último" no início (`Recentes`, chave "recentes").
 - `Navegacao.abrir` não usa `launchSingleTop`: todas as ferramentas são o mesmo destino `ferramenta/{id}`, e ele trocava a de cima em vez de empilhar.
 
 ## Teste

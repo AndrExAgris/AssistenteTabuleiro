@@ -1,8 +1,15 @@
 package io.github.andrexagris.assistentetabuleiro.ui.ferramentas.magic
 
 import android.content.Context
-import androidx.compose.foundation.Image
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -24,13 +31,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.PathFillType
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.vector.addPathNodes
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -70,7 +71,7 @@ data class IndiceSimbolos(val grupos: List<GrupoSimbolos>, val simbolos: List<Si
 /** Os símbolos, lidos uma vez do índice, e o desenho de cada um. */
 object Simbolos {
     @Volatile private var indice: IndiceSimbolos? = null
-    private val desenhos = HashMap<String, ImageVector>()
+    private val desenhos = HashMap<String, Path>()
 
     fun indice(contexto: Context): IndiceSimbolos = indice ?: synchronized(this) {
         indice ?: runCatching {
@@ -80,14 +81,12 @@ object Simbolos {
 
     fun porId(contexto: Context, id: String?): SimboloFundo? = id?.let { i -> indice(contexto).simbolos.firstOrNull { it.id == i } }
 
-    /** O desenho do símbolo (em preto; quem desenha pinta com a cor que quiser). */
-    fun desenho(s: SimboloFundo): ImageVector? {
+    /** O caminho do símbolo, nas medidas do SVG original (largura × altura). Lido uma vez e guardado. */
+    fun caminho(s: SimboloFundo): Path? {
         val d = s.caminho ?: return null
         return synchronized(desenhos) {
             desenhos.getOrPut(s.id) {
-                ImageVector.Builder(s.id, 24.dp, (24 * s.altura / s.largura).dp, s.largura, s.altura)
-                    .addPath(addPathNodes(d), fill = SolidColor(Color.Black), pathFillType = if (s.parImpar) PathFillType.EvenOdd else PathFillType.NonZero)
-                    .build()
+                PathParser().parsePathString(d).toPath().apply { fillType = if (s.parImpar) PathFillType.EvenOdd else PathFillType.NonZero }
             }
         }
     }
@@ -96,23 +95,36 @@ object Simbolos {
 /** Cor do símbolo de fundo: a inversa do texto (texto branco, símbolo preto; texto preto, símbolo branco). */
 fun corSimbolo(j: JogadorMagic): Color = if (j.textoPreto) Color.White else Color.Black
 
-/** Desenha um símbolo (ou a grade 2 x 2 dos compostos) numa cor só, ocupando o [modifier]. */
+/**
+ * Desenha um símbolo (ou a grade 2 x 2 dos compostos) numa cor só, ocupando o [modifier]. [contorno]: uma linha fina
+ * nessa cor em volta do desenho (no bloco, a cor do texto, para o símbolo se destacar do fundo).
+ */
 @Composable
-fun DesenhoSimbolo(id: String, cor: Color, modifier: Modifier) {
+fun DesenhoSimbolo(id: String, cor: Color, modifier: Modifier, contorno: Color? = null) {
     val contexto = LocalContext.current
     val s = remember(id) { Simbolos.porId(contexto, id) } ?: return
     if (s.composto.isNotEmpty()) {
         Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally) {
             s.composto.chunked(2).forEach { linha ->
                 Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)) {
-                    linha.forEach { DesenhoSimbolo(it, cor, Modifier.weight(1f).fillMaxSize()) }
+                    linha.forEach { DesenhoSimbolo(it, cor, Modifier.weight(1f).fillMaxSize(), contorno) }
                 }
             }
         }
         return
     }
-    val v = remember(s) { Simbolos.desenho(s) } ?: return
-    Image(rememberVectorPainter(v), null, modifier, contentScale = ContentScale.Fit, colorFilter = ColorFilter.tint(cor))
+    val caminho = remember(s) { Simbolos.caminho(s) } ?: return
+    Canvas(modifier) {
+        val escala = minOf(size.width / s.largura, size.height / s.altura)
+        translate((size.width - s.largura * escala) / 2, (size.height - s.altura * escala) / 2) {
+            scale(escala, escala, pivot = Offset.Zero) {
+                // O traço fica centrado na borda: com o dobro da espessura, metade aparece por fora e o
+                // preenchimento cobre a metade de dentro.
+                if (contorno != null) drawPath(caminho, contorno, style = Stroke(width = 2 * ESPESSURA_CONTORNO.toPx() / escala, join = StrokeJoin.Round))
+                drawPath(caminho, cor)
+            }
+        }
+    }
 }
 
 /** O símbolo do jogador no meio do bloco, atrás da vida. Parado: é desenhado uma vez. */
@@ -120,9 +132,12 @@ fun DesenhoSimbolo(id: String, cor: Color, modifier: Modifier) {
 fun SimboloDoBloco(j: JogadorMagic, modifier: Modifier = Modifier) {
     val id = simboloEfetivo(j) ?: return
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        DesenhoSimbolo(id, corSimbolo(j), Modifier.fillMaxSize(0.62f))
+        DesenhoSimbolo(id, corSimbolo(j), Modifier.fillMaxSize(0.62f), contorno = if (j.textoPreto) Color.Black else Color.White)
     }
 }
+
+/** Contorno do símbolo de fundo: 1 dp (1 px seria quase invisível nas telas de alta densidade). */
+private val ESPESSURA_CONTORNO = 1.dp
 
 /** Nome do símbolo escolhido, para o botão do perfil. */
 fun nomeSimbolo(contexto: Context, j: JogadorMagic): String = when (j.simbolo) {

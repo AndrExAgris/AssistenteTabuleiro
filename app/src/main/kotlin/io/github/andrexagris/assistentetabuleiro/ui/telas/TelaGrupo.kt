@@ -4,19 +4,17 @@ import androidx.compose.runtime.Composable
 import io.github.andrexagris.assistentetabuleiro.catalogo.Catalogo
 import io.github.andrexagris.assistentetabuleiro.catalogo.Ferramenta
 import io.github.andrexagris.assistentetabuleiro.catalogo.Grupo
+import io.github.andrexagris.assistentetabuleiro.ui.kit.AtCartaoGrade
 import io.github.andrexagris.assistentetabuleiro.ui.kit.AtColuna
-import io.github.andrexagris.opendesign.OdGrupoConfig
-import io.github.andrexagris.opendesign.OdLinhaValor
-import io.github.andrexagris.opendesign.OdTelaApp
+import io.github.andrexagris.assistentetabuleiro.ui.kit.AtGrade2
 
-/** Ferramentas de um grupo. */
+/** Ferramentas de um grupo, em grade de 2 colunas. */
 @Composable
 fun TelaGrupo(grupo: Grupo, aoAbrir: (Ferramenta) -> Unit, aoVoltar: () -> Unit) {
-    OdTelaApp(grupo.nome, aoVoltar = aoVoltar) { padding ->
+    io.github.andrexagris.opendesign.OdTelaApp(grupo.nome, aoVoltar = aoVoltar) { padding ->
         AtColuna(padding) {
-            OdGrupoConfig(null) {
-                Catalogo.doGrupo(grupo).forEach { f -> OdLinhaValor(f.nome, null, { aoAbrir(f) }, f.descricao, f.icone) }
-            }
+            val cor = corGrupo(grupo)
+            AtGrade2(Catalogo.doGrupo(grupo)) { f, m -> AtCartaoGrade(f.icone, cor, f.nome, f.descricao, { aoAbrir(f) }, m) }
         }
     }
 }

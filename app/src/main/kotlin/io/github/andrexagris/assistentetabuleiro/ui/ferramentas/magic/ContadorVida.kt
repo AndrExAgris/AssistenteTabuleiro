@@ -1,5 +1,10 @@
 package io.github.andrexagris.assistentetabuleiro.ui.ferramentas.magic
 
+import kotlin.math.roundToInt
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -256,7 +261,9 @@ private fun BlocoJogador(
         toques++
     }
 
-    BoxWithConstraints(Modifier.fillMaxSize().clip(forma)) {
+    // Onde ficam o "−" e o "+" dentro do bloco (medidos depois do layout): os círculos de toque se centram neles.
+    val medidas = remember { MedidasSinais() }
+    BoxWithConstraints(Modifier.fillMaxSize().clip(forma).onGloballyPositioned { medidas.bloco = it; medidas.atualizar() }) {
         FundoJogador(fundo)
         SimboloDoBloco(j)
         // A vida e os sinais ao lado precisam caber no centro, entre as colunas dos lados. Com dois algarismos (o
@@ -266,11 +273,11 @@ private fun BlocoJogador(
         val tamVida: Dp = min(maxHeight * 0.54f, larguraCentro * if (tresAlgarismos) 0.36f else 0.48f)
         val estiloSinal = OdTema.tipografia.leitura.copy(fontSize = (tamVida.value * 0.42f).sp, shadow = sombra, fontWeight = FontWeight.SemiBold)
 
-        // "−" e "+": as metades inteiras do bloco são tocáveis; os sinais ficam desenhados ao lado do número.
-        Row(Modifier.fillMaxSize()) {
-            Box(Modifier.weight(1f).fillMaxHeight().toqueSegurar("Tirar vida de ${j.nome}", { vida(-1) }, { vida(-10) }))
-            Box(Modifier.weight(1f).fillMaxHeight().toqueSegurar("Dar vida a ${j.nome}", { vida(1) }, { vida(10) }))
-        }
+        // "−" e "+": só um círculo em volta de cada sinal muda a vida (antes eram as metades do bloco, e um toque
+        // perto da taxa ou dos marcadores mudava a vida sem querer). Os botões dos lados ficam por cima.
+        val diametro = (tamVida * 0.95f).coerceIn(56.dp, 110.dp)
+        CirculoVida(medidas.menos, diametro, "Tirar vida de ${j.nome}", { vida(-1) }, { vida(-10) })
+        CirculoVida(medidas.mais, diametro, "Dar vida a ${j.nome}", { vida(1) }, { vida(10) })
         // Vida no centro do bloco, com os sinais logo ao lado.
         Column(
             Modifier.align(Alignment.Center).semantics { contentDescription = "Vida de ${j.nome}: ${j.vida}" },
@@ -281,10 +288,10 @@ private fun BlocoJogador(
                 style = OdTema.tipografia.leitura.copy(fontSize = (tamVida.value * 0.28f).sp, shadow = sombra), color = texto,
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("−", style = estiloSinal, color = texto, modifier = Modifier.padding(end = tamVida * 0.08f))
+                Text("−", style = estiloSinal, color = texto, modifier = Modifier.padding(end = tamVida * 0.08f).onGloballyPositioned { medidas.sinalMenos = it; medidas.atualizar() })
                 val estiloVida = OdTema.tipografia.leituraDestaque.copy(fontSize = tamVida.value.sp, lineHeight = tamVida.value.sp, shadow = sombra, fontWeight = FontWeight.SemiBold)
                 Text(j.vida.toString(), style = estiloVida, color = texto, textAlign = TextAlign.Center, maxLines = 1)
-                Text("+", style = estiloSinal, color = texto, modifier = Modifier.padding(start = tamVida * 0.08f))
+                Text("+", style = estiloSinal, color = texto, modifier = Modifier.padding(start = tamVida * 0.08f).onGloballyPositioned { medidas.sinalMais = it; medidas.atualizar() })
             }
             Text(" ", style = OdTema.tipografia.leitura.copy(fontSize = (tamVida.value * 0.28f).sp))
         }
@@ -348,6 +355,33 @@ private fun BlocoJogador(
         }
         if (partida.derrotado(i)) AvisoDerrota(partida.motivoDerrota(i)!!.texto, aoDesfazer)
     }
+}
+
+/** Posição dos sinais de vida no bloco. As coordenadas chegam depois do layout; os centros viram estado. */
+private class MedidasSinais {
+    var bloco: LayoutCoordinates? = null
+    var sinalMenos: LayoutCoordinates? = null
+    var sinalMais: LayoutCoordinates? = null
+    var menos by mutableStateOf<Offset?>(null)
+    var mais by mutableStateOf<Offset?>(null)
+
+    fun atualizar() {
+        val b = bloco?.takeIf { it.isAttached } ?: return
+        sinalMenos?.takeIf { it.isAttached }?.let { menos = b.localBoundingBoxOf(it, clipBounds = false).center }
+        sinalMais?.takeIf { it.isAttached }?.let { mais = b.localBoundingBoxOf(it, clipBounds = false).center }
+    }
+}
+
+/** Círculo de toque da vida, centrado no sinal: tocar muda 1, segurar muda 10 (repetindo). */
+@Composable
+private fun CirculoVida(centro: Offset?, diametro: Dp, descricao: String, aoTocar: () -> Unit, aoSegurar: () -> Unit) {
+    val c = centro ?: return
+    Box(
+        Modifier.offset {
+            val r = diametro.toPx() / 2
+            IntOffset((c.x - r).roundToInt(), (c.y - r).roundToInt())
+        }.size(diametro).toqueSegurar(descricao, aoTocar, aoSegurar, circulo = true),
+    )
 }
 
 /** Ícone com valor no lado do bloco (área de toque de 48 dp). [compacto]: ícone e número menores (taxa e dano). */

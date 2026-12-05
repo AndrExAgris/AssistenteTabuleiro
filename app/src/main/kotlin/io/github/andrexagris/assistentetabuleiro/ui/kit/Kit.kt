@@ -77,7 +77,7 @@ const val MS_SEGURAR = 500L
  * de novo a cada meio segundo. Não anima nada: só há trabalho enquanto o dedo está na tela.
  */
 @Composable
-fun Modifier.toqueSegurar(descricao: String, aoTocar: () -> Unit, aoSegurar: () -> Unit): Modifier {
+fun Modifier.toqueSegurar(descricao: String, aoTocar: () -> Unit, aoSegurar: () -> Unit, circulo: Boolean = false): Modifier {
     val tocar by rememberUpdatedState(aoTocar)
     val segurar by rememberUpdatedState(aoSegurar)
     return this
@@ -90,7 +90,14 @@ fun Modifier.toqueSegurar(descricao: String, aoTocar: () -> Unit, aoSegurar: () 
         .pointerInput(Unit) {
             coroutineScope {
                 awaitEachGesture {
-                    awaitFirstDown(requireUnconsumed = false)
+                    val toque = awaitFirstDown(requireUnconsumed = false)
+                    // [circulo]: só vale o toque dentro do círculo inscrito (os cantos do quadrado não contam).
+                    if (circulo) {
+                        val raio = minOf(size.width, size.height) / 2f
+                        val dx = toque.position.x - size.width / 2f
+                        val dy = toque.position.y - size.height / 2f
+                        if (dx * dx + dy * dy > raio * raio) return@awaitEachGesture
+                    }
                     var segurou = false
                     val repeticao = launch {
                         delay(MS_SEGURAR)

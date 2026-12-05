@@ -62,3 +62,11 @@ Símbolos do contador de vida do Magic
   (assets/simbolos.json, gerado por ferramentas/gerar_simbolos.py). Os grupos de quatro cores não têm símbolo
   oficial: o app mostra os quatro símbolos de mana juntos. Os símbolos e Magic: The Gathering são da Wizards of
   the Coast; este app não é oficial nem tem ligação com a Wizards of the Coast.
+
+Terrenos do gerador de tabuleiro de Catan
+  Arte própria do app, desenhada por ferramentas/gerar_terrenos.py (formas simples, sem nada da arte oficial).
+  Catan é marca registrada da Catan GmbH; o gerador não é oficial nem tem ligação com a Catan GmbH. O custo de
+  construção é a regra do jogo, escrita com as palavras do app.
+
+Detetive e Clue
+  Detetive é da Estrela e Clue é da Hasbro; a ficha só lista os nomes das cartas para anotar e não é oficial.

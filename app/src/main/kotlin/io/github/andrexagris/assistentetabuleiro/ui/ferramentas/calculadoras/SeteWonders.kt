@@ -73,6 +73,8 @@ data class EstadoSeteWonders(
     /** Lado usado no sorteio: null sorteia A ou B. */
     val ladoFixo: Lado? = null,
     val etapa: EtapaSeteWonders = EtapaSeteWonders.Jogadores,
+    /** Página aberta da pontuação (uma por categoria, na ordem da folha; a última é o total). */
+    val pagina: Int = 0,
 )
 
 /** Calculadora de fim de jogo do 7 Wonders base. */
@@ -81,7 +83,7 @@ fun TelaSeteWonders(padding: androidx.compose.foundation.layout.PaddingValues) {
     var estado by remember { Armazem.estado("calc.7wonders") { EstadoSeteWonders() } }
     when (estado.etapa) {
         EtapaSeteWonders.Jogadores -> EtapaJogadores(padding, estado) { estado = it }
-        EtapaSeteWonders.Tabela -> EtapaTabela(padding, estado) { estado = it }
+        EtapaSeteWonders.Tabela -> PontuacaoSeteWonders(padding, estado) { estado = it }
         EtapaSeteWonders.Resultado -> EtapaResultado(padding, estado) { estado = it }
     }
 }
@@ -160,94 +162,6 @@ private fun <T> mover(l: List<T>, de: Int, para: Int): List<T> {
     val m = l.toMutableList(); m.add(para, m.removeAt(de)); return m
 }
 
-/** Colunas da tabela: rótulo curto, ajuda e o campo da ficha. */
-private data class Coluna(val rotulo: String, val ajuda: String, val negativo: Boolean, val ler: (FichaSeteWonders) -> Int, val gravar: (FichaSeteWonders, Int) -> FichaSeteWonders)
-
-private val colunas = listOf(
-    Coluna("Militar", "Soma das fichas (pode ser negativa)", true, { it.militar }, { f, v -> f.copy(militar = v) }),
-    Coluna("Moedas", "Total de moedas", false, { it.moedas }, { f, v -> f.copy(moedas = v) }),
-    Coluna("Maravilha", "Pontos das etapas", false, { it.maravilha }, { f, v -> f.copy(maravilha = v) }),
-    Coluna("Civis", "Cartas azuis", false, { it.civis }, { f, v -> f.copy(civis = v) }),
-    Coluna("Comércio", "Cartas amarelas", false, { it.comercio }, { f, v -> f.copy(comercio = v) }),
-    Coluna("Guildas", "Cartas roxas", false, { it.guildas }, { f, v -> f.copy(guildas = v) }),
-    Coluna("Tábuas", "Ciência", false, { it.tabuas }, { f, v -> f.copy(tabuas = v) }),
-    Coluna("Compassos", "Ciência", false, { it.compassos }, { f, v -> f.copy(compassos = v) }),
-    Coluna("Engrenagens", "Ciência", false, { it.engrenagens }, { f, v -> f.copy(engrenagens = v) }),
-    Coluna("Curingas", "Babilônia e Guilda dos Cientistas", false, { it.curingas }, { f, v -> f.copy(curingas = v) }),
-)
-
-private val LARGURA_NOME: Dp = 104.dp
-private val LARGURA_CELULA: Dp = 76.dp
-
-/** Tabela de fim de jogo: uma linha por jogador, total recalculado a cada número. */
-@Composable
-private fun EtapaTabela(padding: androidx.compose.foundation.layout.PaddingValues, e: EstadoSeteWonders, mudar: (EstadoSeteWonders) -> Unit) {
-    val c = OdTema.cores
-    val rolagem = rememberScrollState()
-    AtColuna(padding) {
-        AtAjuda("Deslize a tabela para o lado para ver todas as colunas. Campo vazio conta como 0.")
-        Row {
-            // Coluna fixa: nome e total.
-            Column {
-                Cabecalho("Jogador", LARGURA_NOME)
-                e.jogadores.forEach { j ->
-                    val total = SeteWonders.pontuar(j.ficha).total
-                    Column(Modifier.width(LARGURA_NOME).height(64.dp).padding(end = OdEspacos.e2), verticalArrangement = Arrangement.Center) {
-                        Text(j.nome, style = OdTema.tipografia.uiMedio, color = c.texto, maxLines = 1)
-                        Text("Total $total", style = OdTema.tipografia.uiPequeno.copy(fontWeight = FontWeight.SemiBold), color = c.primaria.texto)
-                    }
-                }
-            }
-            Column(Modifier.horizontalScroll(rolagem)) {
-                Row { colunas.forEach { Cabecalho(it.rotulo, LARGURA_CELULA) } }
-                e.jogadores.forEachIndexed { i, j ->
-                    Row(Modifier.height(64.dp), verticalAlignment = Alignment.CenterVertically) {
-                        colunas.forEach { col ->
-                            CampoCelula(col.ler(j.ficha), col.negativo, "${col.rotulo} de ${j.nome}") { v ->
-                                val novo = e.jogadores.mapIndexed { k, x -> if (k == i) x.copy(ficha = col.gravar(x.ficha, v ?: 0)) else x }
-                                mudar(e.copy(jogadores = novo))
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
-            OdBotao("Jogadores", { mudar(e.copy(etapa = EtapaSeteWonders.Jogadores)) }, icone = OdIcones.Voltar)
-            OdBotao("Ver resultado", { mudar(e.copy(etapa = EtapaSeteWonders.Resultado)) }, Modifier.weight(1f), tipo = OdTipoBotao.Primario, icone = AtIcones.Trophy)
-        }
-    }
-}
-
-@Composable
-private fun Cabecalho(texto: String, largura: Dp) {
-    Text(texto, style = OdTema.tipografia.uiPequeno.copy(fontWeight = FontWeight.SemiBold), color = OdTema.cores.texto2, modifier = Modifier.width(largura).padding(bottom = OdEspacos.e1), maxLines = 1)
-}
-
-/** Célula numérica compacta da tabela. Mostra vazio para 0, para digitar direto. */
-@Composable
-private fun CampoCelula(valor: Int, negativo: Boolean, descricao: String, aoMudar: (Int?) -> Unit) {
-    val c = OdTema.cores
-    var texto by remember(valor) { mutableStateOf(if (valor == 0) "" else valor.toString()) }
-    val forma = RoundedCornerShape(OdRaios.controle)
-    BasicTextField(
-        value = texto,
-        onValueChange = { novo ->
-            val limpo = novo.replace('−', '-').filterIndexed { i, ch -> ch.isDigit() || (negativo && ch == '-' && i == 0) }.take(4)
-            texto = limpo
-            aoMudar(limpo.toIntOrNull())
-        },
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = if (negativo) KeyboardType.Phone else KeyboardType.Number),
-        textStyle = OdTema.tipografia.leitura.copy(color = c.texto, textAlign = TextAlign.Center),
-        cursorBrush = SolidColor(c.primaria.cor),
-        modifier = Modifier.padding(end = OdEspacos.e1).width(LARGURA_CELULA - OdEspacos.e1).height(52.dp)
-            .background(c.superficieSutil, forma).border(OdMedidas.bordaFina, c.bordaControle, forma)
-            .semantics { contentDescription = descricao },
-        decorationBox = { campo -> Box(Modifier.padding(horizontal = OdEspacos.e1), contentAlignment = Alignment.Center) { campo() } },
-    )
-}
-
 /** Resultado: ranking, vencedor em destaque, vencedores por categoria e o "como foi calculado" de cada número. */
 @Composable
 private fun EtapaResultado(padding: androidx.compose.foundation.layout.PaddingValues, e: EstadoSeteWonders, mudar: (EstadoSeteWonders) -> Unit) {
@@ -272,6 +186,22 @@ private fun EtapaResultado(padding: androidx.compose.foundation.layout.PaddingVa
                 if (empateMoedas) Text("Empate no total; venceu quem tem mais moedas.", style = OdTema.tipografia.uiPequeno, color = c.texto2)
             }
         }
+        AtPainel(titulo = "Melhor em cada categoria") {
+            Categoria.entries.forEach { cat ->
+                val quem = porCategoria[cat].orEmpty()
+                Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(OdEspacos.e3)) {
+                    SeloCategoria(cat, ativo = quem.isNotEmpty(), tamanho = 36.dp)
+                    Column(Modifier.weight(1f)) {
+                        Text(nomePagina(cat), style = OdTema.tipografia.uiMedio, color = c.texto)
+                        Text(
+                            if (quem.isEmpty()) "Ninguém pontuou" else quem.joinToString(", ") { e.jogadores[it].nome },
+                            style = OdTema.tipografia.uiPequeno, color = c.texto2,
+                        )
+                    }
+                    if (quem.isNotEmpty()) Text(ranking.first { it.indice == quem.first() }.pontuacao[cat].toString(), style = OdTema.tipografia.uiTitulo, color = c.texto)
+                }
+            }
+        }
         ranking.forEach { col ->
             val j = e.jogadores[col.indice]
             AtPainel {
@@ -286,7 +216,7 @@ private fun EtapaResultado(padding: androidx.compose.foundation.layout.PaddingVa
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2), verticalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
                     Categoria.entries.forEach { cat ->
                         val ganhou = col.indice in (porCategoria[cat] ?: emptySet())
-                        PontoCategoria(cat.nome, col.pontuacao[cat], ganhou) { explicando = col.indice to cat }
+                        PontoCategoria(nomePagina(cat), col.pontuacao[cat], ganhou) { explicando = col.indice to cat }
                     }
                 }
                 explicando?.takeIf { it.first == col.indice }?.let { (_, cat) ->

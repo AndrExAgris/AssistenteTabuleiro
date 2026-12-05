@@ -6,6 +6,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import io.github.andrexagris.assistentetabuleiro.dados.Armazem
+import io.github.andrexagris.assistentetabuleiro.dados.Recentes
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -35,6 +38,11 @@ fun TelaFerramenta(f: Ferramenta) {
     val nav = LocalNavegacao.current
     val toasts = rememberOdToasts()
     val tela = Registro.tela(f.id)
+    // Guarda nas usadas por último (o atalho da tela inicial).
+    LaunchedEffect(f.id) {
+        val recentes = Armazem.estado(Recentes.CHAVE) { Recentes() }
+        recentes.value = recentes.value.com(f.id)
+    }
     CompositionLocalProvider(LocalToasts provides toasts) {
         if (f.telaCheia) {
             Box(Modifier.fillMaxSize()) { tela.conteudo(PaddingValues()) }
