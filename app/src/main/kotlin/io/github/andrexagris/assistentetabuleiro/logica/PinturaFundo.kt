@@ -12,29 +12,26 @@ import kotlin.math.pow
  */
 object PinturaFundo {
 
-    enum class Estilo(val arquivo: String, val porQuantidade: Boolean = false) {
-        Marmore("marmore"), Atmosfera("atmosfera"), Vitral("vitral"), Fluido("fluido", porQuantidade = true),
+    /** [porQuantidade]: há um conjunto de mapas para cada número de cores (de 1 a 5). */
+    enum class Estilo(val arquivo: String, val porQuantidade: Boolean) {
+        Marmore("marmore", true), Atmosfera("atmosfera", true), Vitral("vitral", false), Fluido("fluido", true),
     }
 
     /** Nome do mapa (sem a extensão) em assets/fundos. */
     fun arquivo(estilo: Estilo, nCores: Int, variacao: Int) =
         if (estilo.porQuantidade) "${estilo.arquivo}_n${nCores.coerceIn(1, 5)}_$variacao" else "${estilo.arquivo}_$variacao"
 
-    /** Pixels pintados (0xFFRRGGBB) e a luminosidade relativa média deles (0 = preto, 1 = branco). */
-    class Resultado(val pixels: IntArray, val luminancia: Float)
-
-    /** [canais]: os canais do mapa, cada um com [n] valores de 0 a 255. */
-    fun pintar(estilo: Estilo, canais: List<IntArray>, principais: List<Int>, apoios: List<Int>): Resultado {
+    /** [canais]: os canais do mapa, cada um com o mesmo número de valores de 0 a 255. Devolve os pixels 0xFFRRGGBB. */
+    fun pintar(estilo: Estilo, canais: List<IntArray>, principais: List<Int>, apoios: List<Int>): IntArray {
         require(principais.isNotEmpty() && principais.size == apoios.size)
         val p = principais.map(::rgb)
         val a = apoios.map(::rgb)
-        val pixels = when (estilo) {
-            Estilo.Marmore -> porTabela(canais[0], canais[1], tabelaMarmore(p, a))
-            Estilo.Atmosfera -> porTabela(canais[0], canais[1], tabelaAtmosfera(p, a))
+        return when (estilo) {
+            Estilo.Marmore -> marmore(canais, p, a)
+            Estilo.Atmosfera -> atmosfera(canais, p, a)
             Estilo.Vitral -> vitral(canais, p, a)
             Estilo.Fluido -> fluido(canais, p, a)
         }
-        return Resultado(pixels, luminanciaMedia(pixels))
     }
 
     // ---------------------------------------------------------------- cores (r, g, b de 0 a 1)
@@ -44,7 +41,12 @@ object PinturaFundo {
     private fun mix(x: FloatArray, y: FloatArray, t: Float) =
         floatArrayOf(x[0] + (y[0] - x[0]) * t, x[1] + (y[1] - x[1]) * t, x[2] + (y[2] - x[2]) * t)
 
-    private fun vezes(x: FloatArray, k: Float) = floatArrayOf(x[0] * k, x[1] * k, x[2] * k)
+    /** Multiplica a cor (até o branco). */
+    private fun vezes(x: FloatArray, k: Float) =
+        floatArrayOf((x[0] * k).coerceAtMost(1f), (x[1] * k).coerceAtMost(1f), (x[2] * k).coerceAtMost(1f))
+
+    /** Clareia na direção do branco sem perder o tom ("screen"). */
+    private fun claro(x: FloatArray, k: Float) = floatArrayOf(1 - (1 - x[0]) * (1 - k), 1 - (1 - x[1]) * (1 - k), 1 - (1 - x[2]) * (1 - k))
 
     private fun argb(c: FloatArray): Int {
         fun b(v: Float) = (v.coerceIn(0f, 1f) * 255f + 0.5f).toInt()
@@ -54,6 +56,54 @@ object PinturaFundo {
     private fun smoothstep(a: Float, b: Float, x: Float): Float {
         val t = ((x - a) / (b - a)).coerceIn(0f, 1f)
         return t * t * (3 - 2 * t)
+    }
+
+    /** As duas cores de um pixel, empacotadas no 1º canal como 10 * (5 * cor1 + cor2). */
+    private fun cor1(v: Int, n: Int) = (v / 10 / 5).coerceAtMost(n - 1)
+    private fun cor2(v: Int, n: Int) = (v / 10 % 5).coerceAtMost(n - 1)
+
+    /** Tinta, vidro ou fumaça de uma cor: a principal; a quase preta é puxada para o apoio, senão some no escuro. */
+    private fun viva(p: FloatArray, a: FloatArray) = if (luminancia(argb(p)) < 0.03f) mix(p, a, 0.35f) else p
+
+    private val BRANCO_VEIO = floatArrayOf(0.96f, 0.95f, 0.92f)
+    private val CHUMBO = floatArrayOf(0.10f, 0.095f, 0.11f)
+
+    /**
+     * Tinta marmorizada (óleo e água): cada faixa na sua cor, com borda suave de poucos pixels; o tom em camadas
+     * (escurece até a metade ou clareia para o apoio) e veios finos claros ou escuros nas divisas.
+     */
+    private fun marmore(canais: List<IntArray>, p: List<FloatArray>, a: List<FloatArray>): IntArray {
+        val (cores, tom, divisa, veio) = canais
+        val n = p.size
+        return IntArray(cores.size) {
+            val i1 = cor1(cores[it], n)
+            val i2 = cor2(cores[it], n)
+            val m = 0.5f + 0.5f * smoothstep(0f, 1f, divisa[it] / 255f)
+            val base = mix(p[i2], p[i1], m)
+            val t = tom[it] / 255f
+            var c = if (t < 0.5f) mix(base, vezes(base, 0.5f), (0.5f - t) * 2 * 0.75f) else mix(base, mix(a[i2], a[i1], m), (t - 0.5f) * 2 * 0.6f)
+            val v = veio[it] / 255f
+            c = if (v > 0.5f) mix(c, BRANCO_VEIO, (v - 0.5f) * 2 * 0.85f) else mix(c, vezes(c, 0.18f), (0.5f - v) * 2 * 0.85f)
+            argb(c)
+        }
+    }
+
+    /**
+     * Atmosférico (bombas de fumaça): fundo preto; cada nuvem na sua cor, escurecendo nas reentrâncias e clareando
+     * nos topos sem perder a saturação; na divisa, até metade da cor vizinha.
+     */
+    private fun atmosfera(canais: List<IntArray>, p: List<FloatArray>, a: List<FloatArray>): IntArray {
+        val (cores, luz, mistura) = canais
+        val n = p.size
+        val f = p.indices.map { viva(p[it], a[it]) }
+        return IntArray(cores.size) {
+            val base = mix(f[cor1(cores[it], n)], f[cor2(cores[it], n)], mistura[it] / 255f * 0.5f)
+            val b = luz[it] / 255f
+            argb(
+                if (b < 0.55f) vezes(base, (b / 0.55f).toDouble().pow(1.3).toFloat())
+                else mix(base, claro(vezes(base, 1.25f), 0.30f), (b - 0.55f) / 0.45f),
+            )
+        }
     }
 
     /**
@@ -67,63 +117,35 @@ object PinturaFundo {
         if (x <= 0f) return 0 to 0f
         if (x >= n - 1) return n - 2 to 1f
         val k = floor(x).toInt()
-        val t = x - k
         val l = largura.coerceIn(0.001f, 1f)
-        return k to smoothstep(0.5f - l / 2, 0.5f + l / 2, t)
+        return k to smoothstep(0.5f - l / 2, 0.5f + l / 2, x - k)
     }
 
-    private fun naRampa(v: Float, cores: List<FloatArray>, largura: Float): FloatArray {
-        if (cores.size == 1) return cores[0]
-        val (k, w) = rampa(v, cores, largura)
-        return mix(cores[k], cores[k + 1], w)
-    }
-
-    /** Escurece (g < 0,5) ou clareia na direção do [claro] (g > 0,5). */
-    private fun luz(c: FloatArray, claro: FloatArray, g: Float, escurecer: Float, clarear: Float) =
-        if (g < 0.5f) mix(c, vezes(c, 0.45f), (0.5f - g) * 2 * escurecer) else mix(c, claro, (g - 0.5f) * 2 * clarear)
-
-    private fun porTabela(campo: IntArray, luz: IntArray, tabela: IntArray) = IntArray(campo.size) { tabela[(campo[it] shl 8) or luz[it]] }
-
-    /** Tabela 256 x 256 (campo x luz) → cor: o mapa inteiro é pintado com uma consulta por pixel. */
-    private fun tabela(f: (Float, Float) -> FloatArray) = IntArray(65536) { f((it shr 8) / 255f, (it and 255) / 255f).let(::argb) }
-
-    /** Mármore: faixas de cor com transição curta (veios), sombra nos redemoinhos e veios claros. */
-    private fun tabelaMarmore(p: List<FloatArray>, a: List<FloatArray>): IntArray {
-        // Com uma cor só, a rampa vai do escuro ao principal e a um claro puxado para o apoio.
-        val cores = if (p.size == 1) listOf(vezes(p[0], 0.62f), p[0], mix(p[0], a[0], 0.55f)) else p
-        val claros = if (p.size == 1) List(3) { a[0] } else a
-        return tabela { v, g -> luz(naRampa(v, cores, 0.45f), naRampa(v, claros, 0.45f), g, 0.45f, 0.55f) }
-    }
-
-    /** Atmosférico: degradê contínuo entre as cores, um pouco puxadas para o apoio, e luz fraca (névoa). */
-    private fun tabelaAtmosfera(p: List<FloatArray>, a: List<FloatArray>): IntArray {
-        val suaves = p.indices.map { mix(p[it], a[it], 0.22f) }
-        val cores = if (p.size == 1) listOf(suaves[0], mix(p[0], a[0], 0.55f)) else suaves
-        val claros = if (p.size == 1) List(2) { a[0] } else a
-        return tabela { v, g -> luz(naRampa(v, cores, 1f), naRampa(v, claros, 1f), g, 0.30f, 0.30f) }
-    }
-
-    /** Chumbo do vitral. */
-    private val CHUMBO = floatArrayOf(0.10f, 0.095f, 0.11f)
-
-    /** Vitral: cada célula na sua cor (corte seco), com o tom dela, e o chumbo por cima. */
+    /**
+     * Vitral iluminado por trás: a cor da peça sai do degradê de zonas (com uma cor, tons dela do escuro ao claro);
+     * cada peça muda brilho e saturação (vidros de espessuras diferentes), a luz de dentro dá manchas e estrias, e o
+     * chumbo fica por cima.
+     */
     private fun vitral(canais: List<IntArray>, p: List<FloatArray>, a: List<FloatArray>): IntArray {
-        val vidro = tabela { v, g ->
-            val k = (v * p.size).toInt().coerceIn(0, p.size - 1)
-            luz(p[k], a[k], g, 0.55f, 0.50f)
+        val (posicao, propria, luz, vidro) = canais
+        val vivas = p.indices.map { viva(p[it], a[it]) }
+        val cores = if (p.size == 1) listOf(vezes(vivas[0], 0.55f), vivas[0], mix(vivas[0], a[0], 0.5f)) else vivas
+        // A cor de cada valor de posição não muda de pixel para pixel: uma tabela de 256.
+        val porPosicao = Array(256) { v ->
+            val (k, w) = rampa(v / 255f, cores, 0.6f)
+            if (cores.size == 1) cores[0] else mix(cores[k], cores[k + 1], w)
         }
-        val chumbo = argb(CHUMBO)
-        val (campo, tom, cobertura) = canais
-        return IntArray(campo.size) {
-            val c = vidro[(campo[it] shl 8) or tom[it]]
-            val t = cobertura[it]
-            if (t >= 255) c else misturarArgb(chumbo, c, t)
+        return IntArray(posicao.size) {
+            val pr = propria[it] / 255f
+            var c = porPosicao[posicao[it]]
+            val sat = 0.65f + 0.6f * ((pr * 7.31f) % 1f)
+            val cinza = luminancia(argb(c))
+            c = mix(floatArrayOf(cinza, cinza, cinza), c, sat)
+            val l = luz[it] / 255f
+            c = vezes(c, (0.30f + 0.95f * l) * (0.78f + 0.45f * pr))
+            c = mix(c, claro(c, 0.5f), ((l - 0.72f) / 0.28f).coerceIn(0f, 1f) * 0.6f)
+            argb(mix(CHUMBO, c, vidro[it] / 255f))
         }
-    }
-
-    private fun misturarArgb(x: Int, y: Int, t255: Int): Int {
-        fun canal(s: Int) = (((x shr s) and 255) * (255 - t255) + ((y shr s) and 255) * t255 + 127) / 255
-        return (0xFF shl 24) or (canal(16) shl 16) or (canal(8) shl 8) or canal(0)
     }
 
     /**
@@ -134,9 +156,8 @@ object PinturaFundo {
         val (regioes, tinta, divisa) = canais
         val n = p.size
         return IntArray(regioes.size) {
-            val r = regioes[it] / 10
-            val i1 = (r / 5).coerceAtMost(n - 1)
-            val i2 = (r % 5).coerceAtMost(n - 1)
+            val i1 = cor1(regioes[it], n)
+            val i2 = cor2(regioes[it], n)
             val f = tinta[it] / 255f
             val mistura = 0.5f + 0.5f * smoothstep(0f, 1f, divisa[it] / 255f)
             val b = mix(p[i2], p[i1], mistura)
@@ -145,8 +166,6 @@ object PinturaFundo {
             argb(mix(c1, clarao, smoothstep(0.58f, 0.78f, f)))
         }
     }
-
-    // ---------------------------------------------------------------- contraste
 
     /** Canal sRGB (0 a 255) para linear. */
     private fun linear(v: Int): Float {
@@ -159,41 +178,4 @@ object PinturaFundo {
     /** Luminosidade relativa (WCAG) de uma cor 0xRRGGBB. */
     fun luminancia(c: Int): Float =
         0.2126f * TABELA_LIN[(c shr 16) and 255] + 0.7152f * TABELA_LIN[(c shr 8) and 255] + 0.0722f * TABELA_LIN[c and 255]
-
-    /** Média da luminosidade relativa dos pixels (amostrando um a cada [passo]). */
-    fun luminanciaMedia(pixels: IntArray, passo: Int = 7): Float {
-        if (pixels.isEmpty()) return 0f
-        var soma = 0.0
-        var n = 0
-        var i = 0
-        while (i < pixels.size) {
-            soma += luminancia(pixels[i])
-            n++
-            i += passo
-        }
-        return (soma / n).toFloat()
-    }
-
-    /**
-     * Luminosidade média do estilo Liso. Uma cor: o fundo no tom de apoio com o símbolo grande na cor principal
-     * (uns 22% da área). Várias: o degradê diagonal, com peso maior no meio (a diagonal atravessa mais área ali).
-     */
-    fun luminanciaLiso(principais: List<Int>, apoios: List<Int>): Float {
-        if (principais.size == 1) return 0.78f * luminancia(apoios[0]) + 0.22f * luminancia(principais[0])
-        val p = principais.map(::rgb)
-        var soma = 0f
-        var pesos = 0f
-        for (k in 0..64) {
-            val t = k / 64f
-            val x = t * (p.size - 1)
-            val i = floor(x).toInt().coerceAtMost(p.size - 2)
-            val peso = 1.05f - kotlin.math.abs(2 * t - 1)
-            soma += peso * luminancia(argb(mix(p[i], p[i + 1], x - i)))
-            pesos += peso
-        }
-        return soma / pesos
-    }
-
-    /** Texto branco ou preto, o que tiver mais contraste (razão de contraste da WCAG) com a luminosidade [l]. */
-    fun textoBranco(l: Float): Boolean = 1.05f / (l + 0.05f) >= (l + 0.05f) / 0.05f
 }

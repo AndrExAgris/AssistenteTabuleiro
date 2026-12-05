@@ -4,12 +4,15 @@ Os mapas não têm cor: o app pinta cada um com as cores do deck uma vez só (qu
 cores) e guarda o resultado como imagem parada. Assim nenhum ruído é calculado no celular.
 
 Cada mapa é uma imagem em tons de cinza com os canais empilhados (LADO de largura, LADO por canal de altura). Os que
-guardam índices (vitral e fluido) são WebP sem perda; mármore e atmosfera, que são campos suaves, WebP com perda.
+guardam índices são WebP sem perda (todos, hoje).
 
-- marmore_V, atmosfera_V: 1º canal = campo de cor (equalizado: cada faixa de valores ocupa a mesma área, então serve para
-  qualquer número de cores), 2º canal = luminosidade (128 = neutro).
-- vitral_V: 1º = valor da célula ((k + 0.5) / células, embaralhado: com N cores, cada cor fica com o mesmo número de
-  células), 2º = tom do vidro, 3º = vidro (255) ou chumbo (0), com borda suave.
+- marmore_nN_V (um conjunto por número de cores): 1º = 10 * (5 * cor1 + cor2) (a cor da faixa e a do outro lado da
+  divisa mais perto), 2º = tom (camadas), 3º = distância até a divisa, 4º = veio (128 = nenhum; acima claro, abaixo
+  escuro).
+- atmosfera_nN_V: 1º = cores empacotadas como no mármore, 2º = luz da fumaça (0 = fundo preto), 3º = mistura com a
+  cor vizinha (255 = metade de cada).
+- vitral_V: 1º = posição da peça no degradê de cores (com N cores, cada cor fica com a mesma quantidade de peças),
+  2º = variação própria da peça (brilho e saturação), 3º = luz dentro da peça, 4º = vidro (255) ou chumbo (0).
 - fluido_nN_V (um conjunto por número de cores, N de 1 a 5): 1º = 10 * (5 * cor1 + cor2) (a cor da região e a da
   vizinha mais perto), 2º = ruído de tinta, 3º = distância até a divisa entre as regiões.
 
@@ -17,7 +20,7 @@ Os blocos do contador vão de quase quadrados a faixas 2,3:1 deitadas ou em pé,
 centro. Por isso cada variação é escolhida (entre várias sementes) para que toda cor apareça também nas faixas do
 meio.
 
-Uso (precisa de numpy e Pillow):  python ferramentas/gerar_fundos.py [marmore|atmosfera|vitral|fluido]
+Uso (precisa de numpy, scipy e Pillow):  python ferramentas/gerar_fundos.py [marmore|atmosfera|vitral|fluido]
 """
 import pathlib
 
@@ -28,6 +31,7 @@ RAIZ = pathlib.Path(__file__).resolve().parent.parent
 SAIDA = RAIZ / "app/src/main/assets/fundos"
 LADO = 768
 VARIACOES = 3
+VARIACOES_POR_COR = 2  # mármore e atmosfera têm um conjunto por número de cores
 
 
 # ---------------------------------------------------------------- ruído
@@ -94,66 +98,207 @@ def grade():
 
 
 # ---------------------------------------------------------------- estilos
-def marmore(semente):
-    """Tinta marmorizada: domain warping em duas camadas (q e r, cada uma com dois fbm independentes)."""
-    x, y = grade()
-    rs = [Perlin(semente * 10 + k) for k in range(6)]
-    e = 1.0  # escala: poucos redemoinhos grandes por lado (o número da vida precisa ler bem por cima)
-    px, py = x * e, y * e
-    qx = fbm(rs[0], px, py, oitavas=4)
-    qy = fbm(rs[1], px + 5.2, py + 1.3, oitavas=4)
-    rx = fbm(rs[2], px + 2.6 * qx + 1.7, py + 2.6 * qy + 9.2, oitavas=4)
-    ry = fbm(rs[3], px + 2.6 * qx + 8.3, py + 2.6 * qy + 2.8, oitavas=4)
-    f = fbm(rs[4], px + 2.6 * rx, py + 2.6 * ry, oitavas=4)
-    campo = equalizar(f)
-    # Luz: veios finos (onde o campo dobra) e o tamanho da distorção, que escurece os miolos dos redemoinhos.
-    veio = np.exp(-((normalizar(fbm(rs[5], px + 2.0 * rx, py + 2.0 * ry, oitavas=4)) - 0.5) / 0.03) ** 2)
-    torcao = normalizar(np.hypot(rx, ry))
-    luz = 0.5 + 0.30 * (torcao - 0.5) * 2 * 0.6 + 0.32 * veio
-    return campo, np.clip(luz, 0, 1), None
+def billow(ruido, x, y, oitavas=8, ganho=0.52, lac=2.07):
+    """Ruído fractal "billow" (soma de |ruído|): bolhas arredondadas em várias escalas, como fumaça ou couve-flor."""
+    s = np.zeros_like(x)
+    amp = 0.5
+    total = 0.0
+    for k in range(oitavas):
+        s += amp * np.abs(ruido(x + 31.7 * k, y - 17.3 * k))
+        total += amp
+        x, y = x * lac, y * lac
+        amp *= ganho
+    return s / total
 
 
-def atmosfera(semente):
-    """Névoa: ruído em várias frequências e amplitudes, de baixo contraste, sem bordas."""
-    x, y = grade()
-    rs = [Perlin(semente * 10 + k) for k in range(5)]
-    e = 1.4
-    wx = fbm(rs[0], x * e, y * e, oitavas=3)
-    wy = fbm(rs[1], x * e + 3.1, y * e + 7.7, oitavas=3)
-    base = (0.60 * fbm(rs[2], x * e + 0.8 * wx, y * e + 0.8 * wy, oitavas=3)
-            + 0.30 * fbm(rs[3], x * e * 2.3 + 1.1 * wx, y * e * 2.3 + 1.1 * wy, oitavas=4)
-            + 0.10 * fbm(rs[4], x * e * 6.0, y * e * 6.0, oitavas=3))
-    campo = equalizar(base)
-    luz = 0.5 + 0.5 * (normalizar(fbm(rs[4], x * 2.0 + 0.6 * wx, y * 2.0 + 0.6 * wy, oitavas=4)) - 0.5)
-    return campo, luz, None
+def empacotar(c1, c2):
+    """As duas cores de um pixel num canal: 10 * (5 * cor1 + cor2)."""
+    return (10 * (5 * c1 + c2)).astype(np.uint8)
 
 
-def vitral(semente):
-    """Voronoi: células de vidro com contornos de chumbo, levemente tortos para parecer feitos à mão."""
+def vizinha_pela_divisa(rotulo, cores_rot):
+    """Distância (px) até a divisa mais perto entre rótulos diferentes e a cor do outro lado dela."""
+    from scipy import ndimage
+    pad = np.pad(rotulo, 1, mode="edge")
+    divisa = np.zeros(rotulo.shape, bool)
+    outro = rotulo.copy()
+    for v in (pad[1:-1, 2:], pad[1:-1, :-2], pad[2:, 1:-1], pad[:-2, 1:-1]):
+        dif = (v != rotulo) & ~divisa
+        outro = np.where(dif, v, outro)
+        divisa |= dif
+    dist, (iy, ix) = ndimage.distance_transform_edt(~divisa, return_indices=True)
+    rot_divisa = rotulo[iy, ix]
+    # Do lado de cá, a vizinha é o rótulo do outro lado da divisa mais perto.
+    viz = np.where(rot_divisa == rotulo, outro[iy, ix], rot_divisa)
+    return dist, cores_rot(viz)
+
+
+# ---------------------------------------------------------------- tinta marmorizada
+def marmore(n, semente):
+    """
+    Óleo e água: faixas de tinta empurradas por um domain warping forte e por redemoinhos, com divisas nítidas.
+    Cada faixa tem a cor (as cores se repetem em ciclo), camadas de tom que seguem o fluxo e veios finos nas divisas.
+    Canais: 1º cores (empacotadas), 2º tom, 3º distância à divisa (borda suave), 4º veio (128 = nenhum).
+    """
     r = np.random.default_rng(semente)
     x, y = grade()
-    # Pontos numa grade mexida (sem amontoar), uns 6 x 6 por lado.
-    k = 6
-    pts = np.array([((gx + 0.12 + 0.76 * r.random()) / k, (gy + 0.12 + 0.76 * r.random()) / k) for gy in range(k) for gx in range(k)])
-    n = len(pts)
-    valores = (r.permutation(n) + 0.5) / n
-    tons = r.random(n)
-    ruido = Perlin(semente)
-    wx = x + 0.010 * fbm(ruido, x * 6, y * 6, oitavas=3)
-    wy = y + 0.010 * fbm(ruido, x * 6 + 4.4, y * 6 + 1.9, oitavas=3)
-    d = np.stack([np.hypot(wx - px, wy - py) for px, py in pts])
-    ordem = np.argsort(d, axis=0)
-    i1, i2 = ordem[0], ordem[1]
-    d1 = np.take_along_axis(d, i1[None], 0)[0]
-    d2 = np.take_along_axis(d, i2[None], 0)[0]
-    # Distância até a divisa: (d2² - d1²) / (2 |p2 - p1|).
-    dist = (d2 ** 2 - d1 ** 2) / (2 * np.hypot(*(pts[i2] - pts[i1]).T) + 1e-9)
-    meia = 0.0062  # meia largura do chumbo, em frações do lado
-    vidro = np.clip((dist - meia) / (1.6 / LADO), 0, 1)
-    # Tom: um por célula, um pouco mais claro no meio dela (vidro iluminado por trás).
-    centro = np.clip(1 - d1 / 0.16, 0, 1)
-    tom = np.clip(0.30 + 0.40 * tons[i1] + 0.25 * centro, 0, 1)
-    return valores[i1], tom, vidro
+    rs = [Perlin(semente * 10 + k) for k in range(8)]
+    # Duas camadas de distorção (cada uma com dois fbm independentes).
+    qx = fbm(rs[0], x * 1.3, y * 1.3, oitavas=4)
+    qy = fbm(rs[1], x * 1.3 + 5.2, y * 1.3 + 1.3, oitavas=4)
+    px = x + 0.36 * qx
+    py = y + 0.36 * qy
+    wx = fbm(rs[2], px * 2.0 + 1.7, py * 2.0 + 9.2, oitavas=4)
+    wy = fbm(rs[3], px * 2.0 + 8.3, py * 2.0 + 2.8, oitavas=4)
+    px = px + 0.20 * wx
+    py = py + 0.20 * wy
+    # Redemoinhos: giram o plano em volta de alguns centros, mais forte perto deles.
+    for _ in range(5):
+        cx, cy = 0.1 + 0.8 * r.random(), 0.1 + 0.8 * r.random()
+        forca = (0.5 + 0.5 * r.random()) * r.choice([-1, 1]) * 4.5
+        raio = 0.09 + 0.12 * r.random()
+        dx, dy = px - cx, py - cy
+        t = forca * np.exp(-(dx * dx + dy * dy) / raio ** 2)
+        c, s = np.cos(t), np.sin(t)
+        px, py = cx + dx * c - dy * s, cy + dx * s + dy * c
+    a = r.random() * np.pi
+    f = px * np.cos(a) + py * np.sin(a)
+    faixas = 4 if n == 1 else 2 * n + 1
+    u = f * faixas + r.random()
+    s = np.floor(u).astype(int)
+    s -= s.min()
+    cor_de = (lambda rot: np.zeros_like(rot)) if n == 1 else (lambda rot: rot % n)
+    c1 = cor_de(s)
+    dist, c2 = vizinha_pela_divisa(s, cor_de)
+    # Tom: cada faixa com o seu, e camadas mais claras e mais escuras correndo junto do fluxo.
+    tom_faixa = r.random(s.max() + 1)
+    sub = u * 3.0 + 0.9 * fbm(rs[4], px * 3, py * 3, oitavas=4)
+    camada = np.abs((sub % 1.0) - 0.5) * 2  # triangular
+    tom = 0.5 + 0.30 * (tom_faixa[s] - 0.5) + 0.22 * (camada - 0.5) + 0.12 * fbm(rs[5], px * 8, py * 8, oitavas=4)
+    # Veios: finos, de largura variável, claros ou escuros conforme o trecho da divisa.
+    largura = 0.9 + 1.8 * normalizar(fbm(rs[6], x * 6, y * 6, oitavas=3))
+    perfil = np.exp(-(dist / largura) ** 2) * (dist < 9)
+    sinal = np.sign(fbm(rs[7], x * 2.5, y * 2.5, oitavas=3) + 0.15)
+    veio = 0.5 + 0.5 * sinal * perfil * (0.6 + 0.4 * normalizar(fbm(rs[6], x * 14, y * 14, oitavas=2)))
+    return [empacotar(c1, c2), byte(np.clip(tom, 0, 1)), byte(np.clip(dist / 2.5, 0, 1)), byte(veio)]
+
+
+# ---------------------------------------------------------------- atmosférico
+def atmosfera(n, semente):
+    """
+    Bombas de fumaça: cada cor é uma nuvem vinda de uma região, sobre fundo preto, com volume de couve-flor (billow
+    com muitas oitavas) iluminado de cima à esquerda; nas divisas, uma faixa estreita de mistura.
+    Canais: 1º cores (empacotadas), 2º luz da fumaça (0 = preto), 3º mistura com a vizinha (255 = metade).
+    """
+    from scipy import ndimage
+    r = np.random.default_rng(semente)
+    x, y = grade()
+    rs = [Perlin(semente * 10 + k) for k in range(4 + n)]
+    if n == 1:
+        centros = [(0.5 + 0.18 * np.cos(t), 0.5 + 0.18 * np.sin(t)) for t in r.random() * 6.28 + np.arange(3) * 2.09]
+        cores = [0, 0, 0]
+        raio = 0.40
+    else:
+        giro = r.random() * 2 * np.pi
+        dist_c = 0.24 if n <= 3 else 0.27
+        centros = [(0.5 + dist_c * np.cos(giro + k * 2 * np.pi / n + (r.random() - 0.5) * 0.4),
+                    0.5 + dist_c * np.sin(giro + k * 2 * np.pi / n + (r.random() - 0.5) * 0.4)) for k in range(n)]
+        cores = list(range(n))
+        raio = 0.46 if n <= 3 else 0.42
+    wx = fbm(rs[0], x * 2.2, y * 2.2, oitavas=4) * 0.10
+    wy = fbm(rs[1], x * 2.2 + 4.1, y * 2.2 + 7.7, oitavas=4) * 0.10
+    infl = np.stack([np.exp(-((x + wx - cx) ** 2 + (y + wy - cy) ** 2) / raio ** 2) for cx, cy in centros])
+    uniao = 1 - np.prod(1 - infl, axis=0)
+    # Couve-flor: billow em muitas escalas, levemente distorcido.
+    # Bolhas grandes (o volume de cada nuvem) e bolhas pequenas por cima delas (o detalhe de couve-flor).
+    grande = normalizar(billow(rs[2], (x + 0.6 * wx) * 1.5, (y + 0.6 * wy) * 1.5, oitavas=4, ganho=0.45))
+    fino = normalizar(billow(rs[3], (x + 0.3 * wx) * 5.0, (y + 0.3 * wy) * 5.0, oitavas=6))
+    b = 0.68 * grande + 0.32 * fino
+    altura = uniao * 1.15 + (b - 0.5) * 0.95
+    dens = np.clip((altura - 0.30) / 0.55, 0, 1)
+    dens = dens * dens * (3 - 2 * dens)
+    # Luz: normais do relevo (densidade + bolhas), luz de cima à esquerda, e oclusão nas reentrâncias.
+    h = dens * 0.45 + (0.75 * grande + 0.25 * fino) * dens
+    h = ndimage.gaussian_filter(h, 1.0)
+    gy, gx = np.gradient(h * LADO * 0.014)
+    nz = 1 / np.sqrt(gx * gx + gy * gy + 1)
+    luzdir = np.array([-0.55, -0.60, 0.58])
+    luzdir /= np.linalg.norm(luzdir)
+    difusa = np.clip((-gx * luzdir[0] - gy * luzdir[1] + luzdir[2]) * nz, 0, 1)
+    media = ndimage.gaussian_filter(h, LADO * 0.02)
+    oclusao = np.clip(1 - (media - h) * 3.2, 0.2, 1)
+    # Topos das bolhas claros, vincos escuros (o billow tem vales finos e morros redondos), mais a luz direcional.
+    relevo = (0.62 * grande + 0.38 * fino) ** 1.35
+    luz = dens * (0.14 + 0.86 * relevo) * (0.45 + 0.55 * difusa) * oclusao
+    luz = np.clip(luz / np.percentile(luz, 99.5), 0, 1)
+    # Cor: a nuvem mais forte no pixel, com divisa ondulada pelo próprio relevo da fumaça.
+    pesos = infl * np.exp(1.2 * np.stack([fbm(rs[4 + (k % n)], x * 2 + k * 5.1, y * 3 - k * 2.3, oitavas=4) for k in range(len(centros))]))
+    if n == 1:
+        c1 = c2 = np.zeros(x.shape, int)
+        mistura = np.zeros(x.shape)
+    else:
+        ordem = np.argsort(-pesos, axis=0)
+        p1 = np.take_along_axis(pesos, ordem[0][None], 0)[0]
+        p2 = np.take_along_axis(pesos, ordem[1][None], 0)[0]
+        cores_a = np.array(cores)
+        c1, c2 = cores_a[ordem[0]], cores_a[ordem[1]]
+        razao = p2 / (p1 + 1e-9)
+        mistura = np.clip((razao - 0.80) / 0.20, 0, 1) ** 1.5
+    return [empacotar(c1, c2), byte(luz), byte(mistura)]
+
+
+# ---------------------------------------------------------------- vitral
+def vitral(semente):
+    """
+    Vitral iluminado por trás: peças irregulares de tamanhos variados (Voronoi de pontos espalhados com densidade
+    variável e bordas tortas), chumbo de largura uniforme, e em cada peça brilho próprio, mancha de luz e estrias.
+    As cores fazem zonas grandes em degradê pelo plano (valor da peça = posição num campo suave).
+    Canais: 1º posição da peça no degradê, 2º variação própria da peça, 3º luz dentro da peça, 4º vidro (0 = chumbo).
+    """
+    from scipy.spatial import cKDTree
+    r = np.random.default_rng(semente)
+    x, y = grade()
+    rs = [Perlin(semente * 10 + k) for k in range(6)]
+    # Pontos com espaçamento variável (peças grandes e pequenas).
+    dens = Perlin(semente * 10 + 9)
+    pts = []
+    for _ in range(6000):
+        p = r.random(2) * 1.1 - 0.05
+        d = np.clip(0.5 + 0.9 * fbm(dens, np.array([p[0] * 1.6]), np.array([p[1] * 1.6]), oitavas=3)[0], 0, 1)
+        minimo = 0.045 + 0.085 * d ** 1.3
+        if all((p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 > minimo ** 2 for q in pts):
+            pts.append(p)
+    pts = np.array(pts)
+    m = len(pts)
+    # Bordas imperfeitas: o Voronoi é medido num plano levemente torto.
+    wx = x + 0.010 * fbm(rs[0], x * 6, y * 6, oitavas=3)
+    wy = y + 0.010 * fbm(rs[1], x * 6 + 3.3, y * 6 + 8.1, oitavas=3)
+    arvore = cKDTree(pts)
+    (d1, d2), (i1, i2) = (lambda dd, ii: ((dd[..., 0], dd[..., 1]), (ii[..., 0], ii[..., 1])))(*arvore.query(np.stack([wx, wy], -1), k=2))
+    borda = (d2 ** 2 - d1 ** 2) / (2 * np.hypot(*(pts[i2] - pts[i1]).T) + 1e-9)
+    meia = 0.0050
+    vidro = np.clip((borda - meia) / (1.4 / LADO), 0, 1)
+    # Degradê de zonas: projeção numa direção diagonal mais um ondulado grande, equalizado entre as peças.
+    a = np.pi / 4 + (r.random() - 0.5) * 0.6 + (np.pi / 2) * r.integers(4)
+    campo_p = pts[:, 0] * np.cos(a) + pts[:, 1] * np.sin(a) + 0.18 * fbm(rs[2], pts[:, 0] * 1.5, pts[:, 1] * 1.5, oitavas=3)
+    valor = (np.argsort(np.argsort(campo_p)) + 0.5) / m
+    propria = r.random(m)
+    # Luz: fundo de luz desigual, uma mancha de brilho por peça, estrias de refração numa direção própria.
+    fundo = normalizar(fbm(rs[3], x * 1.6, y * 1.6, oitavas=4))
+    gx = pts[:, 0] + (r.random(m) - 0.5) * 0.05
+    gy = pts[:, 1] + (r.random(m) - 0.5) * 0.05
+    graio = 0.03 + 0.05 * r.random(m)
+    gforca = 0.3 + 0.7 * r.random(m) ** 2
+    mancha = gforca[i1] * np.exp(-((x - gx[i1]) ** 2 + (y - gy[i1]) ** 2) / graio[i1] ** 2)
+    ang = r.random(m) * np.pi
+    ca, sa = np.cos(ang)[i1], np.sin(ang)[i1]
+    u = x * ca + y * sa
+    v = -x * sa + y * ca
+    estria = fbm(rs[4], u * 70 + i1 * 3.7, v * 7, oitavas=3)
+    ondula = fbm(rs[5], x * 18, y * 18, oitavas=3)
+    sombra_borda = np.clip(borda / 0.02, 0, 1) ** 0.5
+    luz = (0.28 + 0.30 * fundo + 0.45 * mancha + 0.10 * estria + 0.07 * ondula + 0.15 * (propria[i1] - 0.5)) * (0.8 + 0.2 * sombra_borda)
+    return [byte(valor[i1]), byte(propria[i1]), byte(np.clip(luz, 0, 1)), byte(vidro)]
 
 
 def sementes_fluido(n, r):
@@ -287,13 +432,18 @@ def main(so=None):
     SAIDA.mkdir(parents=True, exist_ok=True)
     for f in SAIDA.glob(f"{so or ''}*.webp"):
         f.unlink()
-    for nome, gerar in (("marmore", marmore), ("atmosfera", atmosfera), ("vitral", vitral)):
+    if so in (None, "vitral"):
+        print("vitral")
+        for v, canais in enumerate(melhores(vitral, lambda m: nota_campo(m[0] / 255.0), range(1, 7), VARIACOES)):
+            salvar(f"vitral_{v}", canais, sem_perda=True)
+    for nome, gerar in (("marmore", marmore), ("atmosfera", atmosfera)):
         if so and so != nome:
             continue
-        print(nome)
-        for v, (campo, luz, extra) in enumerate(melhores(gerar, lambda m: nota_campo(m[0]), range(1, 8), VARIACOES)):
-            canais = [byte(campo), byte(luz)] + ([] if extra is None else [byte(extra)])
-            salvar(f"{nome}_{v}", canais, sem_perda=nome == "vitral")
+        for n in range(1, 6):
+            print(f"{nome} n{n}")
+            sementes = range(1000 * n + (0 if nome == "marmore" else 500), 1000 * n + (0 if nome == "marmore" else 500) + 5)
+            for v, canais in enumerate(melhores(lambda s: gerar(n, s), lambda m: nota_fluido(n, m[0].astype(int)), sementes, VARIACOES_POR_COR)):
+                salvar(f"{nome}_n{n}_{v}", canais, sem_perda=True)
     for n in range(1, 6):
         if so and so != "fluido":
             continue

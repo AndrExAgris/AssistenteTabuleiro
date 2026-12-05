@@ -19,7 +19,7 @@ app/src/main/kotlin/io/github/andrexagris/assistentetabuleiro/
   catalogo/Catalogo.kt     Grupo (7, abreDireto no Magic) e Ferramenta (20): id, nome, ícone, telaCheia, partida
   dados/Armazem.kt         estado de cada ferramenta em JSON no DataStore; Armazem.estado(chave) { padrão } é um MutableState único por chave
   dados/Jogadores.kt       lista de jogadores da partida (nome + cor = índice de OdCor)
-  logica/                  código puro, testado: Magic, Ampulheta (areia de verdade), Roleta, SeteWonders, Truco, PlacarRodadas, Turnos, Votacao, Sorteio, Calculadora, Dados (expressão e WoD), Baralhos, Paises, NomesCores, PinturaFundo (pinta os mapas dos fundos do Magic e escolhe texto branco ou preto)
+  logica/                  código puro, testado: Magic, Ampulheta (areia de verdade), Roleta, SeteWonders, Truco, PlacarRodadas, Turnos, Votacao, Sorteio, Calculadora, Dados (expressão e WoD), Baralhos, Paises, NomesCores, PinturaFundo (pinta os mapas dos fundos do Magic)
   ui/App.kt                NavHost: inicio → grupo/{id} → ferramenta/{id}; configuracoes, jogadores, licencas
   ui/kit/                  Kit.kt (toqueSegurar, girado, SemBarrasDoSistema, AtLinhaContador, AtPainel…), Jogadores.kt (editor e folha da lista)
   ui/telas/                Início, Grupo, Ferramenta (barra + atalho de utilitários), Configurações, Licenças
@@ -28,7 +28,7 @@ app/src/main/kotlin/io/github/andrexagris/assistentetabuleiro/
 app/src/main/assets/       cartas/ (francês, espanhol e tarô em WebP), fundos/ (mapas em tons de cinza dos fundos do Magic), licencas/
 arte/                      fotos das moedas de 1916 e de 1889 (origem dos recortes); mana/ com os SVGs originais dos símbolos de mana (mtg-vectors, MPL 2.0, sem modificação)
 opendesign/                cópia do módulo Compose do Open Design (só o src; o build.gradle.kts é daqui)
-ferramentas/               gerar_fundos.py (mapas dos fundos; numpy e Pillow), gerar_simbolos_mana.py (valida os SVGs e gera res/drawable/mana_*.xml), gerar_icones.py, sincronizar_opendesign.sh, criar_chave.sh, recortar_moeda.py, gerar_moeda_pixel.py, gerar_cartas_padrao.py, gerar_cartas_espanholas.py, gerar_taro.py (as cartas baixam as fontes para build/arte; precisam de Pillow e, as padrão e espanholas, de cairosvg; as espanholas também de numpy e scipy)
+ferramentas/               gerar_fundos.py (mapas dos fundos; numpy, scipy e Pillow), gerar_simbolos_mana.py (valida os SVGs e gera res/drawable/mana_*.xml), gerar_icones.py, sincronizar_opendesign.sh, criar_chave.sh, recortar_moeda.py, gerar_moeda_pixel.py, gerar_cartas_padrao.py, gerar_cartas_espanholas.py, gerar_taro.py (as cartas baixam as fontes para build/arte; precisam de Pillow e, as padrão e espanholas, de cairosvg; as espanholas também de numpy e scipy)
 ```
 
 ## Como adicionar ou mudar uma ferramenta
@@ -45,9 +45,10 @@ ferramentas/               gerar_fundos.py (mapas dos fundos; numpy e Pillow), g
 - Mana é de cada jogador (`JogadorMagic.mana`), não da mesa. Dados e moeda do menu central usam as mesmas animações e a moeda escolhida na ferramenta. O perfil fica de pé, porque o teclado do Android não gira.
 - Aparência por jogador (`AparenciaMagic`, no perfil, nesta ordem): Liso (o nome salvo continua "Chapada"), Tinta marmorizada, Atmosférico, Fluido, Vitral e Imagem (sempre por último; o arquivo fica em `files/fundos`, `ImagensFundo.kt`). Neon e texturizada saíram na v0.7.0 (o salvo cai no padrão, Fluido).
 - Cores (`corMana`, principal, e `corApoio`, tom claro): a paleta que o André passou, a dos símbolos de mana (principal W F9FAF4, U 0E68AB, B 150B00, R D3202A, G 00733E, C C6C5C5; apoio W F8E7B9, U B3CEEA, B A69F9D, R EB9F82, G C4D3CA, C CAC5C0, o do incolor tirado da fonte Mana).
-- Liso: uma cor = fundo no apoio com o símbolo de mana grande na principal (o símbolo só aparece aqui); várias = degradê diagonal das principais, direção sorteada por jogador a cada vez que a tela abre (`LocalDirecoesLiso`).
+- Liso: uma cor = fundo no apoio mais saturado (`corFundoLiso`) com o símbolo de mana grande na principal (o símbolo só aparece aqui); várias = degradê diagonal das principais, direção sorteada por jogador a cada vez que a tela abre (`LocalDirecoesLiso`).
 - Marmorizada, Atmosférico, Fluido e Vitral vêm de mapas em tons de cinza gerados no build (`ferramentas/gerar_fundos.py`, assets/fundos), pintados uma vez com as cores do deck por `logica/PinturaFundo` e guardados (`rememberFundo`, `FundosMagic`, LRU em memória). Nada de shader nem de ruído no celular.
-- Contraste automático: texto e ícones do bloco brancos ou pretos, pela luminosidade média do fundo (inclusive a imagem do jogador).
+- Estilos dos mapas (v0.8.0): Tinta marmorizada = óleo e água, faixas nítidas com camadas de tom e veios nas divisas (bem diferente do Fluido); Atmosférico = bombas de fumaça sobre fundo preto, uma nuvem por cor, billow iluminado; Vitral = peças irregulares de tamanhos variados, chumbo uniforme, cores em zonas de degradê e tom próprio por peça. O Fluido o André aprovou: não mexer.
+- Cor do texto e dos símbolos do bloco: o jogador escolhe branco ou preto no perfil (`JogadorMagic.textoPreto`). O contraste automático da v0.7.0 saiu (errava, por exemplo, no Fluido de 5 cores).
 - **Nenhuma animação** em nenhuma aparência (o André pediu: gasta bateria). Nada rodando parado: `toqueSegurar` só trabalha com o dedo na tela; a variação some com um único `delay`.
 - Mudanças sempre pela forma funcional `mudar { it.mudarVida(i, d) }`, para dois toques simultâneos não se atropelarem.
 - `Pedir60Hz()` escolhe o modo de tela mais perto de 60 Hz enquanto a tela está aberta.

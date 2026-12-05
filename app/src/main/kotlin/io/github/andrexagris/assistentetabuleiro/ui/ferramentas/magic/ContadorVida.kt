@@ -238,7 +238,7 @@ private fun BlocoJogador(
 ) {
     val j = partida.jogadores[i]
     val fundo = rememberFundo(j, i)
-    val texto = corTexto(fundo)
+    val texto = corTexto(j)
     val sombra = sombraTexto(texto)
     val forma = RoundedCornerShape(OdEspacos.e2)
     // Variação acumulada ("−7"): some 3 s depois do último toque. Só na memória.

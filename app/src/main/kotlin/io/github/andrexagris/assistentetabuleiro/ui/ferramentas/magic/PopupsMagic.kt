@@ -197,7 +197,7 @@ private fun CelulaDano(i: Int, k: Int, partida: PartidaMagic, mudar: Atualizar) 
     val o = partida.jogadores[k]
     val forma = RoundedCornerShape(OdRaios.controle)
     val fundo = rememberFundo(o, k)
-    val texto = corTexto(fundo)
+    val texto = corTexto(o)
     Box(Modifier.fillMaxSize().clip(forma), contentAlignment = Alignment.Center) {
         FundoJogador(fundo)
         val d = partida.jogadores[i].dano[k]

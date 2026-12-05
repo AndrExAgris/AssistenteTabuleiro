@@ -5,7 +5,6 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.util.LruCache
 import androidx.annotation.DrawableRes
-import androidx.core.graphics.scale
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -24,8 +23,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shadow
-import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -69,6 +68,18 @@ fun corApoio(c: CorMagic): Color = when (c) {
     CorMagic.C -> Color(0xFFCAC5C0)
 }
 
+/**
+ * Fundo do Liso de uma cor: o tom de apoio com a saturação aumentada (o apoio puro ficava apagado demais). Preto e
+ * incolor são cinzas e ficam como estão.
+ */
+fun corFundoLiso(c: CorMagic): Color = when (c) {
+    CorMagic.W -> Color(0xFFEECE79)
+    CorMagic.U -> Color(0xFF75AAE1)
+    CorMagic.R -> Color(0xFFE27C55)
+    CorMagic.G -> Color(0xFF80CB9E)
+    else -> corApoio(c)
+}
+
 /** Símbolo de mana de cada cor (res/drawable/mana_*.xml, gerados de arte/mana por ferramentas/gerar_simbolos_mana.py). */
 @DrawableRes
 fun simboloMana(c: CorMagic): Int = when (c) {
@@ -80,8 +91,8 @@ fun simboloMana(c: CorMagic): Int = when (c) {
     CorMagic.C -> R.drawable.mana_c
 }
 
-/** Texto e ícones do bloco: branco ou preto, o que tiver mais contraste com a luminosidade média do fundo. */
-fun corTexto(fundo: FundoBloco): Color = if (PinturaFundo.textoBranco(fundo.luminancia)) Color.White else Color.Black
+/** Texto e ícones do bloco: branco ou preto, como o jogador escolheu no perfil. */
+fun corTexto(j: JogadorMagic): Color = if (j.textoPreto) Color.Black else Color.White
 
 /** Sombra leve no tom oposto ao do texto, para ler bem também nos trechos mais claros ou escuros do fundo. */
 fun sombraTexto(texto: Color): Shadow =
@@ -94,14 +105,14 @@ fun sombraTexto(texto: Color): Shadow =
 val LocalDirecoesLiso = staticCompositionLocalOf { IntArray(PARTIDA_MAX) }
 private const val PARTIDA_MAX = 6
 
-/** O fundo pronto de um bloco: o que desenhar e a luminosidade média (para o contraste do texto). */
+/** O fundo pronto de um bloco: o que desenhar. [textoPreto] escolhe o tom do véu sobre a imagem do jogador. */
 @Immutable
 class FundoBloco(
     val aparencia: AparenciaMagic,
     val ordem: List<CorMagic>,
-    val luminancia: Float,
     val imagem: ImageBitmap? = null,
     val direcao: Int = 0,
+    val textoPreto: Boolean = false,
 )
 
 /**
@@ -114,11 +125,8 @@ fun rememberFundo(j: JogadorMagic, i: Int): FundoBloco {
     val ordem = CoresDeck.combinacao(j.cores).ordem
     val direcao = LocalDirecoesLiso.current.getOrElse(i) { 0 }
     val semente = i * 7919 + j.nome.hashCode()
-    val liso = FundoBloco(
-        AparenciaMagic.Liso, ordem,
-        PinturaFundo.luminanciaLiso(ordem.map { corMana(it).toArgb() }, ordem.map { corApoio(it).toArgb() }), direcao = direcao,
-    )
-    val provisorio = FundoBloco(AparenciaMagic.Liso, listOf(ordem[0]), PinturaFundo.luminancia(corMana(ordem[0]).toArgb()), direcao = direcao)
+    val liso = FundoBloco(AparenciaMagic.Liso, ordem, direcao = direcao)
+    val provisorio = FundoBloco(AparenciaMagic.Liso, listOf(ordem[0]), direcao = direcao)
     val pronto by produceState<FundoBloco?>(FundosMagic.daMemoria(j.aparencia, ordem, semente, j.imagem), j.aparencia, ordem, semente, j.imagem) {
         value = FundosMagic.daMemoria(j.aparencia, ordem, semente, j.imagem)
             ?: withContext(Dispatchers.Default) { FundosMagic.preparar(contexto, j.aparencia, ordem, semente, j.imagem) }
@@ -126,7 +134,8 @@ fun rememberFundo(j: JogadorMagic, i: Int): FundoBloco {
     return when (j.aparencia) {
         AparenciaMagic.Liso -> liso
         // Sem imagem (ou se o arquivo sumiu), a imagem mostra o Liso.
-        AparenciaMagic.Imagem -> pronto?.takeIf { it.aparencia == AparenciaMagic.Imagem && it.imagem != null } ?: liso
+        AparenciaMagic.Imagem -> pronto?.takeIf { it.aparencia == AparenciaMagic.Imagem && it.imagem != null }
+            ?.let { FundoBloco(it.aparencia, it.ordem, it.imagem, textoPreto = j.textoPreto) } ?: liso
         else -> pronto?.takeIf { it.aparencia == j.aparencia && it.ordem == ordem } ?: provisorio
     }
 }
@@ -138,15 +147,31 @@ fun FundoJogador(fundo: FundoBloco) {
     when {
         img != null -> Box(Modifier.fillMaxSize()) {
             Image(img, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            // Atmosférico: a fumaça se dissolve no preto nas bordas do bloco, seja qual for o formato dele (o mapa
+            // quadrado é cortado pelo meio, então as bordas pretas dele nem sempre aparecem).
+            if (fundo.aparencia == AparenciaMagic.Atmosferica) Canvas(Modifier.fillMaxSize()) {
+                // Uma elipse do tamanho do bloco: transparente no meio, preta nas bordas (sem quinas).
+                val m = size.minDimension
+                scale(size.width / m, size.height / m, pivot = center) {
+                    val preto = Color.Black
+                    drawRect(
+                        Brush.radialGradient(
+                            0f to Color.Transparent, 0.55f to Color.Transparent, 0.78f to preto.copy(alpha = 0.45f),
+                            0.94f to preto.copy(alpha = 0.92f), 1f to preto, center = center, radius = m * 0.56f,
+                        ),
+                        topLeft = Offset(-size.width, -size.height), size = size * 3f,
+                    )
+                }
+            }
             if (fundo.aparencia == AparenciaMagic.Imagem) {
                 // Véu leve no tom oposto ao texto, para o número ler bem sobre fotos cheias de detalhe.
-                val veu = if (PinturaFundo.textoBranco(fundo.luminancia)) Color(0x33000000) else Color(0x33FFFFFF)
+                val veu = if (fundo.textoPreto) Color(0x33FFFFFF) else Color(0x33000000)
                 Box(Modifier.fillMaxSize().background(veu))
             }
         }
         fundo.ordem.size == 1 -> {
             val c = fundo.ordem[0]
-            Box(Modifier.fillMaxSize().background(corApoio(c)), contentAlignment = Alignment.Center) {
+            Box(Modifier.fillMaxSize().background(corFundoLiso(c)), contentAlignment = Alignment.Center) {
                 Image(
                     painterResource(simboloMana(c)), null, Modifier.fillMaxSize(0.62f),
                     contentScale = ContentScale.Fit, colorFilter = ColorFilter.tint(corMana(c)),
@@ -197,7 +222,7 @@ private object FundosMagic {
         memoria.get(chave)?.let { return it }
         val pronto = when {
             a == AparenciaMagic.Imagem -> imagem?.let { arq ->
-                carregarImagem(arq, 1600)?.let { img -> FundoBloco(a, ordem, luminanciaImagem(img), img) }
+                carregarImagem(arq, 1600)?.let { img -> FundoBloco(a, ordem, img) }
             }
             else -> estilo(a)?.let { pintar(contexto, it, a, ordem, semente) }
         } ?: return null
@@ -225,19 +250,11 @@ private object FundosMagic {
         mapa.recycle()
         val porCanal = lado * lado
         val canais = List(px.size / porCanal) { k -> IntArray(porCanal) { (px[k * porCanal + it] shr 16) and 255 } }
-        val r = PinturaFundo.pintar(e, canais, ordem.map { corMana(it).toArgb() }, ordem.map { corApoio(it).toArgb() })
-        val bmp = Bitmap.createBitmap(r.pixels, lado, lado, Bitmap.Config.ARGB_8888)
+        val pixels = PinturaFundo.pintar(e, canais, ordem.map { corMana(it).toArgb() }, ordem.map { corApoio(it).toArgb() })
+        val bmp = Bitmap.createBitmap(pixels, lado, lado, Bitmap.Config.ARGB_8888)
         bmp.prepareToDraw()
-        FundoBloco(a, ordem, r.luminancia, bmp.asImageBitmap())
+        FundoBloco(a, ordem, bmp.asImageBitmap())
     }.getOrNull()
-
-    /** Luminosidade média de uma imagem, numa cópia de 32 x 32. */
-    private fun luminanciaImagem(img: ImageBitmap): Float = runCatching {
-        val pequeno = img.asAndroidBitmap().scale(32, 32)
-        val p = IntArray(32 * 32)
-        pequeno.getPixels(p, 0, 32, 0, 0, 32, 32)
-        PinturaFundo.luminanciaMedia(p, passo = 1)
-    }.getOrDefault(0f)
 }
 
 /** Lê a imagem reduzida (o lado maior no máximo [maximo] px), para não gastar memória com fotos de 12 MP. */

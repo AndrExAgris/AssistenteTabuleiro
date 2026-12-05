@@ -2,7 +2,9 @@ package io.github.andrexagris.assistentetabuleiro
 
 import io.github.andrexagris.assistentetabuleiro.dados.Armazem
 import io.github.andrexagris.assistentetabuleiro.logica.AparenciaMagic
+import io.github.andrexagris.assistentetabuleiro.logica.FormatoMagic
 import io.github.andrexagris.assistentetabuleiro.logica.JogadorMagic
+import io.github.andrexagris.assistentetabuleiro.logica.PartidaMagic
 import io.github.andrexagris.assistentetabuleiro.logica.PinturaFundo
 import io.github.andrexagris.assistentetabuleiro.logica.PinturaFundo.Estilo
 import org.junit.Assert.assertEquals
@@ -15,24 +17,13 @@ class FundosMagicTest {
     private val verde = 0x00733E
     private val azul = 0x0E68AB
     private val vermelho = 0xD3202A
-    private val apoioVerde = 0xC4D3CA
-    private val apoioAzul = 0xB3CEEA
-    private val apoioVermelho = 0xEB9F82
+    private val apoios = listOf(0xC4D3CA, 0xB3CEEA, 0xEB9F82)
 
-    @Test fun contrasteEscolheBrancoNoEscuroEPretoNoClaro() {
-        assertTrue(PinturaFundo.textoBranco(PinturaFundo.luminancia(0x150B00)))
-        assertTrue(PinturaFundo.textoBranco(PinturaFundo.luminancia(azul)))
-        assertFalse(PinturaFundo.textoBranco(PinturaFundo.luminancia(0xF9FAF4)))
-        assertFalse(PinturaFundo.textoBranco(PinturaFundo.luminancia(apoioVerde)))
-        // O ponto de virada da razão de contraste da WCAG fica perto de 0,18.
-        assertTrue(PinturaFundo.textoBranco(0.17f))
-        assertFalse(PinturaFundo.textoBranco(0.19f))
-    }
+    private fun cores(px: IntArray) = px.map { it and 0xFFFFFF }
 
-    @Test fun lisoDeUmaCorEhClaroEDeVariasSegueAsCores() {
-        assertFalse(PinturaFundo.textoBranco(PinturaFundo.luminanciaLiso(listOf(verde), listOf(apoioVerde))))
-        assertTrue(PinturaFundo.textoBranco(PinturaFundo.luminanciaLiso(listOf(azul, 0x150B00), listOf(apoioAzul, 0xA69F9D))))
-    }
+    /** Mesma cor, a menos de arredondamento (o tom e o veio "neutros", 128, mexem um pouquinho). */
+    private fun perto(esperada: Int, c: Int) =
+        listOf(16, 8, 0).all { s -> kotlin.math.abs(((esperada shr s) and 255) - ((c shr s) and 255)) <= 2 }
 
     @Test fun rampaDistribuiAsCoresPorIgual() {
         val cores = List(3) { floatArrayOf(0f, 0f, 0f) }
@@ -43,24 +34,51 @@ class FundosMagicTest {
         assertEquals(1 to 1f, PinturaFundo.rampa(0.95f, cores, 0.3f))
     }
 
-    @Test fun vitralUsaTodasAsCoresEOChumboEscuro() {
-        val n = 300
-        // Células com valores (k + 0,5) / 30, como o gerador: cada cor fica com o mesmo número de células.
-        val campo = IntArray(n) { (((it / 10) + 0.5f) / 30f * 255).toInt() }
-        val tom = IntArray(n) { 128 }
-        val vidro = IntArray(n) { if (it % 10 == 0) 0 else 255 }
-        val r = PinturaFundo.pintar(Estilo.Vitral, listOf(campo, tom, vidro), listOf(verde, azul, vermelho), listOf(apoioVerde, apoioAzul, apoioVermelho))
-        val vidros = r.pixels.filterIndexed { i, _ -> i % 10 != 0 }.map { it and 0xFFFFFF }.toSet()
-        assertEquals(setOf(verde, azul, vermelho), vidros)
-        r.pixels.filterIndexed { i, _ -> i % 10 == 0 }.forEach { assertTrue(PinturaFundo.luminancia(it) < 0.02f) }
+    /** 1º canal empacotado: 10 * (5 * cor1 + cor2). */
+    private fun empacotado(c1: Int, c2: Int) = 10 * (5 * c1 + c2)
+
+    @Test fun marmoreTemFaixasNitidasEVeios() {
+        val n = 4
+        // Longe da divisa (distância 255) e sem veio (128), com tom neutro: a cor pura de cada faixa.
+        val px = PinturaFundo.pintar(
+            Estilo.Marmore,
+            listOf(intArrayOf(empacotado(0, 1), empacotado(2, 1), empacotado(0, 1), empacotado(0, 1)), IntArray(n) { 128 }, intArrayOf(255, 255, 255, 0), intArrayOf(128, 128, 255, 128)),
+            listOf(verde, azul, vermelho), apoios,
+        )
+        val c = cores(px)
+        assertTrue(perto(verde, c[0]))
+        assertTrue(perto(vermelho, c[1]))
+        // Veio claro: bem mais claro que a tinta.
+        assertTrue(PinturaFundo.luminancia(c[2]) > 0.6f)
+        // Em cima da divisa: metade de cada cor.
+        assertTrue(!perto(verde, c[3]) && !perto(azul, c[3]))
     }
 
-    @Test fun marmoreDeUmaCorVariaALuz() {
-        val campo = IntArray(256) { it }
-        val luz = IntArray(256) { 255 - it }
-        val r = PinturaFundo.pintar(Estilo.Marmore, listOf(campo, luz), listOf(verde), listOf(apoioVerde))
-        assertTrue(r.pixels.toSet().size > 50)
-        assertTrue(r.luminancia in 0f..1f)
+    @Test fun atmosferaTemFundoPretoETopoClaro() {
+        val px = PinturaFundo.pintar(Estilo.Atmosfera, listOf(intArrayOf(0, 0), intArrayOf(0, 255), intArrayOf(0, 0)), listOf(azul), listOf(0xB3CEEA))
+        assertEquals(0x000000, px[0] and 0xFFFFFF)
+        assertTrue(PinturaFundo.luminancia(px[1]) > PinturaFundo.luminancia(azul))
+    }
+
+    @Test fun vitralUsaTodasAsCoresEmZonasEOChumboEscuro() {
+        val n = 300
+        val posicao = IntArray(n) { it * 255 / (n - 1) }
+        val propria = IntArray(n) { 128 }
+        val luz = IntArray(n) { 160 }
+        val vidro = IntArray(n) { if (it % 10 == 0) 0 else 255 }
+        val px = PinturaFundo.pintar(Estilo.Vitral, listOf(posicao, propria, luz, vidro), listOf(verde, azul, vermelho), apoios)
+        // Começo verde, meio azul, fim vermelho (o canal mais forte de cada ponta).
+        fun dominante(c: Int) = listOf((c shr 16) and 255, (c shr 8) and 255, c and 255).let { l -> l.indexOf(l.max()) }
+        assertEquals(1, dominante(px[5]))
+        assertEquals(2, dominante(px[150 + 5]))
+        assertEquals(0, dominante(px[n - 5]))
+        px.filterIndexed { i, _ -> i % 10 == 0 }.forEach { assertTrue(PinturaFundo.luminancia(it) < 0.02f) }
+    }
+
+    @Test fun vitralDeUmaCorTemVariosTons() {
+        val n = 256
+        val px = PinturaFundo.pintar(Estilo.Vitral, listOf(IntArray(n) { it }, IntArray(n) { it }, IntArray(n) { 150 }, IntArray(n) { 255 }), listOf(verde), listOf(0xC4D3CA))
+        assertTrue(px.toSet().size > 40)
     }
 
     @Test fun todoEstiloTemMapa() {
@@ -74,11 +92,21 @@ class FundosMagicTest {
         for (l in "wubrgc") assertTrue(File("src/main/res/drawable/mana_$l.xml").isFile)
     }
 
+    @Test fun corDoTextoEhDoJogadorEFicaNaPartidaNova() {
+        val p = PartidaMagic.nova(FormatoMagic.Commander, 4)
+        assertFalse(p.jogadores[2].textoPreto)
+        val q = p.mudarTexto(2, true)
+        assertTrue(q.jogadores[2].textoPreto)
+        assertFalse(q.jogadores[1].textoPreto)
+        assertTrue(q.reiniciada().jogadores[2].textoPreto)
+    }
+
     @Test fun aparenciasAntigasContinuamLendo() {
-        fun ler(a: String) = Armazem.json.decodeFromString(JogadorMagic.serializer(), """{"nome":"A","vida":40,"aparencia":"$a"}""").aparencia
-        assertEquals(AparenciaMagic.Liso, ler("Chapada"))
-        assertEquals(AparenciaMagic.Fluida, ler("Neon"))
-        assertEquals(AparenciaMagic.Fluida, ler("Texturizada"))
-        assertEquals(AparenciaMagic.Vitral, ler("Vitral"))
+        fun ler(a: String) = Armazem.json.decodeFromString(JogadorMagic.serializer(), """{"nome":"A","vida":40,"aparencia":"$a"}""")
+        assertEquals(AparenciaMagic.Liso, ler("Chapada").aparencia)
+        assertEquals(AparenciaMagic.Fluida, ler("Neon").aparencia)
+        assertEquals(AparenciaMagic.Fluida, ler("Texturizada").aparencia)
+        assertEquals(AparenciaMagic.Vitral, ler("Vitral").aparencia)
+        assertFalse(ler("Vitral").textoPreto)
     }
 }

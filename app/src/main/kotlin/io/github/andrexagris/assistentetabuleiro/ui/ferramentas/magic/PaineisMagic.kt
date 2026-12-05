@@ -105,6 +105,8 @@ fun EditorPerfil(i: Int, partida: PartidaMagic, mudar: Atualizar) {
             },
         )
         if (j.aparencia == AparenciaMagic.Imagem) EscolherImagem(i, j.imagem, mudar)
+        Text("Cor do texto e dos símbolos", style = OdTema.tipografia.uiMedio, color = OdTema.cores.texto)
+        OdSegmentado(listOf(false to "Branco", true to "Preto"), j.textoPreto, { preto -> mudar { it.mudarTexto(i, preto) } })
     }
 }
 
