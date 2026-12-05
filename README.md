@@ -66,7 +66,7 @@ O visual vem do Open Design, o design system do autor, pela exportação de `tok
 - Baralho padrão: Public Domain and CC0 Playing Cards, de AustinGabriel, CC0 (`ferramentas/gerar_cartas_padrao.py`).
 - Moedas: a comemorativa do imperador Hongxian (Yuan Shikai), de 1916, em domínio público; e 2000 réis de D. Pedro II, de 1889, foto de Windrain (CC BY-SA 4.0). A de R$ 1 é a imagem do Banco Central, de 1998, em domínio público. As três estão em `arte/` e são recortadas por `ferramentas/recortar_moeda.py`. A de pixel art vem do ícone CC0 de 7Soul1 (`ferramentas/gerar_moeda_pixel.py`).
 - Dados: desenhos próprios, no estilo do Jogos Abertos.
-- Símbolos de mana: marcas d'água das terras básicas do [mtg-vectors](https://github.com/Investigamer/mtg-vectors), de Investigamer (MPL 2.0). Os SVGs originais ficam intactos em `arte/mana/` e viram VectorDrawables com `ferramentas/gerar_simbolos_mana.py`. Os símbolos são da Wizards of the Coast; o app não é oficial.
+- Símbolos do contador de vida (mana, guildas, escolas, famílias, clãs e cinco cores): marcas d'água do [mtg-vectors](https://github.com/Investigamer/mtg-vectors), de Investigamer (MPL 2.0). Os SVGs originais ficam intactos em `arte/simbolos/`; `ferramentas/gerar_simbolos.py` valida e gera o índice `assets/simbolos.json`. Os símbolos são da Wizards of the Coast; o app não é oficial.
 - Fundos do contador de vida: mapas em tons de cinza gerados por `ferramentas/gerar_fundos.py` (ruído com domain warping, névoa, Voronoi) e pintados no celular com as cores do deck.
 
 Os créditos completos estão em Configurações > Sobre o app > Licenças de código aberto.

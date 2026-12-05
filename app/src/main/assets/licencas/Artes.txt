@@ -52,11 +52,13 @@ Dados e roleta
   Desenhos próprios do projeto, sob a licença do app (GNU GPL 3.0). O visual dos dados segue o do Jogos
   Abertos, do mesmo autor e com a mesma licença. O som da roleta é gerado pelo próprio app.
 
-Símbolos de mana (contador de vida do Magic)
-  Marcas d'água das terras básicas (plains, island, swamp, mountain, forest e wastes) do repositório
+Símbolos do contador de vida do Magic
+  Símbolos de mana (marcas d'água das terras básicas e o incolor, "wastes"), guildas de Ravnica, escolas de
+  Strixhaven, famílias de New Capenna, clãs de Tarkir e a roda das cinco cores, do repositório
   Investigamer/mtg-vectors, versões otimizadas (svg/optimized/watermark, commit a20afba):
   https://github.com/Investigamer/mtg-vectors
   Licença Mozilla Public License 2.0 (veja "mtg-vectors" na lista de licenças). Os SVGs originais estão sem
-  modificação em arte/mana no código-fonte; o app usa o mesmo desenho convertido em VectorDrawable
-  (ferramentas/gerar_simbolos_mana.py). Os símbolos de mana e Magic: The Gathering são da Wizards of the Coast;
-  este app não é oficial nem tem ligação com a Wizards of the Coast.
+  modificação em arte/simbolos no código-fonte; o app desenha o mesmo caminho de cada um a partir de um índice
+  (assets/simbolos.json, gerado por ferramentas/gerar_simbolos.py). Os grupos de quatro cores não têm símbolo
+  oficial: o app mostra os quatro símbolos de mana juntos. Os símbolos e Magic: The Gathering são da Wizards of
+  the Coast; este app não é oficial nem tem ligação com a Wizards of the Coast.

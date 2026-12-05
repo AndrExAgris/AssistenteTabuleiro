@@ -214,6 +214,9 @@ private fun BotaoCentral(modifier: Modifier, aoClicar: () -> Unit) {
 
 private val TAMANHO_BOTAO_CENTRAL = 56.dp
 
+/** Largura das colunas de botões dos dois lados do bloco. */
+private val LARGURA_LADO = 58.dp
+
 /** Ícone de cada contador do lado direito. */
 fun iconeContador(c: ContadorMagic): ImageVector = when (c) {
     ContadorMagic.Monarca -> AtIcones.Crown
@@ -255,10 +258,13 @@ private fun BlocoJogador(
 
     BoxWithConstraints(Modifier.fillMaxSize().clip(forma)) {
         FundoJogador(fundo)
-        // A vida (até 3 algarismos) e os sinais ao lado precisam caber no centro, entre as colunas dos lados.
-        val larguraCentro = maxWidth - (if (partida.formato.comandante) 52.dp else 0.dp) - 52.dp - OdEspacos.e4
-        val tamVida: Dp = min(maxHeight * 0.42f, larguraCentro * 0.30f)
-        val estiloSinal = OdTema.tipografia.leitura.copy(fontSize = (tamVida.value * 0.5f).sp, shadow = sombra, fontWeight = FontWeight.SemiBold)
+        SimboloDoBloco(j)
+        // A vida e os sinais ao lado precisam caber no centro, entre as colunas dos lados. Com dois algarismos (o
+        // normal) o número pode ser maior; com três (100 ou mais, ou −10 para baixo) ele encolhe para caber.
+        val larguraCentro = maxWidth - (if (partida.formato.comandante) LARGURA_LADO else 0.dp) - LARGURA_LADO - OdEspacos.e2
+        val tresAlgarismos = j.vida >= 100 || j.vida <= -10
+        val tamVida: Dp = min(maxHeight * 0.54f, larguraCentro * if (tresAlgarismos) 0.36f else 0.48f)
+        val estiloSinal = OdTema.tipografia.leitura.copy(fontSize = (tamVida.value * 0.42f).sp, shadow = sombra, fontWeight = FontWeight.SemiBold)
 
         // "−" e "+": as metades inteiras do bloco são tocáveis; os sinais ficam desenhados ao lado do número.
         Row(Modifier.fillMaxSize()) {
@@ -275,10 +281,10 @@ private fun BlocoJogador(
                 style = OdTema.tipografia.leitura.copy(fontSize = (tamVida.value * 0.28f).sp, shadow = sombra), color = texto,
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("−", style = estiloSinal, color = texto, modifier = Modifier.padding(end = tamVida * 0.12f))
+                Text("−", style = estiloSinal, color = texto, modifier = Modifier.padding(end = tamVida * 0.08f))
                 val estiloVida = OdTema.tipografia.leituraDestaque.copy(fontSize = tamVida.value.sp, lineHeight = tamVida.value.sp, shadow = sombra, fontWeight = FontWeight.SemiBold)
                 Text(j.vida.toString(), style = estiloVida, color = texto, textAlign = TextAlign.Center, maxLines = 1)
-                Text("+", style = estiloSinal, color = texto, modifier = Modifier.padding(start = tamVida * 0.12f))
+                Text("+", style = estiloSinal, color = texto, modifier = Modifier.padding(start = tamVida * 0.08f))
             }
             Text(" ", style = OdTema.tipografia.leitura.copy(fontSize = (tamVida.value * 0.28f).sp))
         }
@@ -295,7 +301,7 @@ private fun BlocoJogador(
         // Lado esquerdo, no meio da altura: taxa e dano de comandante (só no Commander), compactos.
         if (partida.formato.comandante) {
             Column(
-                Modifier.align(Alignment.CenterStart).padding(start = OdEspacos.e1).width(52.dp),
+                Modifier.align(Alignment.CenterStart).padding(start = 2.dp).width(LARGURA_LADO),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -317,7 +323,7 @@ private fun BlocoJogador(
         }
         // Lado direito: só os contadores com valor, e o botão que abre todos.
         Column(
-            Modifier.align(Alignment.CenterEnd).fillMaxHeight().padding(end = OdEspacos.e1).width(52.dp).verticalScroll(rememberScrollState()),
+            Modifier.align(Alignment.CenterEnd).fillMaxHeight().padding(end = 2.dp).width(LARGURA_LADO).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -352,9 +358,9 @@ private fun BotaoLado(icone: ImageVector, valor: String, cor: Color, sombra: Sha
             .then(if (descricao != null) Modifier.semantics(mergeDescendants = true) { contentDescription = descricao } else Modifier),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
     ) {
-        Icon(icone, null, Modifier.size(if (compacto) 17.dp else 22.dp), tint = cor)
+        Icon(icone, null, Modifier.size(if (compacto) 24.dp else 30.dp), tint = cor)
         if (valor.isNotEmpty()) {
-            val estilo = if (compacto) OdTema.tipografia.uiPequeno else OdTema.tipografia.uiMedio
+            val estilo = if (compacto) OdTema.tipografia.uiMedio else OdTema.tipografia.uiTitulo
             Text(valor, style = estilo.copy(shadow = sombra, fontWeight = FontWeight.SemiBold), color = cor, maxLines = 1)
         }
     }
@@ -372,7 +378,7 @@ private fun BotaoMana(mana: List<Int>, cor: Color, sombra: Shadow, modifier: Mod
             .semantics(mergeDescendants = true) { contentDescription = descricao },
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
     ) {
-        Canvas(Modifier.size(24.dp)) {
+        Canvas(Modifier.size(32.dp)) {
             val r = size.minDimension * 0.15f
             val raio = size.minDimension / 2 - r
             CorMagic.entries.forEachIndexed { k, c ->
@@ -385,7 +391,7 @@ private fun BotaoMana(mana: List<Int>, cor: Color, sombra: Shadow, modifier: Mod
                 drawCircle(cor.copy(alpha = 0.6f), r, o, style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
             }
         }
-        if (total > 0) Text(total.toString(), style = OdTema.tipografia.uiMedio.copy(shadow = sombra, fontWeight = FontWeight.SemiBold), color = cor, maxLines = 1)
+        if (total > 0) Text(total.toString(), style = OdTema.tipografia.uiTitulo.copy(shadow = sombra, fontWeight = FontWeight.SemiBold), color = cor, maxLines = 1)
     }
 }
 

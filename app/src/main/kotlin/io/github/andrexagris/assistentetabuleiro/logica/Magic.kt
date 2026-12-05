@@ -112,9 +112,27 @@ data class JogadorMagic(
     val imagem: String? = null,
     /** Texto e símbolos do bloco em preto (o padrão é branco). O jogador escolhe no perfil. */
     val textoPreto: Boolean = false,
+    /**
+     * Símbolo atrás da vida (id do índice de símbolos), independente das cores e do estilo. null = automático (o
+     * símbolo de mana da cor no Liso de uma cor); "nenhum" = sem símbolo.
+     */
+    val simbolo: String? = null,
 ) {
     val taxa get() = 2 * lancamentos
     fun contador(c: ContadorMagic) = contadores[c] ?: 0
+}
+
+/** Valor de [JogadorMagic.simbolo] para "sem símbolo" (null é o automático). */
+const val SEM_SIMBOLO = "nenhum"
+
+/**
+ * O símbolo que aparece atrás da vida (id do índice de símbolos): o escolhido; sem escolha (automático), o símbolo de
+ * mana da cor no Liso de uma cor (também o incolor) e nenhum nos outros casos.
+ */
+fun simboloEfetivo(j: JogadorMagic): String? = when (val s = j.simbolo) {
+    SEM_SIMBOLO -> null
+    null -> CoresDeck.combinacao(j.cores).ordem.singleOrNull()?.takeIf { j.aparencia == AparenciaMagic.Liso }?.letra?.lowercase()
+    else -> s
 }
 
 /** Por que um jogador está derrotado (ou null). */
@@ -222,11 +240,15 @@ data class PartidaMagic(
         jogadores = jogadores.mapIndexed { k, j -> if (k == i) j.copy(textoPreto = preto) else j },
     )
 
+    fun mudarSimbolo(i: Int, simbolo: String?) = copy(
+        jogadores = jogadores.mapIndexed { k, j -> if (k == i) j.copy(simbolo = simbolo) else j },
+    )
+
     fun mudarImagem(i: Int, arquivo: String?) = copy(
         jogadores = jogadores.mapIndexed { k, j -> if (k == i) j.copy(imagem = arquivo, aparencia = if (arquivo != null) AparenciaMagic.Imagem else j.aparencia) else j },
     )
 
-    /** Mesmos jogadores (nome, cores, aparência e cor do texto) e formato, tudo zerado. */
+    /** Mesmos jogadores (nome, cores, aparência, cor do texto e símbolo) e formato, tudo zerado. */
     fun reiniciada() = nova(formato, n, this)
 
     companion object {
@@ -245,6 +267,7 @@ data class PartidaMagic(
                         aparencia = velho?.aparencia ?: AparenciaMagic.Fluida,
                         imagem = velho?.imagem,
                         textoPreto = velho?.textoPreto ?: false,
+                        simbolo = velho?.simbolo,
                     )
                 },
             )

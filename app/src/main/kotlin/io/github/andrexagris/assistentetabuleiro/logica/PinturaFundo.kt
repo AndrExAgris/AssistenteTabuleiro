@@ -65,15 +65,14 @@ object PinturaFundo {
     /** Tinta, vidro ou fumaça de uma cor: a principal; a quase preta é puxada para o apoio, senão some no escuro. */
     private fun viva(p: FloatArray, a: FloatArray) = if (luminancia(argb(p)) < 0.03f) mix(p, a, 0.35f) else p
 
-    private val BRANCO_VEIO = floatArrayOf(0.96f, 0.95f, 0.92f)
     private val CHUMBO = floatArrayOf(0.10f, 0.095f, 0.11f)
 
     /**
-     * Tinta marmorizada (óleo e água): cada faixa na sua cor, com borda suave de poucos pixels; o tom em camadas
-     * (escurece até a metade ou clareia para o apoio) e veios finos claros ou escuros nas divisas.
+     * Tinta marmorizada: cada cor na sua região, com borda suave de poucos pixels, e o tom em camadas (escurece até a
+     * metade ou clareia para o apoio).
      */
     private fun marmore(canais: List<IntArray>, p: List<FloatArray>, a: List<FloatArray>): IntArray {
-        val (cores, tom, divisa, veio) = canais
+        val (cores, tom, divisa) = canais
         val n = p.size
         return IntArray(cores.size) {
             val i1 = cor1(cores[it], n)
@@ -81,10 +80,7 @@ object PinturaFundo {
             val m = 0.5f + 0.5f * smoothstep(0f, 1f, divisa[it] / 255f)
             val base = mix(p[i2], p[i1], m)
             val t = tom[it] / 255f
-            var c = if (t < 0.5f) mix(base, vezes(base, 0.5f), (0.5f - t) * 2 * 0.75f) else mix(base, mix(a[i2], a[i1], m), (t - 0.5f) * 2 * 0.6f)
-            val v = veio[it] / 255f
-            c = if (v > 0.5f) mix(c, BRANCO_VEIO, (v - 0.5f) * 2 * 0.85f) else mix(c, vezes(c, 0.18f), (0.5f - v) * 2 * 0.85f)
-            argb(c)
+            argb(if (t < 0.5f) mix(base, vezes(base, 0.5f), (0.5f - t) * 2 * 0.75f) else mix(base, mix(a[i2], a[i1], m), (t - 0.5f) * 2 * 0.6f))
         }
     }
 

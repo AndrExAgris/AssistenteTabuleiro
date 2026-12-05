@@ -2,6 +2,9 @@ package io.github.andrexagris.assistentetabuleiro
 
 import io.github.andrexagris.assistentetabuleiro.dados.Armazem
 import io.github.andrexagris.assistentetabuleiro.logica.AparenciaMagic
+import io.github.andrexagris.assistentetabuleiro.logica.CorMagic
+import io.github.andrexagris.assistentetabuleiro.logica.SEM_SIMBOLO
+import io.github.andrexagris.assistentetabuleiro.logica.simboloEfetivo
 import io.github.andrexagris.assistentetabuleiro.logica.FormatoMagic
 import io.github.andrexagris.assistentetabuleiro.logica.JogadorMagic
 import io.github.andrexagris.assistentetabuleiro.logica.PartidaMagic
@@ -12,6 +15,9 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 
 class FundosMagicTest {
     private val verde = 0x00733E
@@ -37,21 +43,17 @@ class FundosMagicTest {
     /** 1º canal empacotado: 10 * (5 * cor1 + cor2). */
     private fun empacotado(c1: Int, c2: Int) = 10 * (5 * c1 + c2)
 
-    @Test fun marmoreTemFaixasNitidasEVeios() {
-        val n = 4
-        // Longe da divisa (distância 255) e sem veio (128), com tom neutro: a cor pura de cada faixa.
+    @Test fun marmoreTemCadaCorNaSuaRegiao() {
+        // Longe da divisa (distância 255), com tom neutro: a cor pura de cada região; em cima da divisa, metade de cada.
         val px = PinturaFundo.pintar(
             Estilo.Marmore,
-            listOf(intArrayOf(empacotado(0, 1), empacotado(2, 1), empacotado(0, 1), empacotado(0, 1)), IntArray(n) { 128 }, intArrayOf(255, 255, 255, 0), intArrayOf(128, 128, 255, 128)),
+            listOf(intArrayOf(empacotado(0, 1), empacotado(2, 1), empacotado(0, 1)), IntArray(3) { 128 }, intArrayOf(255, 255, 0)),
             listOf(verde, azul, vermelho), apoios,
         )
         val c = cores(px)
         assertTrue(perto(verde, c[0]))
         assertTrue(perto(vermelho, c[1]))
-        // Veio claro: bem mais claro que a tinta.
-        assertTrue(PinturaFundo.luminancia(c[2]) > 0.6f)
-        // Em cima da divisa: metade de cada cor.
-        assertTrue(!perto(verde, c[3]) && !perto(azul, c[3]))
+        assertTrue(!perto(verde, c[2]) && !perto(azul, c[2]))
     }
 
     @Test fun atmosferaTemFundoPretoETopoClaro() {
@@ -88,8 +90,35 @@ class FundosMagicTest {
         }
     }
 
-    @Test fun simbolosDeManaExistem() {
-        for (l in "wubrgc") assertTrue(File("src/main/res/drawable/mana_$l.xml").isFile)
+    @Test fun indiceDeSimbolosEstaCompleto() {
+        val indice = Armazem.json.parseToJsonElement(File("src/main/assets/simbolos.json").readText()).jsonObject
+        val simbolos = indice.getValue("simbolos").jsonArray.map { it.jsonObject }
+        val ids = simbolos.map { it.getValue("id").jsonPrimitive.content }
+        val esperados = listOf("w", "u", "b", "r", "g", "c") +
+            listOf("azorius", "dimir", "rakdos", "gruul", "selesnya", "orzhov", "izzet", "golgari", "boros", "simic") +
+            listOf("lorehold", "prismari", "quandrix", "silverquill", "witherbloom") +
+            listOf("brokers", "cabaretti", "maestros", "obscura", "riveteers") +
+            listOf("abzan", "jeskai", "sultai", "mardu", "temur") +
+            listOf("yore", "glint", "dune", "ink", "witch", "wubrg")
+        assertEquals(esperados, ids)
+        simbolos.forEach { s ->
+            val composto = s["composto"]?.jsonArray?.map { it.jsonPrimitive.content }
+            if (composto != null) assertTrue(composto.all { it in ids })
+            else assertTrue("Falta o original de ${s["id"]}", File("../arte/simbolos/" + s.getValue("arquivo").jsonPrimitive.content).isFile)
+        }
+    }
+
+    @Test fun simboloAutomaticoSoNoLisoDeUmaCor() {
+        val j = JogadorMagic("A", setOf(CorMagic.G), vida = 40, aparencia = AparenciaMagic.Liso)
+        assertEquals("g", simboloEfetivo(j))
+        assertEquals("c", simboloEfetivo(j.copy(cores = setOf(CorMagic.C))))
+        assertEquals(null, simboloEfetivo(j.copy(cores = setOf(CorMagic.G, CorMagic.U))))
+        assertEquals(null, simboloEfetivo(j.copy(aparencia = AparenciaMagic.Vitral)))
+        // Escolhido: vale em qualquer estilo e cor; "nenhum" tira até o automático.
+        assertEquals("izzet", simboloEfetivo(j.copy(aparencia = AparenciaMagic.Vitral, simbolo = "izzet")))
+        assertEquals(null, simboloEfetivo(j.copy(simbolo = SEM_SIMBOLO)))
+        val p = PartidaMagic.nova(FormatoMagic.Commander, 4).mudarSimbolo(1, "boros")
+        assertEquals("boros", p.reiniciada().jogadores[1].simbolo)
     }
 
     @Test fun corDoTextoEhDoJogadorEFicaNaPartidaNova() {

@@ -4,7 +4,6 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.util.LruCache
-import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -15,21 +14,16 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
-import io.github.andrexagris.assistentetabuleiro.R
 import io.github.andrexagris.assistentetabuleiro.logica.AparenciaMagic
 import io.github.andrexagris.assistentetabuleiro.logica.CorMagic
 import io.github.andrexagris.assistentetabuleiro.logica.CoresDeck
@@ -66,29 +60,6 @@ fun corApoio(c: CorMagic): Color = when (c) {
     CorMagic.R -> Color(0xFFEB9F82)
     CorMagic.G -> Color(0xFFC4D3CA)
     CorMagic.C -> Color(0xFFCAC5C0)
-}
-
-/**
- * Fundo do Liso de uma cor: o tom de apoio com a saturação aumentada (o apoio puro ficava apagado demais). Preto e
- * incolor são cinzas e ficam como estão.
- */
-fun corFundoLiso(c: CorMagic): Color = when (c) {
-    CorMagic.W -> Color(0xFFEECE79)
-    CorMagic.U -> Color(0xFF75AAE1)
-    CorMagic.R -> Color(0xFFE27C55)
-    CorMagic.G -> Color(0xFF80CB9E)
-    else -> corApoio(c)
-}
-
-/** Símbolo de mana de cada cor (res/drawable/mana_*.xml, gerados de arte/mana por ferramentas/gerar_simbolos_mana.py). */
-@DrawableRes
-fun simboloMana(c: CorMagic): Int = when (c) {
-    CorMagic.W -> R.drawable.mana_w
-    CorMagic.U -> R.drawable.mana_u
-    CorMagic.B -> R.drawable.mana_b
-    CorMagic.R -> R.drawable.mana_r
-    CorMagic.G -> R.drawable.mana_g
-    CorMagic.C -> R.drawable.mana_c
 }
 
 /** Texto e ícones do bloco: branco ou preto, como o jogador escolheu no perfil. */
@@ -147,37 +118,14 @@ fun FundoJogador(fundo: FundoBloco) {
     when {
         img != null -> Box(Modifier.fillMaxSize()) {
             Image(img, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-            // Atmosférico: a fumaça se dissolve no preto nas bordas do bloco, seja qual for o formato dele (o mapa
-            // quadrado é cortado pelo meio, então as bordas pretas dele nem sempre aparecem).
-            if (fundo.aparencia == AparenciaMagic.Atmosferica) Canvas(Modifier.fillMaxSize()) {
-                // Uma elipse do tamanho do bloco: transparente no meio, preta nas bordas (sem quinas).
-                val m = size.minDimension
-                scale(size.width / m, size.height / m, pivot = center) {
-                    val preto = Color.Black
-                    drawRect(
-                        Brush.radialGradient(
-                            0f to Color.Transparent, 0.55f to Color.Transparent, 0.78f to preto.copy(alpha = 0.45f),
-                            0.94f to preto.copy(alpha = 0.92f), 1f to preto, center = center, radius = m * 0.56f,
-                        ),
-                        topLeft = Offset(-size.width, -size.height), size = size * 3f,
-                    )
-                }
-            }
             if (fundo.aparencia == AparenciaMagic.Imagem) {
                 // Véu leve no tom oposto ao texto, para o número ler bem sobre fotos cheias de detalhe.
                 val veu = if (fundo.textoPreto) Color(0x33FFFFFF) else Color(0x33000000)
                 Box(Modifier.fillMaxSize().background(veu))
             }
         }
-        fundo.ordem.size == 1 -> {
-            val c = fundo.ordem[0]
-            Box(Modifier.fillMaxSize().background(corFundoLiso(c)), contentAlignment = Alignment.Center) {
-                Image(
-                    painterResource(simboloMana(c)), null, Modifier.fillMaxSize(0.62f),
-                    contentScale = ContentScale.Fit, colorFilter = ColorFilter.tint(corMana(c)),
-                )
-            }
-        }
+        // Liso de uma cor: a cor principal no bloco todo (o símbolo, por cima, é desenhado à parte: SimboloDoBloco).
+        fundo.ordem.size == 1 -> Box(Modifier.fillMaxSize().background(corMana(fundo.ordem[0])))
         else -> {
             val cores = fundo.ordem.map(::corMana)
             Canvas(Modifier.fillMaxSize()) {

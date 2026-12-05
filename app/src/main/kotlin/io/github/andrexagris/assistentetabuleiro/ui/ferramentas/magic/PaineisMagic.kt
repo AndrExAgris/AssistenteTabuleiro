@@ -17,6 +17,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -63,10 +66,20 @@ import io.github.andrexagris.opendesign.OdTema
 import io.github.andrexagris.opendesign.OdTipoBotao
 
 @Composable
-fun EditorPerfil(i: Int, partida: PartidaMagic, mudar: Atualizar) {
+fun EditorPerfil(i: Int, partida: PartidaMagic, mudar: Atualizar, previa: Boolean = false) {
     val j = partida.jogadores[i]
     val lista by rememberJogadores()
     var nome by remember(i) { mutableStateOf(j.nome) }
+    var escolhendoSimbolo by remember(i) { mutableStateOf(false) }
+    if (escolhendoSimbolo) {
+        Column(verticalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
+            OdBotao("Voltar ao perfil", { escolhendoSimbolo = false }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Secundario, icone = AtIcones.ArrowBackUp)
+            AtAjuda("O símbolo fica atrás da vida, na cor inversa à do texto. Vale com qualquer cor e estilo.")
+            EscolhaSimbolo(j) { id -> mudar { it.mudarSimbolo(i, id) }; escolhendoSimbolo = false }
+        }
+        return
+    }
+    val contexto = LocalContext.current
     Column(verticalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
         OutlinedTextField(
             value = nome, onValueChange = { nome = it; if (it.isNotBlank()) mudar { p -> p.perfil(i, it.trim(), p.jogadores[i].cores) } },
@@ -81,21 +94,24 @@ fun EditorPerfil(i: Int, partida: PartidaMagic, mudar: Atualizar) {
             }
         }
         Text("Cores do deck", style = OdTema.tipografia.uiMedio, color = OdTema.cores.texto)
-        Row(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e1)) {
-            CorMagic.entries.forEach { cor ->
-                SimboloMana(cor, cor in j.cores && !(cor == CorMagic.C && j.cores.size > 1)) {
+        // Sem o incolor como opção: nenhuma cor marcada já é incolor. No lugar dele, o botão do símbolo.
+        Row(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e1), verticalAlignment = Alignment.CenterVertically) {
+            CorMagic.coloridas.forEach { cor ->
+                SimboloMana(cor, cor in j.cores) {
                     mudar { p -> p.perfil(i, p.jogadores[i].nome, CoresDeck.alternar(p.jogadores[i].cores, cor)) }
                 }
             }
+            OdBotao("Símbolo", { escolhendoSimbolo = true }, Modifier.weight(1f), tipo = OdTipoBotao.Secundario)
         }
         Text(CoresDeck.combinacao(j.cores).nome, style = OdTema.tipografia.uiSubtitulo, color = OdTema.cores.texto)
+        AtAjuda("Símbolo: " + nomeSimbolo(contexto, j))
         Text("Aparência do bloco", style = OdTema.tipografia.uiMedio, color = OdTema.cores.texto)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
             AparenciaMagic.entries.forEach { a -> AtChip(a.nome, j.aparencia == a, { mudar { it.mudarAparencia(i, a) } }, marca = false) }
         }
         AtAjuda(
             when (j.aparencia) {
-                AparenciaMagic.Liso -> if (CoresDeck.combinacao(j.cores).ordem.size == 1) "O tom claro da cor com o símbolo de mana grande."
+                AparenciaMagic.Liso -> if (CoresDeck.combinacao(j.cores).ordem.size == 1) "A cor principal no bloco todo, com o símbolo de mana."
                 else "Degradê diagonal entre as cores do deck, numa direção sorteada a cada vez que o contador abre."
                 AparenciaMagic.Marmorizada -> "Redemoinhos de tinta líquida nas cores do deck."
                 AparenciaMagic.Atmosferica -> "Névoa suave das cores, como fumaça ou nuvens."
@@ -107,6 +123,27 @@ fun EditorPerfil(i: Int, partida: PartidaMagic, mudar: Atualizar) {
         if (j.aparencia == AparenciaMagic.Imagem) EscolherImagem(i, j.imagem, mudar)
         Text("Cor do texto e dos símbolos", style = OdTema.tipografia.uiMedio, color = OdTema.cores.texto)
         OdSegmentado(listOf(false to "Branco", true to "Preto"), j.textoPreto, { preto -> mudar { it.mudarTexto(i, preto) } })
+        AtAjuda(if (j.textoPreto) "Vida, nome e botões em preto; o símbolo de fundo em branco." else "Vida, nome e botões em branco; o símbolo de fundo em preto.")
+        if (previa) PreviaBloco(i, j)
+    }
+}
+
+/** Prévia do bloco com as cores, o estilo, o símbolo e a cor do texto escolhidos (só no pop-up do perfil). */
+@Composable
+private fun PreviaBloco(i: Int, j: io.github.andrexagris.assistentetabuleiro.logica.JogadorMagic) {
+    val fundo = rememberFundo(j, i)
+    val texto = corTexto(j)
+    val sombra = sombraTexto(texto)
+    Box(
+        Modifier.padding(top = OdEspacos.e2).fillMaxWidth().aspectRatio(2f).clip(RoundedCornerShape(OdEspacos.e2))
+            .semantics { contentDescription = "Prévia do bloco de ${j.nome}" },
+    ) {
+        FundoJogador(fundo)
+        SimboloDoBloco(j)
+        Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(j.nome, style = OdTema.tipografia.uiMedio.copy(shadow = sombra, fontWeight = FontWeight.SemiBold), color = texto, maxLines = 1)
+            Text("40", style = OdTema.tipografia.leituraDestaque.copy(fontSize = 64.sp, lineHeight = 64.sp, shadow = sombra, fontWeight = FontWeight.SemiBold), color = texto)
+        }
     }
 }
 

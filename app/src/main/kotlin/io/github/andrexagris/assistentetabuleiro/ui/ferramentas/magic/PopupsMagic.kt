@@ -104,7 +104,7 @@ fun PopupMesa(titulo: String, aoFechar: () -> Unit, graus: Int = 0, rolar: Boole
 @Composable
 fun PopupPerfil(i: Int, partida: PartidaMagic, mudar: Atualizar, aoFechar: () -> Unit) {
     val j = partida.jogadores.getOrNull(i) ?: return aoFechar()
-    PopupMesa("Perfil de ${j.nome}", aoFechar) { EditorPerfil(i, partida, mudar) }
+    PopupMesa("Perfil de ${j.nome}", aoFechar) { EditorPerfil(i, partida, mudar, previa = true) }
 }
 
 /** Marcadores do jogador, num pop-up grande. No bloco só aparecem os que têm valor. */

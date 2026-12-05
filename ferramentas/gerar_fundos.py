@@ -6,10 +6,9 @@ cores) e guarda o resultado como imagem parada. Assim nenhum ruído é calculado
 Cada mapa é uma imagem em tons de cinza com os canais empilhados (LADO de largura, LADO por canal de altura). Os que
 guardam índices são WebP sem perda (todos, hoje).
 
-- marmore_nN_V (um conjunto por número de cores): 1º = 10 * (5 * cor1 + cor2) (a cor da faixa e a do outro lado da
-  divisa mais perto), 2º = tom (camadas), 3º = distância até a divisa, 4º = veio (128 = nenhum; acima claro, abaixo
-  escuro).
-- atmosfera_nN_V: 1º = cores empacotadas como no mármore, 2º = luz da fumaça (0 = fundo preto), 3º = mistura com a
+- marmore_nN_V (um conjunto por número de cores): 1º = 10 * (5 * cor1 + cor2) (a cor da região e a do outro lado da
+  divisa mais perto), 2º = tom (camadas), 3º = distância até a divisa.
+- atmosfera_nN_V: 1º = cores empacotadas como no mármore, 2º = luz da fumaça (0 = preto), 3º = mistura com a
   cor vizinha (255 = metade de cada).
 - vitral_V: 1º = posição da peça no degradê de cores (com N cores, cada cor fica com a mesma quantidade de peças),
   2º = variação própria da peça (brilho e saturação), 3º = luz dentro da peça, 4º = vidro (255) ou chumbo (0).
@@ -134,53 +133,57 @@ def vizinha_pela_divisa(rotulo, cores_rot):
 
 
 # ---------------------------------------------------------------- tinta marmorizada
+def centros_por_cor(n, r, distancia):
+    """Um centro por cor em volta do meio do quadrado (toda cor aparece também nas faixas cortadas pelo meio)."""
+    giro = r.random() * 2 * np.pi
+    return [(0.5 + distancia * np.cos(giro + k * 2 * np.pi / n + (r.random() - 0.5) * 0.4),
+             0.5 + distancia * np.sin(giro + k * 2 * np.pi / n + (r.random() - 0.5) * 0.4)) for k in range(n)]
+
+
 def marmore(n, semente):
     """
-    Óleo e água: faixas de tinta empurradas por um domain warping forte e por redemoinhos, com divisas nítidas.
-    Cada faixa tem a cor (as cores se repetem em ciclo), camadas de tom que seguem o fluxo e veios finos nas divisas.
-    Canais: 1º cores (empacotadas), 2º tom, 3º distância à divisa (borda suave), 4º veio (128 = nenhum).
+    Tinta marmorizada organizada como o vitral e o atmosférico: cada cor na sua região, com divisas onduladas e
+    redemoinhos que deixam só uma leve invasão de uma cor na vizinha. Dentro de cada cor, camadas mais claras e mais
+    escuras correndo junto do fluxo, como tinta acrílica. Sem veios.
+    Canais: 1º cores (empacotadas), 2º tom, 3º distância à divisa (borda suave).
     """
     r = np.random.default_rng(semente)
     x, y = grade()
-    rs = [Perlin(semente * 10 + k) for k in range(8)]
-    # Duas camadas de distorção (cada uma com dois fbm independentes).
-    qx = fbm(rs[0], x * 1.3, y * 1.3, oitavas=4)
-    qy = fbm(rs[1], x * 1.3 + 5.2, y * 1.3 + 1.3, oitavas=4)
-    px = x + 0.36 * qx
-    py = y + 0.36 * qy
-    wx = fbm(rs[2], px * 2.0 + 1.7, py * 2.0 + 9.2, oitavas=4)
-    wy = fbm(rs[3], px * 2.0 + 8.3, py * 2.0 + 2.8, oitavas=4)
-    px = px + 0.20 * wx
-    py = py + 0.20 * wy
-    # Redemoinhos: giram o plano em volta de alguns centros, mais forte perto deles.
-    for _ in range(5):
-        cx, cy = 0.1 + 0.8 * r.random(), 0.1 + 0.8 * r.random()
-        forca = (0.5 + 0.5 * r.random()) * r.choice([-1, 1]) * 4.5
-        raio = 0.09 + 0.12 * r.random()
+    rs = [Perlin(semente * 10 + k) for k in range(6)]
+    # Duas camadas de distorção, mais fracas que as de antes: as regiões continuam inteiras.
+    qx = fbm(rs[0], x * 1.6, y * 1.6, oitavas=4)
+    qy = fbm(rs[1], x * 1.6 + 5.2, y * 1.6 + 1.3, oitavas=4)
+    px = x + 0.14 * qx
+    py = y + 0.14 * qy
+    wx = fbm(rs[2], px * 3.0 + 1.7, py * 3.0 + 9.2, oitavas=4)
+    wy = fbm(rs[3], px * 3.0 + 8.3, py * 3.0 + 2.8, oitavas=4)
+    px = px + 0.07 * wx
+    py = py + 0.07 * wy
+    # Redemoinhos pequenos: puxam fios de uma cor para dentro da vizinha.
+    for _ in range(4):
+        cx, cy = 0.15 + 0.7 * r.random(), 0.15 + 0.7 * r.random()
+        forca = (0.6 + 0.4 * r.random()) * r.choice([-1, 1]) * 3.0
+        raio = 0.07 + 0.07 * r.random()
         dx, dy = px - cx, py - cy
         t = forca * np.exp(-(dx * dx + dy * dy) / raio ** 2)
-        c, s = np.cos(t), np.sin(t)
-        px, py = cx + dx * c - dy * s, cy + dx * s + dy * c
+        c, s_ = np.cos(t), np.sin(t)
+        px, py = cx + dx * c - dy * s_, cy + dx * s_ + dy * c
+    if n == 1:
+        c1 = c2 = np.zeros(x.shape, int)
+        dist = np.full(x.shape, 99.0)
+    else:
+        centros = centros_por_cor(n, r, 0.26)
+        # Cada cor empurra a divisa com um ruído próprio: bordas onduladas, com dentes e fios entrando na vizinha.
+        d = np.stack([np.hypot(px - cx, py - cy) + 0.16 * fbm(Perlin(semente * 10 + 30 + k), px * 1.3, py * 1.3, oitavas=3) + 0.07 * fbm(Perlin(semente * 10 + 20 + k), px * 3.6, py * 3.6, oitavas=5) for k, (cx, cy) in enumerate(centros)])
+        c1 = np.argmin(d, axis=0)
+        dist, c2 = vizinha_pela_divisa(c1, lambda rot: rot)
+    # Camadas de tom: faixas finas que seguem o fluxo (uma direção por variação), mais um ruído fino.
     a = r.random() * np.pi
     f = px * np.cos(a) + py * np.sin(a)
-    faixas = 4 if n == 1 else 2 * n + 1
-    u = f * faixas + r.random()
-    s = np.floor(u).astype(int)
-    s -= s.min()
-    cor_de = (lambda rot: np.zeros_like(rot)) if n == 1 else (lambda rot: rot % n)
-    c1 = cor_de(s)
-    dist, c2 = vizinha_pela_divisa(s, cor_de)
-    # Tom: cada faixa com o seu, e camadas mais claras e mais escuras correndo junto do fluxo.
-    tom_faixa = r.random(s.max() + 1)
-    sub = u * 3.0 + 0.9 * fbm(rs[4], px * 3, py * 3, oitavas=4)
-    camada = np.abs((sub % 1.0) - 0.5) * 2  # triangular
-    tom = 0.5 + 0.30 * (tom_faixa[s] - 0.5) + 0.22 * (camada - 0.5) + 0.12 * fbm(rs[5], px * 8, py * 8, oitavas=4)
-    # Veios: finos, de largura variável, claros ou escuros conforme o trecho da divisa.
-    largura = 0.9 + 1.8 * normalizar(fbm(rs[6], x * 6, y * 6, oitavas=3))
-    perfil = np.exp(-(dist / largura) ** 2) * (dist < 9)
-    sinal = np.sign(fbm(rs[7], x * 2.5, y * 2.5, oitavas=3) + 0.15)
-    veio = 0.5 + 0.5 * sinal * perfil * (0.6 + 0.4 * normalizar(fbm(rs[6], x * 14, y * 14, oitavas=2)))
-    return [empacotar(c1, c2), byte(np.clip(tom, 0, 1)), byte(np.clip(dist / 2.5, 0, 1)), byte(veio)]
+    sub = f * 9.0 + 1.1 * fbm(rs[4], px * 2.5, py * 2.5, oitavas=4)
+    camada = np.abs((sub % 1.0) - 0.5) * 2
+    tom = 0.5 + 0.26 * (camada - 0.5) + 0.14 * fbm(rs[5], px * 7, py * 7, oitavas=4)
+    return [empacotar(c1, c2), byte(np.clip(tom, 0, 1)), byte(np.clip(dist / 2.5, 0, 1))]
 
 
 # ---------------------------------------------------------------- atmosférico
@@ -197,14 +200,14 @@ def atmosfera(n, semente):
     if n == 1:
         centros = [(0.5 + 0.18 * np.cos(t), 0.5 + 0.18 * np.sin(t)) for t in r.random() * 6.28 + np.arange(3) * 2.09]
         cores = [0, 0, 0]
-        raio = 0.40
+        raio = 0.62
     else:
         giro = r.random() * 2 * np.pi
         dist_c = 0.24 if n <= 3 else 0.27
         centros = [(0.5 + dist_c * np.cos(giro + k * 2 * np.pi / n + (r.random() - 0.5) * 0.4),
                     0.5 + dist_c * np.sin(giro + k * 2 * np.pi / n + (r.random() - 0.5) * 0.4)) for k in range(n)]
         cores = list(range(n))
-        raio = 0.46 if n <= 3 else 0.42
+        raio = 0.62 if n <= 3 else 0.56
     wx = fbm(rs[0], x * 2.2, y * 2.2, oitavas=4) * 0.10
     wy = fbm(rs[1], x * 2.2 + 4.1, y * 2.2 + 7.7, oitavas=4) * 0.10
     infl = np.stack([np.exp(-((x + wx - cx) ** 2 + (y + wy - cy) ** 2) / raio ** 2) for cx, cy in centros])
@@ -215,7 +218,8 @@ def atmosfera(n, semente):
     fino = normalizar(billow(rs[3], (x + 0.3 * wx) * 5.0, (y + 0.3 * wy) * 5.0, oitavas=6))
     b = 0.68 * grande + 0.32 * fino
     altura = uniao * 1.15 + (b - 0.5) * 0.95
-    dens = np.clip((altura - 0.30) / 0.55, 0, 1)
+    # A fumaça cobre a área toda: o preto só aparece no fundo dos vincos mais fundos.
+    dens = np.clip((altura - 0.05) / 0.55, 0, 1)
     dens = dens * dens * (3 - 2 * dens)
     # Luz: normais do relevo (densidade + bolhas), luz de cima à esquerda, e oclusão nas reentrâncias.
     h = dens * 0.45 + (0.75 * grande + 0.25 * fino) * dens
