@@ -52,7 +52,9 @@ ferramentas/               gerar_fundos.py (mapas dos fundos; numpy, scipy e Pil
 - Símbolo de fundo (`JogadorMagic.simbolo`, `Simbolos.kt`): independente das cores e do estilo, escolhido no botão "Símbolo" do perfil (no lugar do incolor, que deixou de ser opção: nenhuma cor = incolor). null = automático (`simboloEfetivo`: o de mana no Liso de uma cor), "nenhum" = sem símbolo. Os grupos de quatro cores não têm símbolo oficial: são compostos dos quatro de mana.
 - O pop-up do perfil mostra uma prévia do bloco (`EditorPerfil(previa = true)`); a lista de jogadores do menu central não.
 - Vida: só um círculo em volta do "−" e do "+" muda a vida (`CirculoVida`, `toqueSegurar(circulo = true)`), centrado no sinal medido depois do layout; os botões dos lados ficam por cima. Antes eram as metades do bloco, e um toque perto da taxa mudava a vida.
-- O símbolo de fundo tem contorno de 1 dp na cor do texto.
+- Contorno no tom oposto ao do texto (`corContorno`, `Contorno.kt`: `TextoContornado` e `IconeContornado`) em vida, sinais, variação, nome, botões dos lados e mana; o símbolo de fundo (que já é do tom oposto) tem contorno de 1 dp na cor do texto.
+- Borda de 3 dp na cor do texto em cada bloco, com um fio de 1 dp do contorno por dentro (`BORDA_BLOCO`; sugestão de um jogador, em teste).
+- Ícones dos lados de 38 dp (taxa e dano 32 dp); a taxa tem o número em cima do ícone. A variação da vida fica embaixo do número (em cima encostava no nome). O tamanho da vida está aprovado: não mexer (`LARGURA_LADO` entra na conta).
 - **Nenhuma animação** em nenhuma aparência (o André pediu: gasta bateria). Nada rodando parado: `toqueSegurar` só trabalha com o dedo na tela; a variação some com um único `delay`.
 - Mudanças sempre pela forma funcional `mudar { it.mudarVida(i, d) }`, para dois toques simultâneos não se atropelarem.
 - `Pedir60Hz()` escolhe o modo de tela mais perto de 60 Hz enquanto a tela está aberta.
@@ -68,7 +70,7 @@ ferramentas/               gerar_fundos.py (mapas dos fundos; numpy, scipy e Pil
 - O baralho "Padrão" do app é o `Baralho.Frances` no código (o nome do enum fica, porque está salvo).
 - 7 Wonders: pontuação em páginas (`PontuacaoSeteWonders.kt`), uma por categoria na ordem da folha (militar, tesouro, maravilha, civil, comércio, guildas, ciência) e o total; selos com forma própria, campos no formato do símbolo, "Como pontuar ?" por categoria e "Contabilizar" para o resultado (com "Melhor em cada categoria").
 - Catan (`jogo.catan`): 6 e 8 nunca vizinhos, números iguais nunca vizinhos, nenhum vértice acima de 11 pontinhos; nota para terrenos iguais juntos, 2 e 12 juntos e recursos desequilibrados. Custo de construção como referência (regras não têm direito autoral; o nome Catan é marca, aviso de não oficial na tela).
-- Ficha do Detetive (`jogo.detetive`): edições Detetive atual (8/8/11), clássico (6/6/9) e Clue em inglês; as listas atuais não foram confirmadas numa fonte oficial, por isso os nomes são editáveis.
+- Ficha do Detetive (`jogo.detetive`): edições Detetive atual (8/8/11), clássico (6/6/9) e Clue em inglês; as listas atuais não foram confirmadas numa fonte oficial, por isso os nomes são editáveis. A ficha é secreta: uma só, de quem está com o celular (sem colunas de jogadores, v0.11.0); ✕ descartada, ✓ no envelope, ? suspeita, e a última do grupo sem ✕ fica em destaque.
 - Roleta (ferramenta do grupo Sorteios, `sorteios/Roleta.kt`, estado em "roleta"): o resultado é sorteado antes de girar e a animação leva até ele (`Roleta.anguloFinal`); o "tec" é um WAV curto gerado na hora e tocado pelo SoundPool. O quadro branco usa as cores de estado do tema escuro.
 
 ## Código

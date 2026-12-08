@@ -22,14 +22,18 @@ class DetetiveTest {
     @Test fun marcasEEnvelope() {
         assertEquals(MarcaDetetive.NaoTem, MarcaDetetive.Vazia.proxima())
         assertEquals(MarcaDetetive.Vazia, MarcaDetetive.Talvez.proxima())
-        var f = FichaDetetive(colunas = 3)
-        f = f.marcar(GrupoDetetive.Armas, 2, 1, MarcaDetetive.Tem)
+        var f = FichaDetetive()
+        f = f.marcar(GrupoDetetive.Armas, 2, MarcaDetetive.NaoTem)
         assertTrue(f.descartada(GrupoDetetive.Armas, 2))
-        (0 until 3).forEach { f = f.marcar(GrupoDetetive.Locais, 4, it, MarcaDetetive.NaoTem) }
+        f = f.marcar(GrupoDetetive.Locais, 4, MarcaDetetive.Tem)
         assertTrue(f.noEnvelope(GrupoDetetive.Locais, 4))
         assertFalse(f.noEnvelope(GrupoDetetive.Locais, 3))
+        // Sobrou uma só sem descartar: é a do envelope.
+        (0 until 8).filter { it != 5 }.forEach { f = f.marcar(GrupoDetetive.Suspeitos, it, MarcaDetetive.NaoTem) }
+        assertTrue(f.noEnvelope(GrupoDetetive.Suspeitos, 5))
+        assertFalse(f.noEnvelope(GrupoDetetive.Suspeitos, 0))
         // Voltar a "vazia" tira a chave; limpar apaga as marcas e mantém os nomes.
-        f = f.marcar(GrupoDetetive.Armas, 2, 1, MarcaDetetive.Vazia).renomear(GrupoDetetive.Suspeitos, 0, "Cabo Bigode")
+        f = f.marcar(GrupoDetetive.Armas, 2, MarcaDetetive.Vazia).renomear(GrupoDetetive.Suspeitos, 0, "Cabo Bigode")
         assertFalse(f.descartada(GrupoDetetive.Armas, 2))
         val limpa = f.limpa()
         assertTrue(limpa.marcas.isEmpty())

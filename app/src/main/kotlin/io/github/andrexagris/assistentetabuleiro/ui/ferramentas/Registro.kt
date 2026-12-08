@@ -40,7 +40,7 @@ object Registro {
             "magic.vida" to TelaDeFerramenta { TelaContadorVida() },
             "calc.7wonders" to TelaDeFerramenta(acoes = { AcaoJogadores() }) { TelaSeteWonders(it) },
             "jogo.catan" to TelaDeFerramenta { TelaCatan(it) },
-            "jogo.detetive" to TelaDeFerramenta(acoes = { AcaoJogadores() }) { TelaDetetive(it) },
+            "jogo.detetive" to TelaDeFerramenta { TelaDetetive(it) },
             "placar.rodadas" to TelaDeFerramenta(acoes = { AcaoJogadores() }) { TelaPlacarRodadas(it) },
             "placar.truco" to TelaDeFerramenta { TelaPlacarTruco(it) },
             "placar.contadores" to TelaDeFerramenta(acoes = { AcaoJogadores() }) { TelaContadoresLivres(it) },

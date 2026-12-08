@@ -5,7 +5,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -17,6 +16,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -31,7 +31,6 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.andrexagris.assistentetabuleiro.dados.Armazem
-import io.github.andrexagris.assistentetabuleiro.dados.rememberJogadores
 import io.github.andrexagris.assistentetabuleiro.logica.EdicaoDetetive
 import io.github.andrexagris.assistentetabuleiro.logica.FichaDetetive
 import io.github.andrexagris.assistentetabuleiro.logica.GrupoDetetive
@@ -42,7 +41,6 @@ import io.github.andrexagris.assistentetabuleiro.ui.kit.AtCampoTexto
 import io.github.andrexagris.assistentetabuleiro.ui.kit.AtChip
 import io.github.andrexagris.assistentetabuleiro.ui.kit.AtColuna
 import io.github.andrexagris.opendesign.OdBotao
-import io.github.andrexagris.opendesign.OdBotaoIcone
 import io.github.andrexagris.opendesign.OdDialogo
 import io.github.andrexagris.opendesign.OdEspacos
 import io.github.andrexagris.opendesign.OdIcones
@@ -53,18 +51,20 @@ import io.github.andrexagris.opendesign.OdTipoBotao
 import androidx.compose.foundation.layout.FlowRow
 
 /**
- * Ficha do Detetive: a folha de anotações do Detetive/Clue. Uma coluna por jogador e uma linha por carta; tocar numa
- * célula troca a marca (✕ não tem, ✓ tem, ? talvez), segurar apaga.
+ * Ficha do Detetive: a folha de anotações de quem está com o celular (a ficha é secreta, cada jogador usa a sua).
+ * Uma linha por carta; tocar troca a marca (✕ descartada, ✓ no envelope, ? suspeita), segurar apaga.
  */
 @Composable
 fun TelaDetetive(padding: PaddingValues) {
     var ficha by remember { Armazem.estado("jogo.detetive") { FichaDetetive() } }
-    val lista by rememberJogadores()
     var editandoNomes by remember { mutableStateOf(false) }
     var limpando by remember { mutableStateOf(false) }
     var trocandoEdicao by remember { mutableStateOf<EdicaoDetetive?>(null) }
-    val rotulos = (0 until ficha.colunas).map { k -> lista.jogadores.getOrNull(k)?.nome ?: "J${k + 1}" }
     val c = OdTema.cores
+    // Marcas da v0.10.0, uma por jogador ("grupo:linha:coluna"), não valem mais.
+    LaunchedEffect(Unit) {
+        if (ficha.marcas.keys.any { it.count { ch -> ch == ':' } != 1 }) ficha = ficha.copy(marcas = ficha.marcas.filterKeys { it.count { ch -> ch == ':' } == 1 })
+    }
 
     AtColuna(padding) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2), verticalArrangement = Arrangement.spacedBy(OdEspacos.e1)) {
@@ -72,38 +72,19 @@ fun TelaDetetive(padding: PaddingValues) {
                 AtChip(ed.nome, ficha.edicao == ed, { if (ed != ficha.edicao) { if (ficha.marcas.isEmpty()) ficha = ficha.copy(edicao = ed) else trocandoEdicao = ed } })
             }
         }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Jogadores: ${ficha.colunas}", style = OdTema.tipografia.uiMedio, color = c.texto, modifier = Modifier.weight(1f))
-            OdBotaoIcone(AtIcones.Minus, "Menos um jogador", { ficha = ficha.copy(colunas = ficha.colunas - 1) }, habilitado = ficha.colunas > FichaDetetive.MIN_COLUNAS)
-            OdBotaoIcone(AtIcones.Plus, "Mais um jogador", { ficha = ficha.copy(colunas = ficha.colunas + 1) }, habilitado = ficha.colunas < FichaDetetive.MAX_COLUNAS)
-        }
-        AtAjuda("Toque numa célula para marcar: ✕ não tem, ✓ tem, ? talvez. Segure para apagar. Os nomes das colunas vêm da lista de jogadores da partida.")
+        AtAjuda("Toque numa carta para marcar: ✕ descartada (alguém tem), ✓ no envelope, ? suspeita. Segure para apagar. Quando só sobra uma carta sem ✕ no grupo, ela fica em destaque.")
 
-        BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val largNome = (maxWidth * 0.36f).coerceIn(104.dp, 170.dp)
-            val largCelula = ((maxWidth - largNome) / ficha.colunas).coerceAtMost(64.dp)
-            Column {
-                // Cabeçalho com os jogadores.
-                Row(Modifier.padding(bottom = OdEspacos.e1)) {
-                    Box(Modifier.width(largNome))
-                    rotulos.forEach { r ->
-                        Text(
-                            r, style = OdTema.tipografia.uiPequeno.copy(fontWeight = FontWeight.SemiBold), color = c.texto2, maxLines = 1,
-                            overflow = TextOverflow.Ellipsis, modifier = Modifier.width(largCelula).padding(horizontal = 2.dp),
-                        )
-                    }
-                }
-                GrupoDetetive.entries.forEach { g ->
-                    Text(
-                        g.nome.uppercase(), style = OdTema.tipografia.uiPequeno.copy(fontWeight = FontWeight.Bold, letterSpacing = OdTema.tipografia.uiPequeno.letterSpacing),
-                        color = c.primaria.texto, modifier = Modifier.padding(top = OdEspacos.e3, bottom = OdEspacos.e1),
-                    )
-                    ficha.edicao.listas.getValue(g).indices.forEach { linha ->
-                        if (editandoNomes) {
-                            AtCampoTexto(ficha.nome(g, linha), { ficha = ficha.renomear(g, linha, it) }, "${g.nome}: ${ficha.edicao.listas.getValue(g)[linha]}", Modifier.fillMaxWidth().padding(vertical = 2.dp))
-                        } else {
-                            LinhaFicha(ficha, g, linha, rotulos, largNome, largCelula) { col, m -> ficha = ficha.marcar(g, linha, col, m) }
-                        }
+        Column {
+            GrupoDetetive.entries.forEach { g ->
+                Text(
+                    g.nome.uppercase(), style = OdTema.tipografia.uiPequeno.copy(fontWeight = FontWeight.Bold, letterSpacing = OdTema.tipografia.uiPequeno.letterSpacing),
+                    color = c.primaria.texto, modifier = Modifier.padding(top = OdEspacos.e3, bottom = OdEspacos.e1),
+                )
+                ficha.edicao.listas.getValue(g).indices.forEach { linha ->
+                    if (editandoNomes) {
+                        AtCampoTexto(ficha.nome(g, linha), { ficha = ficha.renomear(g, linha, it) }, "${g.nome}: ${ficha.edicao.listas.getValue(g)[linha]}", Modifier.fillMaxWidth().padding(vertical = 2.dp))
+                    } else {
+                        LinhaFicha(ficha, g, linha) { m -> ficha = ficha.marcar(g, linha, m) }
                     }
                 }
             }
@@ -114,7 +95,7 @@ fun TelaDetetive(padding: PaddingValues) {
         }
     }
     if (limpando) {
-        OdDialogo("Limpar a ficha?", "Apaga todas as marcas para uma partida nova. A edição, os jogadores e os nomes ficam.", "Limpar", {
+        OdDialogo("Limpar a ficha?", "Apaga todas as marcas para uma partida nova. A edição e os nomes ficam.", "Limpar", {
             ficha = ficha.limpa(); limpando = false
         }, { limpando = false }, destrutivo = true)
     }
@@ -125,19 +106,31 @@ fun TelaDetetive(padding: PaddingValues) {
     }
 }
 
-/** Uma carta: o nome (riscado se alguém tem; em destaque se ninguém tem, a carta do envelope) e as células. */
+/**
+ * Uma carta: o nome (riscado se descartada; em destaque se é a do envelope) e a marca à direita. A linha inteira é
+ * o alvo do toque.
+ */
 @Composable
-private fun LinhaFicha(
-    f: FichaDetetive, g: GrupoDetetive, linha: Int, rotulos: List<String>,
-    largNome: androidx.compose.ui.unit.Dp, largCelula: androidx.compose.ui.unit.Dp,
-    aoMarcar: (Int, MarcaDetetive) -> Unit,
-) {
+private fun LinhaFicha(f: FichaDetetive, g: GrupoDetetive, linha: Int, aoMarcar: (MarcaDetetive) -> Unit) {
     val c = OdTema.cores
     val nome = f.nome(g, linha)
+    val m = f.marca(g, linha)
     val fora = f.descartada(g, linha)
     val envelope = f.noEnvelope(g, linha)
+    val forma = RoundedCornerShape(OdRaios.controle)
+    val (fundo, texto) = when (m) {
+        MarcaDetetive.Vazia -> c.superficieSutil to c.texto2
+        MarcaDetetive.NaoTem -> c.erro.fundo to c.erro.texto
+        MarcaDetetive.Tem -> c.sucesso.fundo to c.sucesso.texto
+        MarcaDetetive.Talvez -> c.aviso.fundo to c.aviso.texto
+    }
     Column {
-        Row(Modifier.height(44.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.fillMaxWidth().height(48.dp)
+                .combinedClickable(role = Role.Button, onClickLabel = "Trocar marca", onLongClickLabel = "Apagar", onLongClick = { aoMarcar(MarcaDetetive.Vazia) }) { aoMarcar(m.proxima()) }
+                .semantics(mergeDescendants = true) { contentDescription = "$nome: ${m.descricao}" + if (envelope && m != MarcaDetetive.Tem) ", só sobrou esta" else "" },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Text(
                 nome,
                 style = OdTema.tipografia.uiMedio.copy(
@@ -146,36 +139,12 @@ private fun LinhaFicha(
                 ),
                 color = when { envelope -> c.sucesso.texto; fora -> c.textoDesabilitado; else -> c.texto },
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.width(largNome).padding(end = OdEspacos.e1)
-                    .semantics { contentDescription = nome + when { envelope -> ", no envelope"; fora -> ", descartada"; else -> "" } },
+                modifier = Modifier.weight(1f).padding(end = OdEspacos.e2),
             )
-            rotulos.forEachIndexed { col, r ->
-                Celula(f.marca(g, linha, col), largCelula, "$nome, $r") { m -> aoMarcar(col, m) }
+            Box(Modifier.width(56.dp).height(38.dp).background(fundo, forma).border(OdMedidas.bordaFina, c.borda, forma), contentAlignment = Alignment.Center) {
+                Text(m.simbolo, style = OdTema.tipografia.uiTitulo.copy(fontWeight = FontWeight.Bold), color = texto)
             }
         }
         HorizontalDivider(thickness = OdMedidas.bordaFina, color = c.borda)
-    }
-}
-
-@Composable
-private fun Celula(m: MarcaDetetive, largura: androidx.compose.ui.unit.Dp, descricao: String, aoMudar: (MarcaDetetive) -> Unit) {
-    val c = OdTema.cores
-    val forma = RoundedCornerShape(OdRaios.controle)
-    val (fundo, texto) = when (m) {
-        MarcaDetetive.Vazia -> c.superficieSutil to c.texto2
-        MarcaDetetive.NaoTem -> c.erro.fundo to c.erro.texto
-        MarcaDetetive.Tem -> c.sucesso.fundo to c.sucesso.texto
-        MarcaDetetive.Talvez -> c.aviso.fundo to c.aviso.texto
-    }
-    Box(
-        Modifier.width(largura).height(44.dp)
-            .combinedClickable(role = Role.Button, onClickLabel = "Trocar marca", onLongClickLabel = "Apagar", onLongClick = { aoMudar(MarcaDetetive.Vazia) }) { aoMudar(m.proxima()) }
-            .semantics { contentDescription = "$descricao: ${m.descricao}" }
-            .padding(3.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Box(Modifier.fillMaxWidth().height(36.dp).background(fundo, forma).border(OdMedidas.bordaFina, c.borda, forma), contentAlignment = Alignment.Center) {
-            Text(m.simbolo, style = OdTema.tipografia.uiTitulo.copy(fontWeight = FontWeight.Bold), color = texto)
-        }
     }
 }

@@ -36,32 +36,35 @@ enum class EdicaoDetetive(val nome: String, val listas: Map<GrupoDetetive, List<
     ),
 }
 
-/** O que se anota numa célula: nada, não tem, tem, ou talvez. */
+/**
+ * O que se anota em cada carta: nada, descartada (alguém tem, então não está no envelope), no envelope, ou suspeita.
+ * Os nomes do enum ficam como estão por compatibilidade com o que já foi salvo.
+ */
 enum class MarcaDetetive(val simbolo: String, val descricao: String) {
-    Vazia("", "sem marca"), NaoTem("✕", "não tem"), Tem("✓", "tem"), Talvez("?", "talvez");
+    Vazia("", "sem marca"), NaoTem("✕", "descartada"), Tem("✓", "no envelope"), Talvez("?", "suspeita");
 
-    /** Próxima marca ao tocar: vazia → não tem → tem → talvez → vazia. */
+    /** Próxima marca ao tocar: vazia → descartada → no envelope → suspeita → vazia. */
     fun proxima(): MarcaDetetive = entries[(ordinal + 1) % entries.size]
 }
 
 /**
- * A ficha: uma coluna por jogador, uma linha por carta. [marcas] guarda só as células marcadas, pela chave
- * "grupo:linha:coluna". [nomes] guarda os nomes trocados pela pessoa, pela chave "edição:grupo:linha".
+ * A ficha de quem está com o celular (a ficha é secreta: cada jogador usa a sua). Uma marca por carta: [marcas]
+ * guarda só as cartas marcadas, pela chave "grupo:linha". [nomes] guarda os nomes trocados pela pessoa, pela chave
+ * "edição:grupo:linha".
  */
 @Serializable
 data class FichaDetetive(
     val edicao: EdicaoDetetive = EdicaoDetetive.DetetiveAtual,
-    val colunas: Int = 4,
     val marcas: Map<String, MarcaDetetive> = emptyMap(),
     val nomes: Map<String, String> = emptyMap(),
 ) {
     fun nome(g: GrupoDetetive, linha: Int): String =
         nomes["${edicao.name}:${g.name}:$linha"] ?: edicao.listas.getValue(g)[linha]
 
-    fun marca(g: GrupoDetetive, linha: Int, coluna: Int): MarcaDetetive = marcas["${g.name}:$linha:$coluna"] ?: MarcaDetetive.Vazia
+    fun marca(g: GrupoDetetive, linha: Int): MarcaDetetive = marcas["${g.name}:$linha"] ?: MarcaDetetive.Vazia
 
-    fun marcar(g: GrupoDetetive, linha: Int, coluna: Int, m: MarcaDetetive): FichaDetetive {
-        val chave = "${g.name}:$linha:$coluna"
+    fun marcar(g: GrupoDetetive, linha: Int, m: MarcaDetetive): FichaDetetive {
+        val chave = "${g.name}:$linha"
         return copy(marcas = if (m == MarcaDetetive.Vazia) marcas - chave else marcas + (chave to m))
     }
 
@@ -71,17 +74,20 @@ data class FichaDetetive(
         return copy(nomes = if (novo.isBlank() || novo == original) nomes - chave else nomes + (chave to novo))
     }
 
-    /** Alguém tem a carta (algum ✓ na linha): ela está fora do envelope. */
-    fun descartada(g: GrupoDetetive, linha: Int): Boolean = (0 until colunas).any { marca(g, linha, it) == MarcaDetetive.Tem }
+    /** Carta descartada: alguém tem, então não está no envelope. */
+    fun descartada(g: GrupoDetetive, linha: Int): Boolean = marca(g, linha) == MarcaDetetive.NaoTem
 
-    /** Todos marcaram que não têm: é a carta do envelope. */
-    fun noEnvelope(g: GrupoDetetive, linha: Int): Boolean = colunas > 0 && (0 until colunas).all { marca(g, linha, it) == MarcaDetetive.NaoTem }
-
-    /** Ficha nova (mesma edição e jogadores), sem marcas; os nomes trocados ficam. */
-    fun limpa() = copy(marcas = emptyMap())
-
-    companion object {
-        const val MIN_COLUNAS = 2
-        const val MAX_COLUNAS = 8
+    /**
+     * A carta é a do envelope: marcada assim, ou a única do grupo que sobrou sem descartar (e nenhuma outra do grupo
+     * marcada como do envelope).
+     */
+    fun noEnvelope(g: GrupoDetetive, linha: Int): Boolean {
+        if (marca(g, linha) == MarcaDetetive.Tem) return true
+        if (descartada(g, linha)) return false
+        val outras = edicao.listas.getValue(g).indices.filter { it != linha }
+        return outras.all { descartada(g, it) }
     }
+
+    /** Ficha nova (mesma edição), sem marcas; os nomes trocados ficam. */
+    fun limpa() = copy(marcas = emptyMap())
 }
