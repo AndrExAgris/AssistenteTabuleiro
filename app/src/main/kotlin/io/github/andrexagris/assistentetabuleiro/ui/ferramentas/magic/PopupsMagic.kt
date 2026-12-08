@@ -187,18 +187,23 @@ private fun CelulaDano(i: Int, k: Int, partida: PartidaMagic, mudar: Atualizar) 
     val forma = RoundedCornerShape(OdRaios.controle)
     val fundo = rememberFundo(o, k)
     val texto = corTexto(o)
+    // Contorno no tom oposto, como no bloco: legível mesmo com texto branco sobre fundo claro.
+    val contorno = corContorno(o)
     Box(Modifier.fillMaxSize().clip(forma), contentAlignment = Alignment.Center) {
         FundoJogador(fundo)
         val d = partida.jogadores[i].dano[k]
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center, modifier = Modifier.padding(2.dp)) {
             // O próprio lugar também conta: alguém pode roubar o comandante do jogador e atacar com ele.
-            Text(if (k == i) "${o.nome} (o próprio)" else o.nome, style = OdTema.tipografia.uiPequeno.copy(fontWeight = FontWeight.SemiBold), color = texto, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            TextoContornado(
+                if (k == i) "${o.nome} (o próprio)" else o.nome, OdTema.tipografia.uiPequeno.copy(fontWeight = FontWeight.SemiBold), texto, contorno,
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
             FlowRow(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e1, Alignment.CenterHorizontally), verticalArrangement = Arrangement.Center) {
                 if (d?.partner == true) {
-                    PassoDano("1", d.a, texto, o.nome + ", comandante 1") { delta -> mudar { it.mudarDano(i, k, delta) } }
-                    PassoDano("2", d.b, texto, o.nome + ", comandante 2") { delta -> mudar { it.mudarDano(i, k, delta, segundo = true) } }
+                    PassoDano("1", d.a, texto, contorno, o.nome + ", comandante 1") { delta -> mudar { it.mudarDano(i, k, delta) } }
+                    PassoDano("2", d.b, texto, contorno, o.nome + ", comandante 2") { delta -> mudar { it.mudarDano(i, k, delta, segundo = true) } }
                 } else {
-                    PassoDano(null, d?.a ?: 0, texto, o.nome) { delta -> mudar { it.mudarDano(i, k, delta) } }
+                    PassoDano(null, d?.a ?: 0, texto, contorno, o.nome) { delta -> mudar { it.mudarDano(i, k, delta) } }
                 }
             }
         }
@@ -207,21 +212,25 @@ private fun CelulaDano(i: Int, k: Int, partida: PartidaMagic, mudar: Atualizar) 
 
 /** −, valor e + compactos (toque 1, segurar 10). [rotulo]: "1"/"2" no partner. */
 @Composable
-private fun PassoDano(rotulo: String?, valor: Int, cor: Color, nome: String, mudar: (Int) -> Unit) {
+private fun PassoDano(rotulo: String?, valor: Int, cor: Color, contorno: Color, nome: String, mudar: (Int) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        BotaoRedondo("−", cor, 40.dp, Modifier.toqueSegurar("Tirar dano de $nome", { mudar(-1) }, { mudar(-10) }))
+        BotaoRedondo("−", cor, contorno, 40.dp, Modifier.toqueSegurar("Tirar dano de $nome", { mudar(-1) }, { mudar(-10) }))
         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(40.dp)) {
-            if (rotulo != null) Text(rotulo, style = OdTema.tipografia.uiPequeno, color = cor)
-            Text(valor.toString(), style = OdTema.tipografia.leitura.copy(fontWeight = FontWeight.SemiBold), color = if (valor >= 21) OdTema.cores.erro.texto else cor)
+            if (rotulo != null) TextoContornado(rotulo, OdTema.tipografia.uiPequeno, cor, contorno)
+            TextoContornado(valor.toString(), OdTema.tipografia.leitura.copy(fontWeight = FontWeight.SemiBold), if (valor >= 21) OdTema.cores.erro.texto else cor, contorno)
         }
-        BotaoRedondo("+", cor, 40.dp, Modifier.toqueSegurar("Dar dano de $nome", { mudar(1) }, { mudar(10) }))
+        BotaoRedondo("+", cor, contorno, 40.dp, Modifier.toqueSegurar("Dar dano de $nome", { mudar(1) }, { mudar(10) }))
     }
 }
 
+/** Botão redondo de − ou +: aro na cor do texto entre dois fios do contorno, e o sinal contornado. */
 @Composable
-private fun BotaoRedondo(sinal: String, cor: Color, tamanho: Dp, modifier: Modifier) {
-    Box(modifier.size(tamanho).border(1.5.dp, cor.copy(alpha = 0.7f), CircleShape), contentAlignment = Alignment.Center) {
-        Text(sinal, style = OdTema.tipografia.uiTitulo, color = cor)
+private fun BotaoRedondo(sinal: String, cor: Color, contorno: Color, tamanho: Dp, modifier: Modifier) {
+    Box(
+        modifier.size(tamanho).border(1.dp, contorno, CircleShape).padding(1.dp).border(2.dp, cor, CircleShape).padding(2.dp).border(1.dp, contorno, CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        TextoContornado(sinal, OdTema.tipografia.uiTitulo.copy(fontWeight = FontWeight.SemiBold), cor, contorno)
     }
 }
 

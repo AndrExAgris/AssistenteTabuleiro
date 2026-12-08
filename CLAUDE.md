@@ -61,6 +61,7 @@ ferramentas/               gerar_fundos.py (mapas dos fundos; numpy, scipy e Pil
 - **Nenhuma animação** em nenhuma aparência (o André pediu: gasta bateria). Nada rodando parado: `toqueSegurar` só trabalha com o dedo na tela; a variação some com um único `delay`.
 - Mudanças sempre pela forma funcional `mudar { it.mudarVida(i, d) }`, para dois toques simultâneos não se atropelarem.
 - `Pedir60Hz()` escolhe o modo de tela mais perto de 60 Hz enquanto a tela está aberta.
+- No pop-up de dano, cada lugar usa o contorno do jogador (`corContorno`): nome, números e os botões − e + (aro na cor do texto entre dois fios do contorno).
 - Pop-ups de dano e de mana são compactos (`PopupMesa(compacto = true)`, uns 60% da tela). O partner é uma coluna de botões, sem marca (`AtChip(marca = false)`).
 
 ## Open Design
