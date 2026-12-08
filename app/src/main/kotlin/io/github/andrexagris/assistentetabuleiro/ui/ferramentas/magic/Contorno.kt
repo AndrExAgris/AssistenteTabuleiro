@@ -30,7 +30,7 @@ import kotlin.math.sin
 fun corContorno(j: JogadorMagic): Color = if (j.textoPreto) Color.White else Color.Black
 
 /** Espessura padrão do contorno de textos pequenos e ícones (a vida usa uma maior). */
-val CONTORNO_PADRAO = 1.5.dp
+val CONTORNO_PADRAO = 1.25.dp
 
 /**
  * Texto com contorno: o mesmo texto desenhado duas vezes, primeiro só o traço (com o dobro da espessura, porque o

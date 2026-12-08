@@ -224,7 +224,16 @@ private val TAMANHO_BOTAO_CENTRAL = 56.dp
 private val LARGURA_LADO = 58.dp
 
 /** Contorno da vida e dos sinais: maior que o dos textos pequenos, porque o número é grande. */
-private val CONTORNO_VIDA = 2.5.dp
+private val CONTORNO_VIDA = 2.25.dp
+
+/** Afastamento entre os botões de cada lado (taxa e dano à esquerda; mana e "+" à direita), igual nos dois. */
+private val AFASTAMENTO_LADO = 12.dp
+
+/** Ícone do dano de comandante: mais ou menos a largura de um "11" no número de 32 sp. */
+private val ICONE_DANO = 28.dp
+
+/** Ícone da taxa de comandante: um pouco menor que a espada. */
+private val ICONE_TAXA = 22.dp
 
 /** Ícone de cada contador do lado direito. */
 fun iconeContador(c: ContadorMagic): ImageVector = when (c) {
@@ -316,11 +325,11 @@ private fun BlocoJogador(
         if (partida.formato.comandante) {
             Column(
                 Modifier.align(Alignment.CenterStart).padding(start = 2.dp).width(LARGURA_LADO),
-                verticalArrangement = Arrangement.spacedBy(0.dp),
+                verticalArrangement = Arrangement.spacedBy(AFASTAMENTO_LADO),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 BotaoLado(
-                    AtIcones.ReceiptTax, if (j.taxa > 0) "+${j.taxa}" else "0", texto, contorno, compacto = true, valorEmCima = true, valorGrande = true, modifier =
+                    AtIcones.ReceiptTax, if (j.taxa > 0) "+${j.taxa}" else "0", texto, contorno, tamanhoIcone = ICONE_TAXA, valorEmCima = true, valorGrande = true, modifier =
                     Modifier.toqueSegurar(
                         "Taxa de comandante: ${j.taxa}. Tocar registra um lançamento; segurar desfaz um.",
                         aoTocar = { mudar { it.mudarLancamentos(i, 1) } },
@@ -329,7 +338,7 @@ private fun BlocoJogador(
                 )
                 val maior = j.dano.values.maxOfOrNull { it.maior } ?: 0
                 BotaoLado(
-                    AtIcones.Sword, maior.toString(), texto, contorno, compacto = true, valorGrande = true,
+                    AtIcones.Sword, maior.toString(), texto, contorno, tamanhoIcone = ICONE_DANO, valorGrande = true,
                     modifier = Modifier.clickable(role = Role.Button, onClickLabel = "Dano de comandante") { aoAbrirPainel(PainelBloco.Dano) },
                     descricao = "Dano de comandante em ${j.nome}: maior $maior",
                 )
@@ -338,7 +347,7 @@ private fun BlocoJogador(
         // Lado direito: só os contadores com valor, e o botão que abre todos.
         Column(
             Modifier.align(Alignment.CenterEnd).fillMaxHeight().padding(end = 2.dp).width(LARGURA_LADO).verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
+            verticalArrangement = Arrangement.spacedBy(AFASTAMENTO_LADO, Alignment.CenterVertically),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             val mana = j.mana.sum()
@@ -401,13 +410,13 @@ private fun CirculoVida(centro: Offset?, diametro: Dp, descricao: String, aoToca
 }
 
 /**
- * Ícone com valor no lado do bloco (área de toque de 48 dp), com contorno. [compacto]: ícone menor (taxa e dano).
+ * Ícone com valor no lado do bloco (área de toque de 48 dp), com contorno. [tamanhoIcone]: ícone menor (taxa e dano).
  * [valorEmCima]: o número acima do ícone (a taxa). [valorGrande]: número grande (taxa e dano de comandante).
  */
 @Composable
 private fun BotaoLado(
     icone: ImageVector, valor: String, cor: Color, contorno: Color, modifier: Modifier, descricao: String? = null,
-    compacto: Boolean = false, valorEmCima: Boolean = false, valorGrande: Boolean = false,
+    tamanhoIcone: Dp = 38.dp, valorEmCima: Boolean = false, valorGrande: Boolean = false,
 ) {
     Column(
         modifier.sizeIn(minWidth = OdMedidas.alvoToque, minHeight = OdMedidas.alvoToque).padding(2.dp)
@@ -416,11 +425,10 @@ private fun BotaoLado(
     ) {
         val estilo = when {
             valorGrande -> OdTema.tipografia.uiTitulo.copy(fontSize = TAMANHO_NUMERO_COMANDANTE, lineHeight = TAMANHO_NUMERO_COMANDANTE)
-            compacto -> OdTema.tipografia.uiMedio
             else -> OdTema.tipografia.uiTitulo
         }.copy(fontWeight = FontWeight.SemiBold)
         if (valorEmCima && valor.isNotEmpty()) TextoContornado(valor, estilo, cor, contorno, maxLines = 1)
-        IconeContornado(icone, cor, contorno, Modifier.size(if (compacto) 32.dp else 38.dp))
+        IconeContornado(icone, cor, contorno, Modifier.size(tamanhoIcone))
         if (!valorEmCima && valor.isNotEmpty()) TextoContornado(valor, estilo, cor, contorno, maxLines = 1)
     }
 }
