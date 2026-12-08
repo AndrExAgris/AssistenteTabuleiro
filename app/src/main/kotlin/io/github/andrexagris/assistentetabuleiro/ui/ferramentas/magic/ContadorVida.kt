@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -222,16 +223,11 @@ private val TAMANHO_BOTAO_CENTRAL = 56.dp
 /** Largura das colunas de botões dos dois lados do bloco. */
 private val LARGURA_LADO = 58.dp
 
-/** Borda de cada bloco, na cor do texto. */
-private val BORDA_BLOCO = 3.dp
-
 /** Contorno da vida e dos sinais: maior que o dos textos pequenos, porque o número é grande. */
 private val CONTORNO_VIDA = 2.5.dp
 
 /** Ícone de cada contador do lado direito. */
 fun iconeContador(c: ContadorMagic): ImageVector = when (c) {
-    ContadorMagic.Monarca -> AtIcones.Crown
-    ContadorMagic.Iniciativa -> AtIcones.BuildingCastle
     ContadorMagic.Ascensao -> AtIcones.Sun
     ContadorMagic.Energia -> AtIcones.Bolt
     ContadorMagic.Veneno -> AtIcones.Droplet
@@ -272,15 +268,14 @@ private fun BlocoJogador(
     BoxWithConstraints(Modifier.fillMaxSize().clip(forma).onGloballyPositioned { medidas.bloco = it; medidas.atualizar() }) {
         FundoJogador(fundo)
         SimboloDoBloco(j)
-        // Borda do bloco (sugestão de um jogador, em teste): na cor do texto, com um fio do contorno por dentro.
-        Box(Modifier.matchParentSize().border(BORDA_BLOCO, texto, forma).padding(BORDA_BLOCO).border(1.dp, contorno, forma))
         // A vida e os sinais ao lado precisam caber no centro, entre as colunas dos lados. Com dois algarismos (o
         // normal) o número pode ser maior; com três (100 ou mais, ou −10 para baixo) ele encolhe para caber.
         val larguraCentro = maxWidth - (if (partida.formato.comandante) LARGURA_LADO else 0.dp) - LARGURA_LADO - OdEspacos.e2
         val tresAlgarismos = j.vida >= 100 || j.vida <= -10
         val tamVida: Dp = min(maxHeight * 0.54f, larguraCentro * if (tresAlgarismos) 0.36f else 0.48f)
         val estiloSinal = OdTema.tipografia.leitura.copy(fontSize = (tamVida.value * 0.42f).sp, fontWeight = FontWeight.SemiBold)
-        val estiloVariacao = OdTema.tipografia.leitura.copy(fontSize = (tamVida.value * 0.28f).sp, fontWeight = FontWeight.SemiBold)
+        val tamVariacao = (tamVida.value * 0.2f).sp
+        val estiloVariacao = OdTema.tipografia.leitura.copy(fontSize = tamVariacao, lineHeight = tamVariacao, fontWeight = FontWeight.SemiBold)
 
         // "−" e "+": só um círculo em volta de cada sinal muda a vida (antes eram as metades do bloco, e um toque
         // perto da taxa ou dos marcadores mudava a vida sem querer). Os botões dos lados ficam por cima.
@@ -292,16 +287,20 @@ private fun BlocoJogador(
             Modifier.align(Alignment.Center).semantics { contentDescription = "Vida de ${j.nome}: ${j.vida}" },
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            // Espaço do mesmo tamanho da variação, para a vida continuar no centro.
-            Text(" ", style = estiloVariacao)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 TextoContornado("−", estiloSinal, texto, contorno, Modifier.padding(end = tamVida * 0.08f).onGloballyPositioned { medidas.sinalMenos = it; medidas.atualizar() }, CONTORNO_VIDA)
                 val estiloVida = OdTema.tipografia.leituraDestaque.copy(fontSize = tamVida.value.sp, lineHeight = tamVida.value.sp, fontWeight = FontWeight.SemiBold)
                 TextoContornado(j.vida.toString(), estiloVida, texto, contorno, espessura = CONTORNO_VIDA, textAlign = TextAlign.Center, maxLines = 1)
                 TextoContornado("+", estiloSinal, texto, contorno, Modifier.padding(start = tamVida * 0.08f).onGloballyPositioned { medidas.sinalMais = it; medidas.atualizar() }, CONTORNO_VIDA)
             }
-            // Variação acumulada embaixo da vida (em cima ela encostava no nome).
-            TextoContornado(if (variacao != 0) (if (variacao > 0) "+" else "−") + abs(variacao) else " ", estiloVariacao, texto, contorno)
+        }
+        // Variação acumulada colada embaixo da vida (em cima ela encostava no nome); a vida continua no centro. Os
+        // algarismos ocupam uns 76% da altura da linha, centrados: a variação começa logo abaixo do desenho deles.
+        if (variacao != 0) {
+            TextoContornado(
+                (if (variacao > 0) "+" else "−") + abs(variacao), estiloVariacao, texto, contorno, maxLines = 1,
+                modifier = Modifier.align(Alignment.TopCenter).padding(top = maxHeight / 2 + tamVida * 0.4f),
+            )
         }
         // Nome centralizado no topo. Se o botão central cai no meio da borda de cima deste bloco, o nome desce.
         TextoContornado(
@@ -321,7 +320,7 @@ private fun BlocoJogador(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 BotaoLado(
-                    AtIcones.ReceiptTax, if (j.taxa > 0) "+${j.taxa}" else "0", texto, contorno, compacto = true, valorEmCima = true, modifier =
+                    AtIcones.ReceiptTax, if (j.taxa > 0) "+${j.taxa}" else "0", texto, contorno, compacto = true, valorEmCima = true, valorGrande = true, modifier =
                     Modifier.toqueSegurar(
                         "Taxa de comandante: ${j.taxa}. Tocar registra um lançamento; segurar desfaz um.",
                         aoTocar = { mudar { it.mudarLancamentos(i, 1) } },
@@ -330,7 +329,7 @@ private fun BlocoJogador(
                 )
                 val maior = j.dano.values.maxOfOrNull { it.maior } ?: 0
                 BotaoLado(
-                    AtIcones.Sword, maior.toString(), texto, contorno, compacto = true,
+                    AtIcones.Sword, maior.toString(), texto, contorno, compacto = true, valorGrande = true,
                     modifier = Modifier.clickable(role = Role.Button, onClickLabel = "Dano de comandante") { aoAbrirPainel(PainelBloco.Dano) },
                     descricao = "Dano de comandante em ${j.nome}: maior $maior",
                 )
@@ -342,13 +341,6 @@ private fun BlocoJogador(
             verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            partida.contadoresVisiveis(i).forEach { (c, v) ->
-                BotaoLado(
-                    iconeContador(c), if (c.sim || c.unico) "" else v.toString(), texto, contorno,
-                    Modifier.clickable(role = Role.Button, onClickLabel = "${c.nome}: $v") { aoAbrirPainel(PainelBloco.Contadores) },
-                    "${c.nome}: $v",
-                )
-            }
             val mana = j.mana.sum()
             BotaoMana(
                 j.mana, texto, contorno,
@@ -360,6 +352,22 @@ private fun BlocoJogador(
                 Modifier.clickable(role = Role.Button, onClickLabel = "Contadores de ${j.nome}") { aoAbrirPainel(PainelBloco.Contadores) },
                 "Contadores de ${j.nome}",
             )
+        }
+        // Marcadores com valor: numa linha centralizada embaixo da vida, um ao lado do outro.
+        val marcadores = partida.contadoresVisiveis(i)
+        if (marcadores.isNotEmpty()) {
+            Row(
+                Modifier.align(Alignment.BottomCenter).padding(bottom = 1.dp).widthIn(max = larguraCentro).horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically,
+            ) {
+                marcadores.forEach { (c, v) ->
+                    Marcador(
+                        iconeContador(c), v.toString(), texto, contorno,
+                        Modifier.clickable(role = Role.Button, onClickLabel = "${c.nome}: $v") { aoAbrirPainel(PainelBloco.Contadores) },
+                        "${c.nome}: $v",
+                    )
+                }
+            }
         }
         if (partida.derrotado(i)) AvisoDerrota(partida.motivoDerrota(i)!!.texto, aoDesfazer)
     }
@@ -393,23 +401,44 @@ private fun CirculoVida(centro: Offset?, diametro: Dp, descricao: String, aoToca
 }
 
 /**
- * Ícone com valor no lado do bloco (área de toque de 48 dp), com contorno. [compacto]: ícone e número um pouco
- * menores (taxa e dano). [valorEmCima]: o número acima do ícone e maior (a taxa).
+ * Ícone com valor no lado do bloco (área de toque de 48 dp), com contorno. [compacto]: ícone menor (taxa e dano).
+ * [valorEmCima]: o número acima do ícone (a taxa). [valorGrande]: número grande (taxa e dano de comandante).
  */
 @Composable
 private fun BotaoLado(
     icone: ImageVector, valor: String, cor: Color, contorno: Color, modifier: Modifier, descricao: String? = null,
-    compacto: Boolean = false, valorEmCima: Boolean = false,
+    compacto: Boolean = false, valorEmCima: Boolean = false, valorGrande: Boolean = false,
 ) {
     Column(
         modifier.sizeIn(minWidth = OdMedidas.alvoToque, minHeight = OdMedidas.alvoToque).padding(2.dp)
             .then(if (descricao != null) Modifier.semantics(mergeDescendants = true) { contentDescription = descricao } else Modifier),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
     ) {
-        val estilo = (if (compacto && !valorEmCima) OdTema.tipografia.uiMedio else OdTema.tipografia.uiTitulo).copy(fontWeight = FontWeight.SemiBold)
+        val estilo = when {
+            valorGrande -> OdTema.tipografia.uiTitulo.copy(fontSize = TAMANHO_NUMERO_COMANDANTE, lineHeight = TAMANHO_NUMERO_COMANDANTE)
+            compacto -> OdTema.tipografia.uiMedio
+            else -> OdTema.tipografia.uiTitulo
+        }.copy(fontWeight = FontWeight.SemiBold)
         if (valorEmCima && valor.isNotEmpty()) TextoContornado(valor, estilo, cor, contorno, maxLines = 1)
         IconeContornado(icone, cor, contorno, Modifier.size(if (compacto) 32.dp else 38.dp))
         if (!valorEmCima && valor.isNotEmpty()) TextoContornado(valor, estilo, cor, contorno, maxLines = 1)
+    }
+}
+
+/** Número da taxa e do dano de comandante: uns o dobro do que era (18 sp). */
+private val TAMANHO_NUMERO_COMANDANTE = 32.sp
+
+/** Marcador embaixo da vida: ícone e número lado a lado, um pouco menores que os botões dos lados. */
+@Composable
+private fun Marcador(icone: ImageVector, valor: String, cor: Color, contorno: Color, modifier: Modifier, descricao: String) {
+    Row(
+        // Baixo (32 dp) para caber entre a variação e a borda; a largura mantém os 48 dp de toque.
+        modifier.sizeIn(minWidth = OdMedidas.alvoToque, minHeight = 32.dp).padding(horizontal = 4.dp)
+            .semantics(mergeDescendants = true) { contentDescription = descricao },
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterHorizontally),
+    ) {
+        IconeContornado(icone, cor, contorno, Modifier.size(26.dp))
+        TextoContornado(valor, OdTema.tipografia.uiTitulo.copy(fontWeight = FontWeight.SemiBold), cor, contorno, maxLines = 1)
     }
 }
 

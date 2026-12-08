@@ -53,8 +53,11 @@ ferramentas/               gerar_fundos.py (mapas dos fundos; numpy, scipy e Pil
 - O pop-up do perfil mostra uma prévia do bloco (`EditorPerfil(previa = true)`); a lista de jogadores do menu central não.
 - Vida: só um círculo em volta do "−" e do "+" muda a vida (`CirculoVida`, `toqueSegurar(circulo = true)`), centrado no sinal medido depois do layout; os botões dos lados ficam por cima. Antes eram as metades do bloco, e um toque perto da taxa mudava a vida.
 - Contorno no tom oposto ao do texto (`corContorno`, `Contorno.kt`: `TextoContornado` e `IconeContornado`) em vida, sinais, variação, nome, botões dos lados e mana; o símbolo de fundo (que já é do tom oposto) tem contorno de 1 dp na cor do texto.
-- Borda de 3 dp na cor do texto em cada bloco, com um fio de 1 dp do contorno por dentro (`BORDA_BLOCO`; sugestão de um jogador, em teste).
-- Ícones dos lados de 38 dp (taxa e dano 32 dp); a taxa tem o número em cima do ícone. A variação da vida fica embaixo do número (em cima encostava no nome). O tamanho da vida está aprovado: não mexer (`LARGURA_LADO` entra na conta).
+- Sem borda nos blocos (testada na v0.11.0, o André não gostou).
+- Ícones dos lados de 38 dp (taxa e dano 32 dp); taxa e dano de comandante com número de 32 sp (`TAMANHO_NUMERO_COMANDANTE`), o da taxa em cima do ícone. O tamanho da vida está aprovado: não mexer (`LARGURA_LADO` entra na conta).
+- Embaixo da vida: a variação, colada no desenho dos algarismos (0,4 do tamanho da vida abaixo do centro), e, na borda de baixo, os marcadores com valor numa linha centralizada (`Marcador`). À direita ficam só a mana e o "+".
+- Marcadores (v0.12.0): só os numéricos de cada jogador (energia, veneno, experiência, o Anel, storm; `ContadorMagic.ativos`). Monarca, iniciativa e ascensão saíram; `Ascensao` continua no enum (`removido`) só para ler partidas antigas.
+- "Sortear um jogador" no menu central: a cada sorteio o nome some e aparecem reticências por menos de 1 s (pedido do André, para ver que houve outro sorteio).
 - **Nenhuma animação** em nenhuma aparência (o André pediu: gasta bateria). Nada rodando parado: `toqueSegurar` só trabalha com o dedo na tela; a variação some com um único `delay`.
 - Mudanças sempre pela forma funcional `mudar { it.mudarVida(i, d) }`, para dois toques simultâneos não se atropelarem.
 - `Pedir60Hz()` escolhe o modo de tela mais perto de 60 Hz enquanto a tela está aberta.
@@ -71,6 +74,7 @@ ferramentas/               gerar_fundos.py (mapas dos fundos; numpy, scipy e Pil
 - 7 Wonders: pontuação em páginas (`PontuacaoSeteWonders.kt`), uma por categoria na ordem da folha (militar, tesouro, maravilha, civil, comércio, guildas, ciência) e o total; selos com forma própria, campos no formato do símbolo, "Como pontuar ?" por categoria e "Contabilizar" para o resultado (com "Melhor em cada categoria").
 - Catan (`jogo.catan`): 6 e 8 nunca vizinhos, números iguais nunca vizinhos, nenhum vértice acima de 11 pontinhos; nota para terrenos iguais juntos, 2 e 12 juntos e recursos desequilibrados. Custo de construção como referência (regras não têm direito autoral; o nome Catan é marca, aviso de não oficial na tela).
 - Ficha do Detetive (`jogo.detetive`): edições Detetive atual (8/8/11), clássico (6/6/9) e Clue em inglês; as listas atuais não foram confirmadas numa fonte oficial, por isso os nomes são editáveis. A ficha é secreta: uma só, de quem está com o celular (sem colunas de jogadores, v0.11.0); ✕ descartada, ✓ no envelope, ? suspeita, e a última do grupo sem ✕ fica em destaque.
+- World of Darkness: tipo de rolagem Ação (10 rola de novo, 1 tira sucesso) ou Dano ou absorção (os dois desligados, sem falha crítica); as opções podem ser trocadas uma a uma. O livro só diz que dano e absorção não têm falha crítica; o 1 não tirar sucesso nelas é o costume mais comum.
 - Roleta (ferramenta do grupo Sorteios, `sorteios/Roleta.kt`, estado em "roleta"): o resultado é sorteado antes de girar e a animação leva até ele (`Roleta.anguloFinal`); o "tec" é um WAV curto gerado na hora e tocado pelo SoundPool. O quadro branco usa as cores de estado do tema escuro.
 
 ## Código

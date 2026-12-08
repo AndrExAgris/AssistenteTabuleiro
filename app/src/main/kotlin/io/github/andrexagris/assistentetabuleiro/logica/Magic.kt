@@ -75,16 +75,24 @@ enum class AparenciaMagic(val nome: String) {
     Imagem("Imagem"),
 }
 
-/** Contadores do lado direito do bloco. Só os que têm valor aparecem no bloco. */
-enum class ContadorMagic(val nome: String, val unico: Boolean = false, val sim: Boolean = false) {
-    Monarca("Monarca", unico = true, sim = true),
-    Iniciativa("Iniciativa", unico = true, sim = true),
-    Ascensao("Ascensão", sim = true),
+/**
+ * Marcadores numéricos de cada jogador. Só os que têm valor aparecem no bloco, embaixo da vida. Monarca, iniciativa e
+ * ascensão saíram na v0.12.0 (eram da mesa ou de sim/não); [Ascensao] fica só para ler partidas salvas antes (uma
+ * chave desconhecida no mapa estragaria a leitura da partida inteira) e nunca aparece.
+ */
+enum class ContadorMagic(val nome: String, val removido: Boolean = false) {
+    Ascensao("Ascensão", removido = true),
     Energia("Energia"),
     Veneno("Veneno"),
     Experiencia("Experiência"),
     Anel("O Anel"),
     Storm("Storm"),
+    ;
+
+    companion object {
+        /** Os marcadores que existem hoje, na ordem em que aparecem. */
+        val ativos = entries.filterNot { it.removido }
+    }
 }
 
 /** Dano de comandante recebido de um oponente. Com partner, são dois contadores separados. */
@@ -103,7 +111,7 @@ data class JogadorMagic(
     val lancamentos: Int = 0,
     /** Dano de comandante recebido, por índice de quem é o comandante (pode ser o próprio, se o roubaram). */
     val dano: Map<Int, DanoComandante> = emptyMap(),
-    /** Contadores numéricos (energia, veneno, experiência, o Anel, storm) e ascensão (0 ou 1). */
+    /** Marcadores numéricos (energia, veneno, experiência, o Anel, storm). */
     val contadores: Map<ContadorMagic, Int> = emptyMap(),
     val aparencia: AparenciaMagic = AparenciaMagic.Fluida,
     /** Mana flutuando no pool deste jogador, na ordem W, U, B, R, G, C. */
@@ -146,9 +154,6 @@ enum class MotivoDerrota(val texto: String) {
 data class PartidaMagic(
     val formato: FormatoMagic = FormatoMagic.Commander,
     val jogadores: List<JogadorMagic> = List(4) { JogadorMagic("Jogador ${it + 1}", vida = 40) },
-    /** Índice de quem é o monarca e de quem tem a iniciativa (únicos na mesa). */
-    val monarca: Int? = null,
-    val iniciativa: Int? = null,
     /** Jogadores marcados como derrotados que alguém escolheu manter no jogo (desfazer a derrota). */
     val derrotaIgnorada: Set<Int> = emptySet(),
 ) {
@@ -196,26 +201,17 @@ data class PartidaMagic(
         else trocar(para) { it.copy(dano = it.dano + (de to atual.copy(partner = true))) }
     }
 
-    /** Muda um contador. Monarca e iniciativa são únicos: dar a um jogador tira de quem tinha. */
-    fun mudarContador(i: Int, c: ContadorMagic, delta: Int): PartidaMagic = when (c) {
-        ContadorMagic.Monarca -> copy(monarca = if (delta > 0) i else if (monarca == i) null else monarca)
-        ContadorMagic.Iniciativa -> copy(iniciativa = if (delta > 0) i else if (iniciativa == i) null else iniciativa)
-        else -> trocar(i) { j ->
-            val max = if (c.sim) 1 else Int.MAX_VALUE
-            val v = (j.contador(c) + delta).coerceIn(0, max)
-            j.copy(contadores = if (v == 0) j.contadores - c else j.contadores + (c to v))
-        }
+    /** Muda um marcador (nunca fica negativo). */
+    fun mudarContador(i: Int, c: ContadorMagic, delta: Int): PartidaMagic = if (c.removido) this else trocar(i) { j ->
+        val v = (j.contador(c) + delta).coerceAtLeast(0)
+        j.copy(contadores = if (v == 0) j.contadores - c else j.contadores + (c to v))
     }
 
-    fun valorContador(i: Int, c: ContadorMagic): Int = when (c) {
-        ContadorMagic.Monarca -> if (monarca == i) 1 else 0
-        ContadorMagic.Iniciativa -> if (iniciativa == i) 1 else 0
-        else -> jogadores[i].contador(c)
-    }
+    fun valorContador(i: Int, c: ContadorMagic): Int = if (c.removido) 0 else jogadores[i].contador(c)
 
-    /** Os contadores com valor do jogador, na ordem da lista (é o que aparece no bloco). */
+    /** Os marcadores com valor do jogador, na ordem da lista (é o que aparece no bloco). */
     fun contadoresVisiveis(i: Int): List<Pair<ContadorMagic, Int>> =
-        ContadorMagic.entries.map { it to valorContador(i, it) }.filter { it.second > 0 }
+        ContadorMagic.ativos.map { it to valorContador(i, it) }.filter { it.second > 0 }
 
     fun ignorarDerrota(i: Int) = copy(derrotaIgnorada = derrotaIgnorada + i)
 

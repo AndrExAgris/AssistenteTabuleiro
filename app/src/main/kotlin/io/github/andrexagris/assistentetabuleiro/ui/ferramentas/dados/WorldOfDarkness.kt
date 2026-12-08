@@ -28,6 +28,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.andrexagris.assistentetabuleiro.dados.Armazem
 import io.github.andrexagris.assistentetabuleiro.logica.ResultadoWod
+import io.github.andrexagris.assistentetabuleiro.logica.RolagemWod
+import io.github.andrexagris.opendesign.OdSegmentado
 import io.github.andrexagris.assistentetabuleiro.logica.TipoWod
 import io.github.andrexagris.assistentetabuleiro.logica.WoD
 import io.github.andrexagris.assistentetabuleiro.logica.comNovo
@@ -53,6 +55,10 @@ data class EstadoWod(
     val alvo: Int = WoD.ALVO_PADRAO,
     /** O "crítico": cada 10 rola de novo. Desligado em rolagens sem crítico, como as de dano. */
     val dezRolaDeNovo: Boolean = true,
+    /** Cada 1 tira um sucesso. Desligado em dano e absorção (sem falha crítica). */
+    val umTiraSucesso: Boolean = true,
+    /** Tipo de rolagem escolhido; trocar põe o padrão dele no 10 e no 1. */
+    val rolagem: RolagemWod = RolagemWod.Acao,
     val ultima: ResultadoWod? = null,
     val historico: List<ResultadoWod> = emptyList(),
 )
@@ -79,20 +85,24 @@ fun TelaWorldOfDarkness(padding: PaddingValues) {
                     val extra = i >= r.dados.size - r.extras
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Box(Modifier.alpha(if (v in 2 until r.alvo) 0.45f else 1f)) { DadoAnimado(10, v, rolagens, i, 56.dp) }
-                        val marca = when { v == 1 -> "−1"; v == 10 && v >= r.alvo && e.dezRolaDeNovo -> "✓ +dado"; v >= r.alvo -> "✓"; else -> "" }
+                        val marca = when { v == 1 && r.umTiraSucesso -> "−1"; v == 10 && v >= r.alvo && e.dezRolaDeNovo -> "✓ +dado"; v >= r.alvo -> "✓"; else -> "" }
                         Text(
                             (if (extra) "extra " else "") + marca, style = OdTema.tipografia.uiPequeno,
-                            color = when { v == 1 -> c.erro.texto; v >= r.alvo -> c.sucesso.texto; else -> c.texto2 },
+                            color = when { v == 1 && r.umTiraSucesso -> c.erro.texto; v >= r.alvo -> c.sucesso.texto; else -> c.texto2 },
                         )
                     }
                 }
             }
         }
         OdBotao("Rolar ${e.quantos}d10", {
-            val novo = WoD.rolar(e.quantos, e.alvo, dezRolaDeNovo = e.dezRolaDeNovo)
+            val novo = WoD.rolar(e.quantos, e.alvo, dezRolaDeNovo = e.dezRolaDeNovo, umTiraSucesso = e.umTiraSucesso)
             e = e.copy(ultima = novo, historico = e.historico.comNovo(novo, 15)); rolagens++
         }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Primario, icone = AtIcones.Dice5)
         AtPainel {
+            OdSegmentado(
+                RolagemWod.entries.map { it to it.nome }, e.rolagem,
+                { t -> e = e.copy(rolagem = t, dezRolaDeNovo = t.dezRolaDeNovo, umTiraSucesso = t.umTiraSucesso) }, Modifier.fillMaxWidth(),
+            )
             AtLinhaContador("Dados (d10)", e.quantos, { e = e.copy(quantos = it) }, min = 1, max = 30, passoSegurar = 5)
             AtLinhaContador("Dificuldade", e.alvo, { e = e.copy(alvo = it) }, min = 2, max = 10, passoSegurar = 1, descricao = "Sucesso com ${e.alvo} ou mais")
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -102,7 +112,17 @@ fun TelaWorldOfDarkness(padding: PaddingValues) {
                 }
                 OdInterruptor(e.dezRolaDeNovo, { e = e.copy(dezRolaDeNovo = it) })
             }
-            AtAjuda("Cada 1 tira um sucesso. Falha crítica: nenhum sucesso e pelo menos um 1. Sucesso crítico: ${WoD.SUCESSOS_CRITICO} ou mais sucessos.")
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("O 1 tira um sucesso", style = OdTema.tipografia.uiMedio, color = c.texto)
+                    AtAjuda(
+                        if (e.umTiraSucesso) "Cada 1 cancela um sucesso. Falha crítica: nenhum sucesso e pelo menos um 1."
+                        else "Desligado (dano e absorção): o 1 não cancela nada e não há falha crítica.",
+                    )
+                }
+                OdInterruptor(e.umTiraSucesso, { e = e.copy(umTiraSucesso = it) })
+            }
+            AtAjuda("Sucesso crítico: ${WoD.SUCESSOS_CRITICO} ou mais sucessos. Em dano e absorção o livro não permite falha crítica; se o 1 tira sucesso nelas varia de mesa para mesa, por isso a opção.")
         }
         if (e.historico.size > 1) AtPainel(titulo = "Últimas rolagens") {
             e.historico.drop(1).take(10).forEach { h ->

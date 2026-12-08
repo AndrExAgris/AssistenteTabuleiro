@@ -31,7 +31,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.delay
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.andrexagris.assistentetabuleiro.dados.Armazem
@@ -59,7 +65,7 @@ import kotlin.random.Random
 
 private enum class TelaMenu(val titulo: String) {
     Principal("Opções da partida"), Perfis("Perfis dos jogadores"), Dados("Rolar dados"), Moeda("Jogar uma moeda"),
-    QuemComeca("Sortear quem começa"), NovaPartida("Nova partida"),
+    QuemComeca("Sortear um jogador"), NovaPartida("Nova partida"),
 }
 
 /** Opções do botão central, por cima da mesa (sem girar: quem tocou lê). */
@@ -98,7 +104,7 @@ fun MenuCentral(partida: PartidaMagic, mudar: Atualizar, aoFechar: () -> Unit, a
                         ItemMenu("Perfis dos jogadores", AtIcones.Users) { tela = TelaMenu.Perfis }
                         ItemMenu("Rolar dados", AtIcones.Dice5) { tela = TelaMenu.Dados }
                         ItemMenu("Jogar uma moeda", AtIcones.Coin) { tela = TelaMenu.Moeda }
-                        ItemMenu("Sortear quem começa", AtIcones.ArrowsShuffle) { tela = TelaMenu.QuemComeca }
+                        ItemMenu("Sortear um jogador", AtIcones.ArrowsShuffle) { tela = TelaMenu.QuemComeca }
                         ItemMenu("Utilitários", AtIcones.Tool) { utilitarios = true }
                         ItemMenu("Reiniciar partida", OdIcones.Restaurar) { confirmarReinicio = true }
                         ItemMenu("Nova partida", AtIcones.Plus) { tela = TelaMenu.NovaPartida }
@@ -184,15 +190,32 @@ private fun MoedaMagic() {
     OdBotao("Jogar", { resultado = Random.nextBoolean(); jogadas++ }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Primario, icone = AtIcones.Coin)
 }
 
+/**
+ * Sorteia um jogador (quem começa ou qualquer outro sorteio). A cada sorteio o nome some e aparecem reticências por
+ * menos de um segundo antes do resultado: se o mesmo jogador sair de novo, fica claro que houve outro sorteio.
+ */
 @Composable
 private fun QuemComeca(partida: PartidaMagic) {
     var sorteado by remember { mutableStateOf<Int?>(null) }
-    OdBotao("Sortear", { sorteado = Random.nextInt(partida.n) }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Primario, icone = AtIcones.ArrowsShuffle)
-    sorteado?.let {
-        Text(partida.jogadores[it].nome, style = OdTema.tipografia.leituraDestaque, color = OdTema.cores.texto, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-        AtAjuda("Começa a partida.", Modifier.fillMaxWidth())
+    var sorteios by remember { mutableIntStateOf(0) }
+    var pontos by remember { mutableIntStateOf(0) }
+    LaunchedEffect(sorteios) {
+        if (sorteios == 0) return@LaunchedEffect
+        for (k in 1..PASSOS_RETICENCIAS) { pontos = (k - 1) % 3 + 1; delay(PASSO_RETICENCIAS_MS) }
+        pontos = 0
     }
+    OdBotao("Sortear", { sorteado = Random.nextInt(partida.n); sorteios++ }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Primario, icone = AtIcones.ArrowsShuffle)
+    val s = sorteado ?: return
+    val texto = if (pontos > 0) ".".repeat(pontos) else partida.jogadores[s].nome
+    Text(
+        texto, style = OdTema.tipografia.leituraDestaque, color = OdTema.cores.texto, textAlign = TextAlign.Center, maxLines = 1,
+        modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite; if (pontos > 0) contentDescription = "Sorteando" },
+    )
 }
+
+/** Reticências do sorteio: ".", "..", "..." duas vezes, 130 ms cada (menos de 1 s no total). */
+private const val PASSOS_RETICENCIAS = 6
+private const val PASSO_RETICENCIAS_MS = 130L
 
 @Composable
 private fun NovaPartida(atual: PartidaMagic, aoComecar: (PartidaMagic) -> Unit) {

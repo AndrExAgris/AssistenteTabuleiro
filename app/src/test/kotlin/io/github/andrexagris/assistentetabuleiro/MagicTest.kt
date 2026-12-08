@@ -1,5 +1,6 @@
 package io.github.andrexagris.assistentetabuleiro
 
+import io.github.andrexagris.assistentetabuleiro.dados.Armazem
 import io.github.andrexagris.assistentetabuleiro.logica.AparenciaMagic
 import io.github.andrexagris.assistentetabuleiro.logica.ContadorMagic
 import io.github.andrexagris.assistentetabuleiro.logica.CorMagic
@@ -88,17 +89,16 @@ class MagicTest {
         assertTrue(p.mudarVida(0, -3).derrotado(0)) // voltou a 0: derrotado de novo
     }
 
-    @Test fun monarcaEIniciativaSaoUnicos() {
-        var p = PartidaMagic.nova(FormatoMagic.Commander, 4)
-        p = p.mudarContador(1, ContadorMagic.Monarca, 1)
-        assertEquals(1, p.monarca)
-        p = p.mudarContador(3, ContadorMagic.Monarca, 1)
-        assertEquals(3, p.monarca)
-        assertEquals(0, p.valorContador(1, ContadorMagic.Monarca))
-        p = p.mudarContador(3, ContadorMagic.Monarca, -1)
-        assertNull(p.monarca)
-        p = p.mudarContador(0, ContadorMagic.Iniciativa, 1).mudarContador(2, ContadorMagic.Iniciativa, 1)
-        assertEquals(2, p.iniciativa)
+    @Test fun partidaSalvaComAscensaoAindaLe() {
+        // v0.11.0 salvava a ascensão no mapa de marcadores; a partida tem que continuar abrindo, sem mostrá-la.
+        val p = PartidaMagic.nova(FormatoMagic.Commander, 2).mudarContador(0, ContadorMagic.Veneno, 2)
+        val texto = Armazem.json.encodeToString(PartidaMagic.serializer(), p)
+            .replace("\"contadores\":{\"Veneno\":2}", "\"contadores\":{\"Veneno\":2,\"Ascensao\":1}")
+            .replace("\"jogadores\"", "\"monarca\":1,\"jogadores\"")
+        assertTrue(texto.contains("Ascensao"))
+        val lida = Armazem.json.decodeFromString(PartidaMagic.serializer(), texto)
+        assertEquals(listOf(ContadorMagic.Veneno to 2), lida.contadoresVisiveis(0))
+        assertFalse(ContadorMagic.Ascensao in ContadorMagic.ativos)
     }
 
     @Test fun soContadoresComValorAparecem() {
@@ -106,7 +106,7 @@ class MagicTest {
             .mudarContador(0, ContadorMagic.Energia, 2).mudarContador(0, ContadorMagic.Veneno, 1)
         assertEquals(listOf(ContadorMagic.Energia to 2, ContadorMagic.Veneno to 1), p.contadoresVisiveis(0))
         assertEquals(emptyList<Pair<ContadorMagic, Int>>(), p.contadoresVisiveis(1))
-        assertEquals(1, p.mudarContador(0, ContadorMagic.Ascensao, 5).valorContador(0, ContadorMagic.Ascensao))
+        assertEquals(0, p.mudarContador(0, ContadorMagic.Ascensao, 5).valorContador(0, ContadorMagic.Ascensao))
     }
 
     @Test fun taxaDeComandante() {

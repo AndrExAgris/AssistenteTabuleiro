@@ -69,6 +69,14 @@ class DadosTest {
         assertEquals(4, WoD.avaliar(listOf(6, 7, 8, 10, 5), 6).sucessos)
     }
 
+    @Test fun wodSemOUmTirarSucesso() {
+        // Dano e absorção: o 1 não cancela sucesso e não há falha crítica.
+        val r = WoD.avaliar(listOf(8, 9, 1, 1, 5), 8, umTiraSucesso = false)
+        assertEquals(2, r.liquido)
+        assertEquals(TipoWod.Falha, WoD.avaliar(listOf(1, 3, 7), 8, umTiraSucesso = false).tipo)
+        assertEquals(2, WoD.rolar(0, 8, Random(1), umTiraSucesso = false).let { WoD.avaliar(listOf(10, 8, 1), 8, umTiraSucesso = it.umTiraSucesso).liquido })
+    }
+
     @Test fun wodRolaOs10DeNovo() {
         repeat(300) { s ->
             val r = WoD.rolar(10, 8, Random(s))

@@ -92,6 +92,12 @@ object ExpressaoDados {
 }
 
 /** Resultado de uma parada do World of Darkness. */
+/** Tipo de rolagem: cada um traz o seu padrão para o 10 e para o 1. */
+enum class RolagemWod(val nome: String, val dezRolaDeNovo: Boolean, val umTiraSucesso: Boolean) {
+    Acao("Ação", dezRolaDeNovo = true, umTiraSucesso = true),
+    Dano("Dano ou absorção", dezRolaDeNovo = false, umTiraSucesso = false),
+}
+
 enum class TipoWod(val nome: String) {
     SucessoCritico("Sucesso crítico"), Sucesso("Sucesso"), Falha("Falha"), FalhaCritica("Falha crítica"),
 }
@@ -104,11 +110,13 @@ data class ResultadoWod(
     val alvo: Int,
     val sucessos: Int,
     val uns: Int,
+    /** Cada 1 tira um sucesso (e pode haver falha crítica). Desligado em dano e absorção. */
+    val umTiraSucesso: Boolean = true,
 ) {
-    val liquido: Int get() = maxOf(0, sucessos - uns)
+    val liquido: Int get() = if (umTiraSucesso) maxOf(0, sucessos - uns) else sucessos
     val tipo: TipoWod
         get() = when {
-            sucessos == 0 && uns > 0 -> TipoWod.FalhaCritica
+            umTiraSucesso && sucessos == 0 && uns > 0 -> TipoWod.FalhaCritica
             liquido == 0 -> TipoWod.Falha
             liquido >= WoD.SUCESSOS_CRITICO -> TipoWod.SucessoCritico
             else -> TipoWod.Sucesso
@@ -119,17 +127,23 @@ data class ResultadoWod(
  * Dados do World of Darkness: rola N d10; cada dado com valor igual ou maior que o alvo é um sucesso (padrão: 8, 9
  * ou 10). Cada 1 tirado remove um sucesso; cada 10 é rolado de novo (e o novo dado conta normalmente, inclusive se
  * for outro 10). Falha crítica: nenhum sucesso e pelo menos um 1. Sucesso crítico: 5 ou mais sucessos líquidos.
+ *
+ * Dano e absorção: o livro diz que essas rolagens não têm falha crítica; se os 1 tiram sucessos nelas é discutido, e
+ * o costume mais comum é que não tiram. Por isso, em dano e absorção, o padrão é o 1 não tirar sucesso (e sem falha
+ * crítica) e o 10 não rolar de novo; as duas opções podem ser trocadas.
  */
 object WoD {
     const val ALVO_PADRAO = 8
     const val SUCESSOS_CRITICO = 5
     private const val LIMITE_EXTRAS = 100
 
-    fun avaliar(dados: List<Int>, alvo: Int, extras: Int = 0) =
-        ResultadoWod(dados, extras, alvo, dados.count { it >= alvo }, dados.count { it == 1 })
+    fun avaliar(dados: List<Int>, alvo: Int, extras: Int = 0, umTiraSucesso: Boolean = true) =
+        ResultadoWod(dados, extras, alvo, dados.count { it >= alvo }, dados.count { it == 1 }, umTiraSucesso)
 
     /** [dezRolaDeNovo] desligado: sem o "crítico" do 10 (rolagens de dano, por exemplo); cada 10 é um sucesso só. */
-    fun rolar(quantos: Int, alvo: Int = ALVO_PADRAO, aleatorio: Random = Random.Default, dezRolaDeNovo: Boolean = true): ResultadoWod {
+    fun rolar(
+        quantos: Int, alvo: Int = ALVO_PADRAO, aleatorio: Random = Random.Default, dezRolaDeNovo: Boolean = true, umTiraSucesso: Boolean = true,
+    ): ResultadoWod {
         val dados = MutableList(maxOf(0, quantos)) { aleatorio.nextInt(1, 11) }
         var pendentes = if (dezRolaDeNovo) dados.count { it == 10 } else 0
         var extras = 0
@@ -138,6 +152,6 @@ object WoD {
             dados += v; extras++; pendentes--
             if (v == 10) pendentes++
         }
-        return avaliar(dados, alvo.coerceIn(2, 10), extras)
+        return avaliar(dados, alvo.coerceIn(2, 10), extras, umTiraSucesso)
     }
 }

@@ -112,10 +112,10 @@ fun PopupPerfil(i: Int, partida: PartidaMagic, mudar: Atualizar, aoFechar: () ->
 fun PopupContadores(i: Int, partida: PartidaMagic, mudar: Atualizar, aoFechar: () -> Unit) {
     val j = partida.jogadores.getOrNull(i) ?: return aoFechar()
     val graus = lugares(partida.n)[i].graus
-    // Em paisagem, duas colunas: os oito marcadores cabem sem rolar tanto.
+    // Em paisagem, duas colunas: os marcadores cabem sem rolar.
     val porLinha = if (graus % 180 != 0) 2 else 1
     PopupMesa("Marcadores de ${j.nome}", aoFechar, graus) {
-        ContadorMagic.entries.chunked(porLinha).forEach { linha ->
+        ContadorMagic.ativos.chunked(porLinha).forEach { linha ->
             Row(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e4)) {
                 linha.forEach { c -> Box(Modifier.weight(1f)) { LinhaMarcador(i, c, partida, mudar) } }
                 if (linha.size < porLinha) Box(Modifier.weight(1f)) {}
@@ -127,18 +127,7 @@ fun PopupContadores(i: Int, partida: PartidaMagic, mudar: Atualizar, aoFechar: (
 @Composable
 private fun LinhaMarcador(i: Int, c: ContadorMagic, partida: PartidaMagic, mudar: Atualizar) {
     val v = partida.valorContador(i, c)
-    if (c.sim) {
-        Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(iconeContador(c), null, Modifier.size(26.dp), tint = OdTema.cores.secundaria.texto)
-            Column(Modifier.weight(1f).padding(start = OdEspacos.e3)) {
-                Text(c.nome, style = OdTema.tipografia.uiSubtitulo, color = OdTema.cores.texto)
-                if (c.unico) AtAjuda("Só um jogador na mesa: dar a este tira de quem tinha.")
-            }
-            OdInterruptor(v > 0, { liga -> mudar { it.mudarContador(i, c, if (liga) 1 else -1) } })
-        }
-    } else {
-        AtLinhaContador(c.nome, v, { novo -> mudar { it.mudarContador(i, c, novo - v) } }, min = 0, icone = iconeContador(c))
-    }
+    AtLinhaContador(c.nome, v, { novo -> mudar { it.mudarContador(i, c, novo - v) } }, min = 0, icone = iconeContador(c))
 }
 
 /**
