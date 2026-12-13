@@ -304,7 +304,7 @@ private fun LadoTruco(p: PlacarTruco, d: Int, modifier: Modifier, aoMarcar: (Int
     val c = OdTema.cores
     val forma = RoundedCornerShape(OdRaios.painel)
     Column(
-        modifier.background(c.superficie, forma).border(OdMedidas.bordaFina, c.borda, forma).padding(OdEspacos.e3),
+        modifier.background(c.superficie, forma).padding(OdEspacos.e3),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(OdEspacos.e2),
     ) {
         Text(p.nomes[d], style = OdTema.tipografia.uiSubtitulo, color = c.texto, maxLines = 1)

@@ -57,7 +57,7 @@ A versão vem da tag: `versionName` = X.Y.Z e `versionCode` = X·10000 + Y·100 
 
 ## Design
 
-O visual vem do Open Design, o design system do autor, pela exportação de `tokens.json` para Compose. O módulo `opendesign/` é uma cópia de `../open-design*/open-design/android/opendesign/src`. Os componentes novos são feitos no próprio Open Design e trazidos com `bash ferramentas/sincronizar_opendesign.sh`. Os ícones são da Tabler; para usar um novo, escreva `AtIcones.NomeEmPascalCase` no código e rode `python3 ferramentas/gerar_icones.py`.
+O visual vem do **Open Design 2.0**, o design system do André, do repositório [AndrExAgris/OpenDesign](https://github.com/AndrExAgris/OpenDesign). O módulo `opendesign/` é uma cópia do módulo Jetpack Compose de lá; a versão e o commit de origem estão em [`opendesign/OPEN-DESIGN.md`](opendesign/OPEN-DESIGN.md). Não edite a cópia: as mudanças são feitas no OpenDesign e trazidas com o instalador dele (`python3 ferramentas/instalar.py android ../AssistenteTabuleiro/opendesign`, na raiz do OpenDesign). Os ícones são da Tabler; para usar um novo, escreva `AtIcones.NomeEmPascalCase` no código e rode `python3 ferramentas/gerar_icones.py`.
 
 ## Artes
 

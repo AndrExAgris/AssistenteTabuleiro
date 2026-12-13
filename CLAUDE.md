@@ -14,21 +14,21 @@ App Android nativo (Kotlin + Jetpack Compose) para jogos físicos de mesa: 22 fe
 
 ```
 app/src/main/kotlin/io/github/andrexagris/assistentetabuleiro/
-  MainActivity.kt          tema (escuro por padrão), tela ligada, --es ferramenta <id> abre direto
+  MainActivity.kt          tema do Open Design, tela ligada, --es ferramenta <id> abre direto
   AssistenteApp.kt         RegistroErros.instalar (grava o erro que fechou o app; a tela inicial oferece copiar) e Armazem.iniciar
   catalogo/Catalogo.kt     Grupo (7, abreDireto no Magic) e Ferramenta (22): id, nome, ícone, telaCheia, partida
   dados/Armazem.kt         estado de cada ferramenta em JSON no DataStore; Armazem.estado(chave) { padrão } é um MutableState único por chave
-  dados/Jogadores.kt       lista de jogadores da partida (nome + cor = índice de OdCor)
+  dados/Jogadores.kt       lista de jogadores da partida (nome + cor = índice de CORES_JOGADOR, em ui/kit/Kit.kt)
   logica/                  código puro, testado: Magic, Ampulheta (areia de verdade), Roleta, SeteWonders, Truco, PlacarRodadas, Turnos, Votacao, Sorteio, Calculadora, Dados (expressão e WoD), Baralhos, Paises, NomesCores, PinturaFundo (pinta os mapas dos fundos do Magic), Catan (tabuleiro equilibrado e custos), Detetive (edições e ficha)
   ui/App.kt                NavHost: inicio → grupo/{id} → ferramenta/{id}; configuracoes, jogadores, licencas
-  ui/kit/                  Kit.kt (toqueSegurar, girado, SemBarrasDoSistema, AtLinhaContador, AtPainel…), Jogadores.kt (editor e folha da lista), Cartoes.kt (AtQuadroIcone, AtCartaoGrade, AtGrade2: o visual do Minijogos)
+  ui/kit/                  Kit.kt (toqueSegurar, girado, SemBarrasDoSistema, AtLinhaContador, AtPainel…), Jogadores.kt (editor e folha da lista), Cartoes.kt (AtQuadroIcone, AtCartaoGrade, AtGrade2: repassam para os cartões de atalho do Open Design)
   ui/telas/                Início (usadas por último e grupos em grade de 2 colunas), Grupo (grade), Ferramenta (barra + atalho de utilitários; guarda as recentes), Configurações, Licenças
   ui/ferramentas/Registro.kt   id → TelaDeFerramenta(acoes, conteudo)
   ui/ferramentas/<grupo>/  magic, calculadoras, placares, mesa, sorteios, dados, utilitarios
 app/src/main/assets/       cartas/ (francês, espanhol e tarô em WebP), fundos/ (mapas em tons de cinza dos fundos do Magic), simbolos.json (índice dos símbolos de fundo, com o caminho de cada um), licencas/
 arte/                      fotos das moedas de 1916 e de 1889 (origem dos recortes); simbolos/ com os SVGs originais dos símbolos (mtg-vectors, MPL 2.0, sem modificação)
-opendesign/                cópia do módulo Compose do Open Design (só o src; o build.gradle.kts é daqui)
-ferramentas/               gerar_fundos.py (mapas dos fundos; numpy, scipy e Pillow), gerar_simbolos.py (valida os SVGs e gera assets/simbolos.json), gerar_icones.py, gerar_terrenos.py (arte própria dos terrenos do Catan, assets/catan; numpy e Pillow), sincronizar_opendesign.sh, criar_chave.sh, recortar_moeda.py, gerar_moeda_pixel.py, gerar_cartas_padrao.py, gerar_cartas_espanholas.py, gerar_taro.py (as cartas baixam as fontes para build/arte; precisam de Pillow e, as padrão e espanholas, de cairosvg; as espanholas também de numpy e scipy)
+opendesign/                cópia do módulo Compose do Open Design 2.0 (origem em opendesign/OPEN-DESIGN.md; não editar)
+ferramentas/               gerar_fundos.py (mapas dos fundos; numpy, scipy e Pillow), gerar_simbolos.py (valida os SVGs e gera assets/simbolos.json), gerar_icones.py, gerar_terrenos.py (arte própria dos terrenos do Catan, assets/catan; numpy e Pillow), criar_chave.sh, recortar_moeda.py, gerar_moeda_pixel.py, gerar_cartas_padrao.py, gerar_cartas_espanholas.py, gerar_taro.py (as cartas baixam as fontes para build/arte; precisam de Pillow e, as padrão e espanholas, de cairosvg; as espanholas também de numpy e scipy)
 ```
 
 ## Como adicionar ou mudar uma ferramenta
@@ -66,9 +66,10 @@ ferramentas/               gerar_fundos.py (mapas dos fundos; numpy, scipy e Pil
 
 ## Open Design
 
-- O pacote fica em `../open-design-1.1/open-design/`. O André autorizou editar o Open Design direto: componentes e correções novos vão para `android/opendesign/src` lá, marcados com `[Assistente Tabuleiro]`, e são trazidos com `bash ferramentas/sincronizar_opendesign.sh`.
-- Feito até agora: `rememberOdPreferencias(padrao = …)` (tema escuro por padrão) e a correção do `aoAgir` nomeado em `Configuracoes.kt`.
-- O `opendesign/build.gradle.kts` daqui não tem o plugin `kotlin.android` (o AGP 9 já traz o Kotlin), compila com `compileSdk` 37.2 e usa o BOM do app.
+- **Origem:** o design system vem do repositório [AndrExAgris/OpenDesign](https://github.com/AndrExAgris/OpenDesign) (clone local em `../OpenDesign`). `opendesign/` é uma cópia do módulo Compose de lá, feita pelo instalador; `opendesign/OPEN-DESIGN.md` registra a tag, o commit e o hash de cada arquivo.
+- **Não edite `opendesign/`.** Componente que falta ou ajuste do design system: faça no OpenDesign (gere o Kotlin com `android/ferramentas/gerar_compose.py`, commit e tag nova) e atualize a cópia, na raiz do OpenDesign, com `python3 ferramentas/instalar.py android ../AssistenteTabuleiro/opendesign`. O instalador para se algum arquivo da cópia tiver sido editado aqui.
+- **Migração para a 2.0 (13/12/2026):** só tema escuro, com OLED opcional; Aparência da 2.0 (cor de destaque, OLED, profundidade ao toque, animações, densidade). As cores dos jogadores continuam salvas como índice da lista antiga de 10 cores; `CORES_JOGADOR` traduz cada índice para a família 2.0 equivalente (Índigo → Azul abissal, Malva → Ameixa, Lima → Esmeralda, Fúcsia → Vinho, Oliva → Samambaia, Bronze → Cobre). Cores de grupo e do 7 Wonders por nome (`OdCor.X.ordinal`), nunca por posição.
+- Com ação no toast, passe `aoAgir = { … }` com nome (a lambda solta cai no parâmetro `duracaoMs`).
 - Regras: só `OdTema.cores/tipografia/densidade` e `OdEspacos/OdRaios/OdMedidas`, componentes `Od*`, ícones Tabler (`AtIcones`, gerados). Componente próprio do app tem prefixo `At`. Estado nunca só por cor. Toque de 48 dp.
 - Exceções de cor: manas e fundos do Magic, peças e objetos desenhados (dados, fatias e aro da roleta, madeira e areia da ampulheta) e a cor sorteada.
 - O baralho "Padrão" do app é o `Baralho.Frances` no código (o nome do enum fica, porque está salvo).
@@ -94,7 +95,7 @@ ferramentas/               gerar_fundos.py (mapas dos fundos; numpy, scipy e Pil
 ## Navegação
 
 - Tocar em Magic abre o contador direto (`Grupo.abreDireto`). Jogos (o grupo Calculadoras) continua com a lista.
-- Visual das listas igual ao do Minijogos (`~/code/JogosMobile`): cartões em grade de 2 colunas com quadro de ícone (grafite com 12% da cor do grupo, `corGrupo`), e "Usadas por último" no início (`Recentes`, chave "recentes").
+- Listas com os cartões de atalho do Open Design: grade de 2 colunas com o quadro do ícone no container da família do grupo (`corGrupo`), e "Usadas por último" no início (`Recentes`, chave "recentes").
 - `Navegacao.abrir` não usa `launchSingleTop`: todas as ferramentas são o mesmo destino `ferramenta/{id}`, e ele trocava a de cima em vez de empilhar.
 
 ## Teste

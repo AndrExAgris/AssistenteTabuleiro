@@ -106,7 +106,7 @@ fun TelaQuadro() {
     SemBarrasDoSistema()
     val nav = LocalNavegacao.current
     var e by remember { Armazem.estado("util.quadro") { EstadoQuadro() } }
-    val escuro = remember { odCores(claro = false) }
+    val escuro = remember { odCores() }
     val paleta = listOf(escuro.texto to "Branco", escuro.erro.cor to "Vermelho", escuro.aviso.cor to "Amarelo", escuro.sucesso.cor to "Verde", escuro.info.cor to "Azul")
     var tamanho by remember { mutableStateOf(IntSize(1, 1)) }
     val atual = remember { mutableStateListOf<Float>() }

@@ -55,6 +55,8 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import io.github.andrexagris.assistentetabuleiro.ui.AtIcones
+import io.github.andrexagris.opendesign.odCorCategoria
+import io.github.andrexagris.opendesign.OdCor
 import io.github.andrexagris.opendesign.OdEspacos
 import io.github.andrexagris.opendesign.OdIcones
 import io.github.andrexagris.opendesign.OdMedidas
@@ -148,12 +150,18 @@ fun SemBarrasDoSistema() {
     }
 }
 
-/** Cor de um jogador da lista (uma das 10 cores de destaque do Open Design). */
+/**
+ * As 10 cores de jogador, na ordem dos índices já salvos (Jogador.cor). Os índices vêm da lista de cores do
+ * Open Design 1.x; cada um aponta para a família 2.0 equivalente, para as cores salvas não mudarem.
+ */
+val CORES_JOGADOR = listOf(
+    OdCor.Laranja, OdCor.VerdePetroleo, OdCor.Violeta, OdCor.AzulAbissal, OdCor.Ameixa,
+    OdCor.Esmeralda, OdCor.Vinho, OdCor.Samambaia, OdCor.Cobre, OdCor.Grafite,
+)
+
+/** Cor de um jogador da lista (uma das 10 cores de jogador, famílias do Open Design). */
 @Composable
-fun corJogador(indice: Int): Color {
-    val f = OdTema.cores.familias
-    return f[((indice % f.size) + f.size) % f.size].cor
-}
+fun corJogador(indice: Int): Color = odCorCategoria(CORES_JOGADOR[((indice % CORES_JOGADOR.size) + CORES_JOGADOR.size) % CORES_JOGADOR.size])
 
 /** Texto legível sobre uma cor qualquer (jogadores, decks): escuro sobre cores claras, claro sobre escuras. */
 fun textoSobre(fundo: Color): Color = if (fundo.luminance() > 0.40f) Color(0xFF14181C) else Color(0xFFFFFFFF)
@@ -169,13 +177,13 @@ fun AtColuna(padding: PaddingValues, modifier: Modifier = Modifier, conteudo: @C
     )
 }
 
-/** Painel: agrupa um bloco com função (superfície e borda do Open Design). */
+/** Painel: agrupa um bloco com função (superfície container, sem contorno, como o painel do Open Design 2.0). */
 @Composable
 fun AtPainel(modifier: Modifier = Modifier, titulo: String? = null, conteudo: @Composable ColumnScope.() -> Unit) {
     val c = OdTema.cores
     val forma = RoundedCornerShape(OdRaios.painel)
     Column(
-        modifier.fillMaxWidth().background(c.superficie, forma).border(OdMedidas.bordaFina, c.borda, forma).padding(OdEspacos.e4),
+        modifier.fillMaxWidth().background(c.superficie, forma).padding(OdEspacos.e4),
         verticalArrangement = Arrangement.spacedBy(OdEspacos.e3),
     ) {
         if (titulo != null) Text(titulo, style = OdTema.tipografia.uiSubtitulo, color = c.texto)

@@ -57,6 +57,7 @@ import io.github.andrexagris.assistentetabuleiro.logica.Categoria
 import io.github.andrexagris.assistentetabuleiro.logica.FichaSeteWonders
 import io.github.andrexagris.assistentetabuleiro.logica.SeteWonders
 import io.github.andrexagris.assistentetabuleiro.ui.AtIcones
+import io.github.andrexagris.opendesign.OdCor
 import io.github.andrexagris.opendesign.OdBotao
 import io.github.andrexagris.opendesign.OdDialogo
 import io.github.andrexagris.opendesign.OdEspacos
@@ -199,10 +200,10 @@ private fun familia(c: Categoria?): OdFamilia {
     return when (c) {
         Categoria.Militar -> t.erro
         Categoria.Moedas -> t.aviso
-        Categoria.Maravilha -> t.familias[8]
+        Categoria.Maravilha -> t.familias[OdCor.Cobre.ordinal]
         Categoria.Civis -> t.info
-        Categoria.Comercio -> t.familias[0]
-        Categoria.Guildas -> t.familias[2]
+        Categoria.Comercio -> t.familias[OdCor.Laranja.ordinal]
+        Categoria.Guildas -> t.familias[OdCor.Violeta.ordinal]
         Categoria.Ciencia -> t.sucesso
         null -> t.primaria
     }

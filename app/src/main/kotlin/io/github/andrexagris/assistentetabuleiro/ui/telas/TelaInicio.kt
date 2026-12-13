@@ -37,6 +37,7 @@ import io.github.andrexagris.assistentetabuleiro.dados.RegistroErros
 import io.github.andrexagris.assistentetabuleiro.ui.AtIcones
 import io.github.andrexagris.assistentetabuleiro.ui.kit.AtAjuda
 import io.github.andrexagris.assistentetabuleiro.ui.kit.AtPainel
+import io.github.andrexagris.opendesign.OdCor
 import io.github.andrexagris.opendesign.OdBotao
 import io.github.andrexagris.opendesign.OdTipoBotao
 import androidx.compose.ui.Alignment
@@ -100,13 +101,13 @@ private fun Recente(f: Ferramenta, modifier: Modifier, aoClicar: () -> Unit) {
 fun corGrupo(g: Grupo): Color {
     val t = OdTema.cores
     return when (g) {
-        Grupo.Magic -> t.familias[0].cor
-        Grupo.Calculadoras -> t.familias[8].cor
-        Grupo.Placares -> t.familias[3].cor
-        Grupo.Mesa -> t.familias[1].cor
-        Grupo.Sorteios -> t.familias[2].cor
-        Grupo.Dados -> t.familias[6].cor
-        Grupo.Utilitarios -> t.familias[9].cor
+        Grupo.Magic -> t.familias[OdCor.Laranja.ordinal].cor
+        Grupo.Calculadoras -> t.familias[OdCor.Cobre.ordinal].cor
+        Grupo.Placares -> t.familias[OdCor.AzulAbissal.ordinal].cor
+        Grupo.Mesa -> t.familias[OdCor.VerdePetroleo.ordinal].cor
+        Grupo.Sorteios -> t.familias[OdCor.Violeta.ordinal].cor
+        Grupo.Dados -> t.familias[OdCor.Vinho.ordinal].cor
+        Grupo.Utilitarios -> t.familias[OdCor.Grafite.ordinal].cor
     }
 }
 

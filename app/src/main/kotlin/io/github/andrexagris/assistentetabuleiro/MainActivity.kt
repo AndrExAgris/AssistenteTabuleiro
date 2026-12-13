@@ -8,13 +8,12 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import io.github.andrexagris.assistentetabuleiro.ui.App
-import io.github.andrexagris.opendesign.OdModo
 import io.github.andrexagris.opendesign.OdPreferencias
 import io.github.andrexagris.opendesign.OpenDesignTema
 import io.github.andrexagris.opendesign.rememberOdPreferencias
 
-/** Aparência padrão do app: tema escuro (a pessoa troca em Configurações > Aparência). */
-val PREFERENCIAS_PADRAO = OdPreferencias(modo = OdModo.Escuro)
+/** Aparência padrão do Open Design (a pessoa troca em Configurações > Aparência). */
+val PREFERENCIAS_PADRAO = OdPreferencias()
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {

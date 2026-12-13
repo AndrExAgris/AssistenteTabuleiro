@@ -7,7 +7,7 @@ import kotlinx.serialization.Serializable
 
 /**
  * Jogador da lista da partida, compartilhada entre as ferramentas.
- * [cor] é o índice de uma das 10 cores de destaque do Open Design (OdCor), a mesma em claro e escuro.
+ * [cor] é o índice de uma das 10 cores de jogador (CORES_JOGADOR em ui/kit/Kit.kt, famílias do Open Design).
  */
 @Serializable
 data class Jogador(val id: Long, val nome: String, val cor: Int)
