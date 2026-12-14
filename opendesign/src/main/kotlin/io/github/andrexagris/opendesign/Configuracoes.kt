@@ -122,8 +122,8 @@ fun OdLinhaInterruptor(titulo: String, ligado: Boolean, aoMudar: (Boolean) -> Un
 
 /** Linha com o valor atual e seta: abre uma subtela ou uma folha inferior com as opções. */
 @Composable
-fun OdLinhaValor(titulo: String, valor: String?, aoClicar: () -> Unit, descricao: String? = null, icone: ImageVector? = null, habilitado: Boolean = true) {
-    OdLinhaConfig(titulo, Modifier.clickable(enabled = habilitado, role = Role.Button, onClick = aoClicar), descricao, icone, habilitado) {
+fun OdLinhaValor(titulo: String, valor: String?, aoClicar: () -> Unit, descricao: String? = null, icone: ImageVector? = null, habilitado: Boolean = true, navega: Boolean = true) {
+    OdLinhaConfig(titulo, Modifier.odClicavel(aoClicar, navega, habilitado), descricao, icone, habilitado) {
         if (valor != null) Text(valor, style = OdTema.tipografia.ui, color = OdTema.cores.texto2, maxLines = 1)
         Icon(OdIcones.Seta, null, Modifier.size(18.dp))
     }
@@ -132,7 +132,7 @@ fun OdLinhaValor(titulo: String, valor: String?, aoClicar: () -> Unit, descricao
 /** Linha de ação simples (Restaurar padrões, Apagar histórico). perigo = texto erro.texto; confirme com OdDialogo. */
 @Composable
 fun OdLinhaAcao(titulo: String, aoClicar: () -> Unit, icone: ImageVector? = null, perigo: Boolean = false, descricao: String? = null) {
-    OdLinhaConfig(titulo, Modifier.clickable(role = Role.Button, onClick = aoClicar), descricao, icone, perigo = perigo)
+    OdLinhaConfig(titulo, Modifier.odClicavel(aoClicar), descricao, icone, perigo = perigo)
 }
 
 /** Opção de uma lista de escolha única (subtela ou folha): marca em primaria.texto na escolhida. */
@@ -219,19 +219,25 @@ fun OdAmostrasCor(selecionada: OdCor, aoEscolher: (OdCor) -> Unit) {
 }
 
 /** Resumo da aparência para a linha "Aparência": "Laranja, densidade Padrão". */
+private fun descricaoFundo(f: OdFundo) = when (f) {
+    OdFundo.Cinza -> "Cinza neutro"
+    OdFundo.Ardosia -> "Cinza azulado"
+    OdFundo.Oled -> "Preto puro, que economiza bateria em telas OLED"
+}
+
 fun OdPreferencias.resumoAparencia(): String = "${familia.nome}, densidade ${densidade.nome}"
 
 /** Linha "Aparência", sempre a primeira da tela de configurações. */
 @Composable
 fun OdLinhaAparencia(preferencias: OdPreferencias, aoClicar: () -> Unit) {
     OdLinhaConfig(
-        "Aparência", Modifier.clickable(role = Role.Button, onClick = aoClicar), preferencias.resumoAparencia(), OdIcones.Paleta,
+        "Aparência", Modifier.odClicavel(aoClicar, navega = true), preferencias.resumoAparencia(), OdIcones.Paleta,
     ) { Icon(OdIcones.Seta, null, Modifier.size(18.dp)) }
 }
 
 /**
  * Conteúdo da tela Aparência (13 da especificação): o mesmo em todo app do Open Design, na mesma ordem da Web.
- * Cor de destaque, modo OLED, profundidade ao toque, animações e densidade; no fim, restaurar o padrão
+ * Cor de destaque, fundo (Cinza, Ardósia ou OLED), profundidade ao toque, animações e densidade; no fim, restaurar o padrão
  * (com Desfazer no toast, se houver toasts). Use dentro de uma tela própria; o OdTelaConfiguracoes já faz isso.
  */
 @Composable
@@ -243,7 +249,9 @@ fun OdConteudoAparencia(preferencias: OdPreferencias, aoMudar: (OdPreferencias) 
             OdLinhaEmpilhada("Cor de destaque", p.familia.nome, OdIcones.Paleta) {
                 OdAmostrasCor(p.familia, { aoMudar(p.copy(familia = it)) })
             }
-            OdLinhaInterruptor("Modo OLED", p.oled, { aoMudar(p.copy(oled = it)) }, "Fundo preto puro, que economiza bateria em telas OLED", OdIcones.Tema)
+            OdLinhaEmpilhada("Fundo", descricaoFundo(p.fundo), OdIcones.Tema) {
+                OdSegmentado(OdFundo.entries.map { it to it.nome }, p.fundo, { aoMudar(p.copy(fundo = it)) })
+            }
             OdLinhaInterruptor(
                 "Profundidade ao toque", p.profundidadeAoToque, { aoMudar(p.copy(profundidadeAoToque = it)) },
                 "Botões e cartões afundam de leve ao serem pressionados", OdIcones.Ajustes,

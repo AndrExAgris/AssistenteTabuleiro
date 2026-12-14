@@ -52,6 +52,7 @@ import io.github.andrexagris.assistentetabuleiro.ui.kit.AtAjuda
 import io.github.andrexagris.assistentetabuleiro.ui.kit.AtLinhaContador
 import io.github.andrexagris.assistentetabuleiro.ui.kit.LocalNavegacao
 import io.github.andrexagris.assistentetabuleiro.ui.telas.FolhaUtilitarios
+import io.github.andrexagris.opendesign.odClicavel
 import io.github.andrexagris.opendesign.OdBotao
 import io.github.andrexagris.opendesign.OdDialogo
 import io.github.andrexagris.opendesign.OdEspacos
@@ -101,14 +102,14 @@ fun MenuCentral(partida: PartidaMagic, mudar: Atualizar, aoFechar: () -> Unit, a
             Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
                 when (tela) {
                     TelaMenu.Principal -> {
-                        ItemMenu("Perfis dos jogadores", AtIcones.Users) { tela = TelaMenu.Perfis }
-                        ItemMenu("Rolar dados", AtIcones.Dice5) { tela = TelaMenu.Dados }
-                        ItemMenu("Jogar uma moeda", AtIcones.Coin) { tela = TelaMenu.Moeda }
-                        ItemMenu("Sortear um jogador", AtIcones.ArrowsShuffle) { tela = TelaMenu.QuemComeca }
+                        ItemMenu("Perfis dos jogadores", AtIcones.Users, navega = true) { tela = TelaMenu.Perfis }
+                        ItemMenu("Rolar dados", AtIcones.Dice5, navega = true) { tela = TelaMenu.Dados }
+                        ItemMenu("Jogar uma moeda", AtIcones.Coin, navega = true) { tela = TelaMenu.Moeda }
+                        ItemMenu("Sortear um jogador", AtIcones.ArrowsShuffle, navega = true) { tela = TelaMenu.QuemComeca }
                         ItemMenu("Utilitários", AtIcones.Tool) { utilitarios = true }
                         ItemMenu("Reiniciar partida", OdIcones.Restaurar) { confirmarReinicio = true }
-                        ItemMenu("Nova partida", AtIcones.Plus) { tela = TelaMenu.NovaPartida }
-                        ItemMenu("Voltar ao início do app", OdIcones.Inicio) { aoFechar(); nav.inicio() }
+                        ItemMenu("Nova partida", AtIcones.Plus, navega = true) { tela = TelaMenu.NovaPartida }
+                        ItemMenu("Voltar ao início do app", OdIcones.Inicio, navega = true) { aoFechar(); nav.inicio() }
                     }
                     TelaMenu.Perfis -> Perfis(partida, mudar)
                     TelaMenu.Dados -> DadosMagic()
@@ -128,10 +129,10 @@ fun MenuCentral(partida: PartidaMagic, mudar: Atualizar, aoFechar: () -> Unit, a
 }
 
 @Composable
-private fun ItemMenu(texto: String, icone: ImageVector, aoClicar: () -> Unit) {
+private fun ItemMenu(texto: String, icone: ImageVector, navega: Boolean = false, aoClicar: () -> Unit) {
     val c = OdTema.cores
     Row(
-        Modifier.fillMaxWidth().sizeIn(minHeight = OdMedidas.alvoToque).clickable(role = Role.Button, onClick = aoClicar).padding(horizontal = OdEspacos.e2),
+        Modifier.fillMaxWidth().sizeIn(minHeight = OdMedidas.alvoToque).odClicavel(aoClicar, navega = navega).padding(horizontal = OdEspacos.e2),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(OdEspacos.e3),
     ) {
         Icon(icone, null, Modifier.size(22.dp), tint = c.texto2)
@@ -226,5 +227,5 @@ private fun NovaPartida(atual: PartidaMagic, aoComecar: (PartidaMagic) -> Unit) 
     Text("Jogadores", style = OdTema.tipografia.uiMedio, color = OdTema.cores.texto)
     OdSegmentado((PartidaMagic.MIN_JOGADORES..PartidaMagic.MAX_JOGADORES).map { it to it.toString() }, n, { n = it }, Modifier.fillMaxWidth())
     if (formato == FormatoMagic.Sessenta) AtAjuda("Em 60 cartas, dano e taxa de comandante ficam escondidos.")
-    OdBotao("Começar", { aoComecar(PartidaMagic.nova(formato, n, atual)) }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Primario)
+    OdBotao("Começar", { aoComecar(PartidaMagic.nova(formato, n, atual)) }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Primario, navega = true)
 }

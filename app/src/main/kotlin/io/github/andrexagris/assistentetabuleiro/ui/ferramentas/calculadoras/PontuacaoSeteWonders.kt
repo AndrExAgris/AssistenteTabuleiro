@@ -265,7 +265,7 @@ fun PontuacaoSeteWonders(padding: PaddingValues, e: EstadoSeteWonders, mudar: (E
             horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2),
         ) {
             OdBotao("Jogadores", { mudar(e.copy(etapa = EtapaSeteWonders.Jogadores)) }, icone = OdIcones.Voltar)
-            OdBotao("Contabilizar", { mudar(e.copy(etapa = EtapaSeteWonders.Resultado)) }, Modifier.weight(1f), tipo = OdTipoBotao.Primario, icone = AtIcones.Trophy)
+            OdBotao("Contabilizar", { mudar(e.copy(etapa = EtapaSeteWonders.Resultado)) }, Modifier.weight(1f), tipo = OdTipoBotao.Primario, icone = AtIcones.Trophy, navega = true)
         }
     }
     explicando?.let { p ->

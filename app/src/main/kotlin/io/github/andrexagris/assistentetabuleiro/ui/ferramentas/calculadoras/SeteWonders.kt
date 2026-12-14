@@ -132,7 +132,7 @@ private fun EtapaJogadores(padding: androidx.compose.foundation.layout.PaddingVa
                 OdBotao("Limpar maravilhas", { mudar(e.copy(jogadores = e.jogadores.map { it.copy(maravilha = null, lado = null) })) }, tipo = OdTipoBotao.Terciario)
             }
         }
-        OdBotao("Ir para a pontuação", { mudar(e.copy(etapa = EtapaSeteWonders.Tabela)) }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Primario, habilitado = e.jogadores.isNotEmpty())
+        OdBotao("Ir para a pontuação", { mudar(e.copy(etapa = EtapaSeteWonders.Tabela)) }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Primario, habilitado = e.jogadores.isNotEmpty(), navega = true)
     }
     if (editandoLista) FolhaJogadores { editandoLista = false }
     escolhendoMaravilha?.let { i ->

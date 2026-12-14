@@ -93,7 +93,7 @@ fun TelaXadrez() {
     Column(Modifier.fillMaxSize().background(OdTema.cores.fundo).safeDrawingPadding()) {
         Metade(1, e, agora, esgotado, Modifier.weight(1f).rotate(180f)) { e = e.tocar(1, System.currentTimeMillis()) }
         Row(Modifier.fillMaxWidth().padding(horizontal = OdEspacos.e2), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-            OdBotaoIcone(OdIcones.Voltar, "Sair do relógio", nav.voltar)
+            OdBotaoIcone(OdIcones.Voltar, "Sair do relógio", nav.voltar, navega = true)
             if (correndo) OdBotaoIcone(OdIcones.Pausar, "Pausar", { e = e.pausar(System.currentTimeMillis()) })
             else if (e.pausado) OdBotaoIcone(OdIcones.Iniciar, "Retomar", { e = e.retomar(System.currentTimeMillis()) })
             OdBotaoIcone(OdIcones.Restaurar, "Reiniciar", { e = e.reiniciar(); avisou = false })

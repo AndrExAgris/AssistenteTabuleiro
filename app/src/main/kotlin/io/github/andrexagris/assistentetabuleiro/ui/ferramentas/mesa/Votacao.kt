@@ -123,7 +123,7 @@ private fun ConfigVotacao(padding: PaddingValues, v0: Votacao, aoIniciar: (Votac
         val podeIniciar = nomes.size >= 2 && (tipo != TipoVotacao.Opcoes || opcoes.size >= 2) && (tipo != TipoVotacao.Pessoa || emSi || nomes.size >= 2)
         OdBotao("Começar a votação", {
             aoIniciar(Votacao(nomes.toList(), tipo, emSi, opcoes.toList(), mostrarQuem))
-        }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Primario, habilitado = podeIniciar)
+        }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Primario, habilitado = podeIniciar, navega = true)
     }
 }
 
@@ -203,7 +203,7 @@ private fun Revelacao(padding: PaddingValues, e: EstadoVotacao, mudar: (EstadoVo
         }
         Row(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
             OdBotao("Nova votação", { mudar(EstadoVotacao(v.iniciar())) }, tipo = OdTipoBotao.Primario, icone = OdIcones.Restaurar)
-            OdBotao("Mudar participantes", { mudar(EstadoVotacao(v.encerrar())) }, icone = OdIcones.Configuracoes)
+            OdBotao("Mudar participantes", { mudar(EstadoVotacao(v.encerrar())) }, icone = OdIcones.Configuracoes, navega = true)
         }
     }
 }

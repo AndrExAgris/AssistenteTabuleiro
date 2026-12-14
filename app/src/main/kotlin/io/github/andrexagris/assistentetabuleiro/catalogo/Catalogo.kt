@@ -9,7 +9,7 @@ enum class Grupo(val id: String, val nome: String, val descricao: String, val ic
     Calculadoras("calculadoras", "Jogos", "7 Wonders, Catan e Detetive", AtIcones.Calculator),
     Placares("placares", "Placares", "Pontos, truco e contadores", AtIcones.Scoreboard),
     Mesa("mesa", "Mesa", "Turnos, tempo, quem começa, equipes e votação", AtIcones.Users),
-    Sorteios("sorteios", "Sorteios", "Sorteios diversos, cartas, moeda e roleta", AtIcones.ArrowsShuffle),
+    Sorteios("sorteios", "Sorteios", "Sorteios diversos, cartas, moeda, roleta e Stop", AtIcones.ArrowsShuffle),
     Dados("dados", "Dados", "Dados comuns e World of Darkness", AtIcones.Dice5),
     Utilitarios("utilitarios", "Utilitários", "Notas, quadro branco e calculadora", AtIcones.Tool);
 
@@ -55,6 +55,7 @@ object Catalogo {
         Ferramenta("sorteio.cartas", Grupo.Sorteios, "Cartas", "Baralho padrão, espanhol e tarô", AtIcones.Cards),
         Ferramenta("sorteio.moeda", Grupo.Sorteios, "Cara ou coroa", "Uma ou várias moedas", AtIcones.Coin),
         Ferramenta("roleta", Grupo.Sorteios, "Roleta", "Uma fatia por item: números, letras ou uma lista", AtIcones.ChartPie),
+        Ferramenta("sorteio.stop", Grupo.Sorteios, "Stop", "Categorias e sorteio de letra para a Adedanha", AtIcones.AlphabetLatin),
 
         Ferramenta("dados.comuns", Grupo.Dados, "Dados", "d4 a d100, expressões como 3d6+2 e descarte", AtIcones.Dice5),
         Ferramenta("dados.wod", Grupo.Dados, "World of Darkness", "Parada de d10 com dificuldade: 1 tira sucesso, 10 rola de novo", AtIcones.Moon),

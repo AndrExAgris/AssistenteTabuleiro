@@ -71,7 +71,7 @@ fun FolhaUtilitarios(aoFechar: () -> Unit) {
     val nav = LocalNavegacao.current
     OdFolhaInferior(aoFechar, titulo = "Utilitários", descricao = "Voltar traz você de volta para a partida.") {
         Catalogo.utilitarios.mapNotNull { Catalogo.ferramenta(it) }.forEach { u ->
-            OdItemFolha(u.nome, u.icone) { aoFechar(); nav.abrir(u.id) }
+            OdItemFolha(u.nome, u.icone, navega = true) { aoFechar(); nav.abrir(u.id) }
         }
     }
 }

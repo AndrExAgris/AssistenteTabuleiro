@@ -153,7 +153,7 @@ fun TelaQuadro() {
                 .background(fundoBarra, RoundedCornerShape(OdRaios.total)).padding(horizontal = OdEspacos.e1),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            OdBotaoIcone(OdIcones.Voltar, "Voltar", nav.voltar)
+            OdBotaoIcone(OdIcones.Voltar, "Voltar", nav.voltar, navega = true)
             paleta.forEachIndexed { i, (cor, nome) ->
                 val sel = !e.borracha && e.cor == i
                 Box(

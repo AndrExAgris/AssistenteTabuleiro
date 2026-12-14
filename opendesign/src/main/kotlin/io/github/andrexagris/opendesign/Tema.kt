@@ -42,11 +42,15 @@ enum class OdNivelMovimento(val id: String, val nome: String) {
 @Immutable
 data class OdPreferencias(
     val familia: OdCor = OdCor.Laranja,
-    val oled: Boolean = false,
+    /** Cinza (padrão), Ardósia (cinza azulado) ou OLED (preto). */
+    val fundo: OdFundo = OdFundo.Cinza,
     val profundidadeAoToque: Boolean = true,
     val movimento: OdNivelMovimento? = null,
     val densidade: OdDensidade = OdDensidade.Equilibrada,
-)
+) {
+    /** true no fundo OLED. */
+    val oled: Boolean get() = fundo == OdFundo.Oled
+}
 
 val LocalOdCores = staticCompositionLocalOf { odCores() }
 val LocalOdTipografia = staticCompositionLocalOf { OdTipografia() }
@@ -93,7 +97,7 @@ object OdTema {
 @Composable
 fun OpenDesignTema(preferencias: OdPreferencias = OdPreferencias(), content: @Composable () -> Unit) {
     val contexto = LocalContext.current
-    val cores = remember(preferencias.familia, preferencias.oled) { odCores(preferencias.familia, preferencias.oled) }
+    val cores = remember(preferencias.familia, preferencias.fundo) { odCores(preferencias.familia, preferencias.fundo) }
     val tipografia = remember { OdTipografia() }
     val movimento = preferencias.movimento
         ?: if (animacoesDoSistemaDesligadas(contexto)) OdNivelMovimento.Reduzido else OdNivelMovimento.Completo
@@ -131,6 +135,14 @@ fun Modifier.odProfundidade(interacao: InteractionSource, linha: Boolean = false
     val alvo = if (ativa && pressionado) (if (linha) OdOpacidades.escalaPressionadoLinha else OdOpacidades.escalaPressionado) else 1f
     val escala by animateFloatAsState(alvo, tween(OdMovimento.duracaoToque, easing = OdMovimento.curva), label = "profundidade")
     if (escala == 1f) Modifier else Modifier.graphicsLayer { scaleX = escala; scaleY = escala }
+}
+
+/** Profundidade ao toque a partir de um pressionado já calculado (OdToque.pressionado). */
+@Composable
+fun Modifier.odProfundidade(pressionado: Boolean, linha: Boolean = false): Modifier {
+    val alvo = if (OdTema.profundidadeAoToque && pressionado) (if (linha) OdOpacidades.escalaPressionadoLinha else OdOpacidades.escalaPressionado) else 1f
+    val escala = animateFloatAsState(alvo, tween(OdMovimento.duracaoToque, easing = OdMovimento.curva), label = "profundidade")
+    return graphicsLayer { scaleX = escala.value; scaleY = escala.value }
 }
 
 private fun animacoesDoSistemaDesligadas(contexto: Context): Boolean = try {

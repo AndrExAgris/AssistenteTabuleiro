@@ -37,6 +37,7 @@ import io.github.andrexagris.assistentetabuleiro.dados.RegistroErros
 import io.github.andrexagris.assistentetabuleiro.ui.AtIcones
 import io.github.andrexagris.assistentetabuleiro.ui.kit.AtAjuda
 import io.github.andrexagris.assistentetabuleiro.ui.kit.AtPainel
+import io.github.andrexagris.opendesign.odClicavel
 import io.github.andrexagris.opendesign.OdCor
 import io.github.andrexagris.opendesign.OdBotao
 import io.github.andrexagris.opendesign.OdTipoBotao
@@ -65,7 +66,7 @@ fun TelaInicio(aoAbrirGrupo: (Grupo) -> Unit, aoAbrirConfiguracoes: () -> Unit) 
     val recentes by remember { Armazem.estado(Recentes.CHAVE) { Recentes() } }
     OdTelaApp(
         "Assistente de Tabuleiro",
-        acoes = { OdBotaoIcone(OdIcones.Configuracoes, "Configurações", aoAbrirConfiguracoes) },
+        acoes = { OdBotaoIcone(OdIcones.Configuracoes, "Configurações", aoAbrirConfiguracoes, navega = true) },
     ) { padding ->
         AtColuna(padding) {
             AvisoErro()
@@ -88,7 +89,7 @@ fun TelaInicio(aoAbrirGrupo: (Grupo) -> Unit, aoAbrirConfiguracoes: () -> Unit) 
 @Composable
 private fun Recente(f: Ferramenta, modifier: Modifier, aoClicar: () -> Unit) {
     Column(
-        modifier.clip(RoundedCornerShape(OdRaios.painel)).clickable(role = Role.Button, onClick = aoClicar).padding(vertical = OdEspacos.e2, horizontal = 2.dp),
+        modifier.clip(RoundedCornerShape(OdRaios.painel)).odClicavel(aoClicar, navega = true, rotulo = f.nome, linha = false).padding(vertical = OdEspacos.e2, horizontal = 2.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         AtQuadroIcone(f.icone, corGrupo(f.grupo), 56.dp)

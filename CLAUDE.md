@@ -1,6 +1,18 @@
 # Assistente de Tabuleiro
 
-App Android nativo (Kotlin + Jetpack Compose) para jogos físicos de mesa: 22 ferramentas em sete grupos (o planejamento tinha seis; Dados veio na v0.3.0, a pedido do André). O grupo Calculadoras se chama "Jogos" na tela desde a v0.10.0 (id `calculadoras` mantido): 7 Wonders, Gerador de tabuleiro de Catan e Ficha do Detetive, pedidos pelo André apesar da tabela de fora do escopo. No grupo Sorteios ficam Sorteios diversos (a ferramenta `sorteio.generico`), Cartas, Cara ou coroa e Roleta. A especificação está em `PLANEJAMENTO.md` e, em caso de dúvida, ela decide. No planejamento o app se chama "Ajudante de Mesa"/AssistenteMesa; o nome do app é **Assistente de Tabuleiro** desde a v0.6.0. O pacote (`io.github.andrexagris.assistentetabuleiro`), o repositório e os arquivos continuam "AssistenteTabuleiro" (trocar o pacote quebraria as atualizações pelo Obtainium).
+App Android nativo (Kotlin + Jetpack Compose) para jogos físicos de mesa: 23 ferramentas em sete grupos (o planejamento tinha seis; Dados veio na v0.3.0, a pedido do André). O grupo Calculadoras se chama "Jogos" na tela desde a v0.10.0 (id `calculadoras` mantido): 7 Wonders, Gerador de tabuleiro de Catan e Ficha do Detetive, pedidos pelo André apesar da tabela de fora do escopo. No grupo Sorteios ficam Sorteios diversos (a ferramenta `sorteio.generico`), Cartas, Cara ou coroa, Roleta e Stop (veio do Minijogos na v0.14.0). A especificação está em `PLANEJAMENTO.md` e, em caso de dúvida, ela decide. No planejamento o app se chama "Ajudante de Mesa"/AssistenteMesa; o nome do app é **Assistente de Tabuleiro** desde a v0.6.0. O pacote (`io.github.andrexagris.assistentetabuleiro`), o repositório e os arquivos continuam "AssistenteTabuleiro" (trocar o pacote quebraria as atualizações pelo Obtainium).
+
+## Antes de qualquer tarefa: versão do Open Design
+
+O projeto usa o Open Design ([AndrExAgris/OpenDesign](https://github.com/AndrExAgris/OpenDesign), clone em `../OpenDesign`) na versão gravada em `OPEN-DESIGN-VERSAO`, na raiz (hoje `2.1.0`). Regra permanente, no início de **qualquer** tarefa neste projeto, antes do que foi pedido:
+
+1. Atualize o clone (`git -C ../OpenDesign pull --ff-only`, se houver rede) e compare `OPEN-DESIGN-VERSAO` com `../OpenDesign/VERSION` (versionamento semântico).
+2. Se a do projeto for mais antiga, leia o `../OpenDesign/CHANGELOG.md` de todas as versões depois dela e atualize:
+   - reinstale a cópia, na raiz do OpenDesign: `python3 ferramentas/instalar.py android ../AssistenteTabuleiro/opendesign`
+   - faça o que a seção "Nos projetos" de cada versão pede, da mais antiga para a mais nova;
+   - confira: `./gradlew assembleDebug testDebugUnitTest lintDebug`;
+   - grave a versão nova em `OPEN-DESIGN-VERSAO`.
+3. Só depois siga com a tarefa pedida, e conte na resposta que o Open Design foi atualizado (de qual para qual versão).
 
 ## Resumo
 
@@ -16,10 +28,10 @@ App Android nativo (Kotlin + Jetpack Compose) para jogos físicos de mesa: 22 fe
 app/src/main/kotlin/io/github/andrexagris/assistentetabuleiro/
   MainActivity.kt          tema do Open Design, tela ligada, --es ferramenta <id> abre direto
   AssistenteApp.kt         RegistroErros.instalar (grava o erro que fechou o app; a tela inicial oferece copiar) e Armazem.iniciar
-  catalogo/Catalogo.kt     Grupo (7, abreDireto no Magic) e Ferramenta (22): id, nome, ícone, telaCheia, partida
+  catalogo/Catalogo.kt     Grupo (7, abreDireto no Magic) e Ferramenta (23): id, nome, ícone, telaCheia, partida
   dados/Armazem.kt         estado de cada ferramenta em JSON no DataStore; Armazem.estado(chave) { padrão } é um MutableState único por chave
   dados/Jogadores.kt       lista de jogadores da partida (nome + cor = índice de CORES_JOGADOR, em ui/kit/Kit.kt)
-  logica/                  código puro, testado: Magic, Ampulheta (areia de verdade), Roleta, SeteWonders, Truco, PlacarRodadas, Turnos, Votacao, Sorteio, Calculadora, Dados (expressão e WoD), Baralhos, Paises, NomesCores, PinturaFundo (pinta os mapas dos fundos do Magic), Catan (tabuleiro equilibrado e custos), Detetive (edições e ficha)
+  logica/                  código puro, testado: Magic, Ampulheta (areia de verdade), Roleta, SeteWonders, Truco, PlacarRodadas, Turnos, Votacao, Sorteio, Calculadora, Dados (expressão e WoD), Baralhos, Paises, NomesCores, PinturaFundo (pinta os mapas dos fundos do Magic), Catan (tabuleiro equilibrado e custos), Detetive (edições e ficha), Stop (categorias e sorteio de letra)
   ui/App.kt                NavHost: inicio → grupo/{id} → ferramenta/{id}; configuracoes, jogadores, licencas
   ui/kit/                  Kit.kt (toqueSegurar, girado, SemBarrasDoSistema, AtLinhaContador, AtPainel…), Jogadores.kt (editor e folha da lista), Cartoes.kt (AtQuadroIcone, AtCartaoGrade, AtGrade2: repassam para os cartões de atalho do Open Design)
   ui/telas/                Início (usadas por último e grupos em grade de 2 colunas), Grupo (grade), Ferramenta (barra + atalho de utilitários; guarda as recentes), Configurações, Licenças
@@ -27,7 +39,7 @@ app/src/main/kotlin/io/github/andrexagris/assistentetabuleiro/
   ui/ferramentas/<grupo>/  magic, calculadoras, placares, mesa, sorteios, dados, utilitarios
 app/src/main/assets/       cartas/ (francês, espanhol e tarô em WebP), fundos/ (mapas em tons de cinza dos fundos do Magic), simbolos.json (índice dos símbolos de fundo, com o caminho de cada um), licencas/
 arte/                      fotos das moedas de 1916 e de 1889 (origem dos recortes); simbolos/ com os SVGs originais dos símbolos (mtg-vectors, MPL 2.0, sem modificação)
-opendesign/                cópia do módulo Compose do Open Design 2.0 (origem em opendesign/OPEN-DESIGN.md; não editar)
+opendesign/                cópia do módulo Compose do Open Design (versão em OPEN-DESIGN-VERSAO; origem em opendesign/OPEN-DESIGN.md; não editar)
 ferramentas/               gerar_fundos.py (mapas dos fundos; numpy, scipy e Pillow), gerar_simbolos.py (valida os SVGs e gera assets/simbolos.json), gerar_icones.py, gerar_terrenos.py (arte própria dos terrenos do Catan, assets/catan; numpy e Pillow), criar_chave.sh, recortar_moeda.py, gerar_moeda_pixel.py, gerar_cartas_padrao.py, gerar_cartas_espanholas.py, gerar_taro.py (as cartas baixam as fontes para build/arte; precisam de Pillow e, as padrão e espanholas, de cairosvg; as espanholas também de numpy e scipy)
 ```
 
@@ -69,6 +81,9 @@ ferramentas/               gerar_fundos.py (mapas dos fundos; numpy, scipy e Pil
 - **Origem:** o design system vem do repositório [AndrExAgris/OpenDesign](https://github.com/AndrExAgris/OpenDesign) (clone local em `../OpenDesign`). `opendesign/` é uma cópia do módulo Compose de lá, feita pelo instalador; `opendesign/OPEN-DESIGN.md` registra a tag, o commit e o hash de cada arquivo.
 - **Não edite `opendesign/`.** Componente que falta ou ajuste do design system: faça no OpenDesign (gere o Kotlin com `android/ferramentas/gerar_compose.py`, commit e tag nova) e atualize a cópia, na raiz do OpenDesign, com `python3 ferramentas/instalar.py android ../AssistenteTabuleiro/opendesign`. O instalador para se algum arquivo da cópia tiver sido editado aqui.
 - **Migração para a 2.0 (13/12/2026):** só tema escuro, com OLED opcional; Aparência da 2.0 (cor de destaque, OLED, profundidade ao toque, animações, densidade). As cores dos jogadores continuam salvas como índice da lista antiga de 10 cores; `CORES_JOGADOR` traduz cada índice para a família 2.0 equivalente (Índigo → Azul abissal, Malva → Ameixa, Lima → Esmeralda, Fúcsia → Vinho, Oliva → Samambaia, Bronze → Cobre). Cores de grupo e do 7 Wonders por nome (`OdCor.X.ordinal`), nunca por posição.
+- **Open Design 2.1 (14/12/2026, v0.14.0):** fundo Cinza, Ardósia (cinza azulado) ou OLED, escolhido na Aparência do Open Design (`OdPreferencias.fundo`).
+- **Toque antes de navegar** (Open Design 2.0.4, especificação 6.3): o que leva a outra tela mostra o pressionado e só navega depois dele. Cartões de atalho, `OdLinhaValor` e o Voltar da `OdTelaApp` já fazem isso; no resto marque `navega = true` (`OdBotao`, `OdBotaoIcone`, `OdItemFolha`, `Modifier.odClicavel`). Vale também para o que troca a "tela" dentro de uma ferramenta (Ir para a pontuação, Contabilizar, Começar, itens do menu central do Magic).
+- Stop (`sorteio.stop`, `sorteios/Stop.kt`, estado em "stop"): as 90 categorias do Minijogos, em quatro grupos da mais usada para a menos usada (`logica/Stop.kt`), que o grupo marca para a rodada (as escolhidas aparecem juntas no fim da lista, para não empurrar a lista a cada toque); e o sorteio de letra com letras excluídas (K, W, Y, X e Q por padrão), sem repetir até todas as que valem saírem.
 - Com ação no toast, passe `aoAgir = { … }` com nome (a lambda solta cai no parâmetro `duracaoMs`).
 - Regras: só `OdTema.cores/tipografia/densidade` e `OdEspacos/OdRaios/OdMedidas`, componentes `Od*`, ícones Tabler (`AtIcones`, gerados). Componente próprio do app tem prefixo `At`. Estado nunca só por cor. Toque de 48 dp.
 - Exceções de cor: manas e fundos do Magic, peças e objetos desenhados (dados, fatias e aro da roleta, madeira e areia da ampulheta) e a cor sorteada.
@@ -77,7 +92,7 @@ ferramentas/               gerar_fundos.py (mapas dos fundos; numpy, scipy e Pil
 - Catan (`jogo.catan`): 6 e 8 nunca vizinhos, números iguais nunca vizinhos, nenhum vértice acima de 11 pontinhos; nota para terrenos iguais juntos, 2 e 12 juntos e recursos desequilibrados. Custo de construção como referência (regras não têm direito autoral; o nome Catan é marca, aviso de não oficial na tela).
 - Ficha do Detetive (`jogo.detetive`): edições Detetive atual (8/8/11), clássico (6/6/9) e Clue em inglês; as listas atuais não foram confirmadas numa fonte oficial, por isso os nomes são editáveis. A ficha é secreta: uma só, de quem está com o celular (sem colunas de jogadores, v0.11.0); ✕ descartada, ✓ no envelope, ? suspeita, e a última do grupo sem ✕ fica em destaque.
 - World of Darkness: tipo de rolagem Ação (10 rola de novo, 1 tira sucesso) ou Dano ou absorção (os dois desligados, sem falha crítica); as opções podem ser trocadas uma a uma. O livro só diz que dano e absorção não têm falha crítica; o 1 não tirar sucesso nelas é o costume mais comum.
-- Roleta (ferramenta do grupo Sorteios, `sorteios/Roleta.kt`, estado em "roleta"): o resultado é sorteado antes de girar e a animação leva até ele (`Roleta.anguloFinal`); o "tec" é um WAV curto gerado na hora e tocado pelo SoundPool. O quadro branco usa as cores de estado do tema escuro.
+- Roleta (ferramenta do grupo Sorteios, `sorteios/Roleta.kt`, estado em "roleta"): o resultado é sorteado antes de girar e a animação leva até ele (`Roleta.anguloFinal`); o "tec" é um WAV curto gerado na hora e tocado pelo SoundPool, uma vez a cada fatia que passa pelo ponteiro (por isso acelera e desacelera com a roleta). O efeito que toca lê o som por `rememberUpdatedState`: até a v0.13.0 ele guardava o `null` da primeira composição (o SoundPool nasce depois, no `DisposableEffect`) e a roleta girava muda. O quadro branco usa as cores de estado do tema escuro.
 
 ## Código
 

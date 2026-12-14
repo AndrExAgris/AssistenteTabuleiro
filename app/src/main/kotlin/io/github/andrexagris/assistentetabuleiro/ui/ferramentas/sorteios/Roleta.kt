@@ -35,6 +35,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -145,9 +146,13 @@ private fun SorteioRoleta(r: EstadoRoleta, mudar: (EstadoRoleta) -> Unit, aoResu
     val angulo = remember { Animatable(r.angulo) }
     val chute = remember { Animatable(0f) } // o ponteiro bate em cada divisa e volta
     var girando by remember { mutableStateOf(false) }
-    val som = rememberTec(r.som)
+    // O SoundPool só existe depois da primeira composição (rememberTec cria no DisposableEffect), e o efeito abaixo
+    // não recomeça quando ele fica pronto: por isso o efeito lê o som atual por rememberUpdatedState. Antes ele
+    // guardava o null da primeira composição e a roleta girava muda.
+    val som by rememberUpdatedState(rememberTec(r.som))
 
-    // A cada fatia que passa pelo ponteiro: "tec" e o ponteiro dá um tranco. Só enquanto gira.
+    // A cada fatia que passa pelo ponteiro: "tec" e o ponteiro dá um tranco. Só enquanto gira. Como cada tec é uma
+    // fatia passando, o som acelera e desacelera junto com a roleta.
     LaunchedEffect(n) {
         if (n < 2) return@LaunchedEffect
         var anterior = Roleta.fatiaNoPonteiro(angulo.value, n)
@@ -355,7 +360,7 @@ class SomTec(contexto: Context) {
         .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
         .build()
     private var id = 0
-    private var pronto = false
+    @Volatile private var pronto = false
 
     init {
         val arquivo = File(contexto.cacheDir, "tec.wav")

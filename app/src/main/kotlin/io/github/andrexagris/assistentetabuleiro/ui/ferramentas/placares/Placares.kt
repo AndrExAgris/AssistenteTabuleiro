@@ -132,7 +132,7 @@ private fun ConfigRodadas(padding: PaddingValues, atual: PlacarRodadas, aoComeca
                     vidas = if (modoVidas) maxOf(1, vidas) else null,
                 ),
             )
-        }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Primario, habilitado = nomes.size >= 1)
+        }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Primario, habilitado = nomes.size >= 1, navega = true)
     }
     if (editandoLista) FolhaJogadores { editandoLista = false }
 }
@@ -204,7 +204,7 @@ private fun JogoRodadas(padding: PaddingValues, p: PlacarRodadas, mudar: (Placar
         AtAjuda("Toque numa rodada lançada para editar. Campo vazio conta como 0.")
         FlowRow(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
             OdBotao("Desfazer", { mudar(p.desfazer()) }, icone = AtIcones.ArrowBackUp, habilitado = p.anteriores.isNotEmpty())
-            OdBotao("Regras e jogadores", aoConfigurar, icone = OdIcones.Configuracoes)
+            OdBotao("Regras e jogadores", aoConfigurar, icone = OdIcones.Configuracoes, navega = true)
             OdBotao("Nova partida", { confirmarNova = true }, icone = OdIcones.Restaurar)
         }
     }

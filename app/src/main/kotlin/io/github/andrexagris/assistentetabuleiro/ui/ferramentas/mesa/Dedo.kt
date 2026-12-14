@@ -140,7 +140,7 @@ private fun TelaDedos(equipes: Boolean) {
         }
         Column(Modifier.fillMaxWidth().safeDrawingPadding().padding(OdEspacos.e2)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
-                OdBotaoIcone(OdIcones.Voltar, "Voltar", nav.voltar)
+                OdBotaoIcone(OdIcones.Voltar, "Voltar", nav.voltar, navega = true)
                 if (equipes) OdSegmentado(listOf(2 to "2 equipes", 3 to "3", 4 to "4"), times, { ajustes = ajustes.copy(equipes = it); resultado = null })
             }
         }

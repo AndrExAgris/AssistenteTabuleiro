@@ -25,6 +25,7 @@ private fun tabler(nome: String, cheio: Boolean, vararg caminhos: String): Image
 /** Ícones Tabler do app (os dos componentes estão em OdIcones). Use com Icon(AtIcones.Dice, contentDescription = null): a cor vem do LocalContentColor. */
 object AtIcones {
     val Abc: ImageVector by lazy { tabler("abc", false, "M3 16v-6a2 2 0 1 1 4 0v6", "M3 13h4", "M10 8v6a2 2 0 1 0 4 0v-1a2 2 0 1 0 -4 0v1", "M20.732 12a2 2 0 0 0 -3.732 1v1a2 2 0 0 0 3.726 1.01") }
+    val AlphabetLatin: ImageVector by lazy { tabler("alphabet-latin", false, "M6 10h2a2 2 0 0 1 2 2v5h-3a2 2 0 1 1 0 -4h3", "M14 7v10", "M14 12a2 2 0 0 1 2 -2h1a2 2 0 0 1 2 2v3a2 2 0 0 1 -2 2h-1a2 2 0 0 1 -2 -2l0 -3") }
     val ArrowBackUp: ImageVector by lazy { tabler("arrow-back-up", false, "M9 14l-4 -4l4 -4", "M5 10h11a4 4 0 1 1 0 8h-1") }
     val ArrowsExchange: ImageVector by lazy { tabler("arrows-exchange", false, "M7 10h14l-4 -4", "M17 14h-14l4 4") }
     val ArrowsShuffle: ImageVector by lazy { tabler("arrows-shuffle", false, "M18 4l3 3l-3 3", "M18 20l3 -3l-3 -3", "M3 7h3a5 5 0 0 1 5 5a5 5 0 0 0 5 5h5", "M21 7h-5a4.978 4.978 0 0 0 -3 1m-4 8a4.984 4.984 0 0 1 -3 1h-3") }
