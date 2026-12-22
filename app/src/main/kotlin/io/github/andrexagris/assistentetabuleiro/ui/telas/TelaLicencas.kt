@@ -26,7 +26,7 @@ data class Licenca(val nome: String, val detalhe: String, val arquivo: String)
 val licencaDoApp = Licenca("Assistente de Tabuleiro", "GNU GPL 3.0. Você pode usar, estudar, modificar e redistribuir.", "GPL-3.0.txt")
 
 val licencasDeTerceiros = listOf(
-    Licenca("Open Design 2.0", "Design system do app (github.com/AndrExAgris/OpenDesign). GNU GPL 3.0", "GPL-3.0.txt"),
+    Licenca("Open Design", "Design system do app (github.com/AndrExAgris/OpenDesign). GNU GPL 3.0", "GPL-3.0.txt"),
     Licenca("Inter", "Fonte da interface. SIL Open Font License 1.1", "Inter-OFL.txt"),
     Licenca("Source Serif 4", "Fonte editorial. SIL Open Font License 1.1", "SourceSerif4-OFL.txt"),
     Licenca("JetBrains Mono", "Fonte dos números. SIL Open Font License 1.1", "JetBrainsMono-OFL.txt"),
