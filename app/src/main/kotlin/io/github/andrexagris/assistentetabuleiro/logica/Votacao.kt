@@ -2,7 +2,7 @@ package io.github.andrexagris.assistentetabuleiro.logica
 
 import kotlinx.serialization.Serializable
 
-enum class TipoVotacao(val nome: String) { Pessoa("Votar em uma pessoa"), SimNao("Sim ou não"), Opcoes("Opções personalizadas") }
+enum class TipoVotacao { Pessoa, SimNao, Opcoes }
 
 /**
  * Votação anônima: o celular passa de mão em mão. [votos] guarda, para cada participante na ordem,

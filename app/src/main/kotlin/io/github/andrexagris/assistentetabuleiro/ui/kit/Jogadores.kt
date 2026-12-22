@@ -106,42 +106,6 @@ fun FolhaJogadores(aoFechar: () -> Unit) {
     }
 }
 
-/**
- * Escolha de jogadores da lista da partida para uma ferramenta: mostra os chips, e "Editar lista" abre a folha.
- * [selecionados] são ids; a ordem final segue a ordem da lista.
- */
-@Composable
-fun EscolhaJogadores(
-    selecionados: Set<Long>,
-    aoMudar: (Set<Long>) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val lista by rememberJogadores()
-    var editando by remember { mutableStateOf(false) }
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
-        if (lista.jogadores.isEmpty()) AtAjuda("A lista de jogadores da partida está vazia. Toque em Editar lista para cadastrar.")
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
-            lista.jogadores.forEach { j ->
-                AtChip(j.nome, j.id in selecionados, { aoMudar(if (j.id in selecionados) selecionados - j.id else selecionados + j.id) })
-            }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
-            OdBotao("Editar lista", { editando = true }, icone = AtIcones.Users)
-            if (lista.jogadores.isNotEmpty()) OdBotao("Todos", { aoMudar(lista.jogadores.map { it.id }.toSet()) }, tipo = OdTipoBotao.Terciario)
-        }
-    }
-    if (editando) FolhaJogadores { editando = false }
-}
-
-/** Linha com a bolinha da cor e o nome do jogador. */
-@Composable
-fun NomeJogador(j: Jogador, modifier: Modifier = Modifier) {
-    Row(modifier.sizeIn(minHeight = 32.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
-        AtBolinha(corJogador(j.cor), tamanho = 14.dp)
-        Text(j.nome, style = OdTema.tipografia.uiMedio, color = OdTema.cores.texto)
-    }
-}
-
 /** Ícone para a barra superior das ferramentas que usam a lista. */
 @Composable
 fun AcaoJogadores() {

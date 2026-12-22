@@ -147,8 +147,8 @@ private fun SorteioRoleta(r: EstadoRoleta, mudar: (EstadoRoleta) -> Unit, aoSort
     val chute = remember { Animatable(0f) } // o ponteiro bate em cada divisa e volta
     var girando by remember { mutableStateOf(false) }
     // O SoundPool só existe depois da primeira composição (rememberTec cria no DisposableEffect), e o efeito abaixo
-    // não recomeça quando ele fica pronto: por isso o efeito lê o som atual por rememberUpdatedState. Antes ele
-    // guardava o null da primeira composição e a roleta girava muda.
+    // não recomeça quando ele fica pronto: por isso o efeito lê o som atual por rememberUpdatedState (senão guardaria
+    // o null da primeira composição e a roleta giraria muda).
     val som by rememberUpdatedState(rememberTec(r.som))
 
     // A cada fatia que passa pelo ponteiro: "tec" e o ponteiro dá um tranco. Só enquanto gira. Como cada tec é uma

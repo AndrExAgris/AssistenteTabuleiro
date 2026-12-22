@@ -88,7 +88,7 @@ private fun ConfigVotacao(padding: PaddingValues, v0: Votacao, aoIniciar: (Votac
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
                 AtCampoTexto(novo, { novo = it }, "Nome", Modifier.weight(1f))
-                OdBotao("Adicionar", { if (novo.isNotBlank()) { nomes.add(novo.trim()); novo = "" } }, habilitado = novo.isNotBlank())
+                OdBotao("Adicionar", { if (novo.isNotBlank() && novo.trim() !in nomes) { nomes.add(novo.trim()); novo = "" } }, habilitado = novo.isNotBlank() && novo.trim() !in nomes)
             }
         }
         AtPainel(titulo = "Tipo de votação") {
@@ -107,7 +107,7 @@ private fun ConfigVotacao(padding: PaddingValues, v0: Votacao, aoIniciar: (Votac
                     }
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
                         AtCampoTexto(novaOpcao, { novaOpcao = it }, "Nova opção", Modifier.weight(1f))
-                        OdBotao("Adicionar", { if (novaOpcao.isNotBlank()) { opcoes.add(novaOpcao.trim()); novaOpcao = "" } }, habilitado = novaOpcao.isNotBlank())
+                        OdBotao("Adicionar", { if (novaOpcao.isNotBlank() && novaOpcao.trim() !in opcoes) { opcoes.add(novaOpcao.trim()); novaOpcao = "" } }, habilitado = novaOpcao.isNotBlank() && novaOpcao.trim() !in opcoes)
                     }
                 }
                 TipoVotacao.SimNao -> {}
@@ -120,7 +120,7 @@ private fun ConfigVotacao(padding: PaddingValues, v0: Votacao, aoIniciar: (Votac
                 OdInterruptor(mostrarQuem, { mostrarQuem = it })
             }
         }
-        val podeIniciar = nomes.size >= 2 && (tipo != TipoVotacao.Opcoes || opcoes.size >= 2) && (tipo != TipoVotacao.Pessoa || emSi || nomes.size >= 2)
+        val podeIniciar = nomes.size >= 2 && (tipo != TipoVotacao.Opcoes || opcoes.size >= 2)
         OdBotao("Começar a votação", {
             aoIniciar(Votacao(nomes.toList(), tipo, emSi, opcoes.toList(), mostrarQuem))
         }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Primario, habilitado = podeIniciar, navega = true)

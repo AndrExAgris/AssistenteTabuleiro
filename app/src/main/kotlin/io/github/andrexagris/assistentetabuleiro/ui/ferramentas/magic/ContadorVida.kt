@@ -296,8 +296,8 @@ private fun BlocoJogador(
         val tamVariacao = (tamVida.value * 0.2f).sp
         val estiloVariacao = OdTema.tipografia.leitura.copy(fontSize = tamVariacao, lineHeight = tamVariacao, fontWeight = FontWeight.SemiBold)
 
-        // "−" e "+": só um círculo em volta de cada sinal muda a vida (antes eram as metades do bloco, e um toque
-        // perto da taxa ou dos marcadores mudava a vida sem querer). Os botões dos lados ficam por cima.
+        // "−" e "+": só um círculo em volta de cada sinal muda a vida, para um toque perto da taxa ou dos marcadores
+        // não mudar a vida sem querer. Os botões dos lados ficam por cima.
         val diametro = (tamVida * 0.95f).coerceIn(56.dp, 110.dp)
         CirculoVida(medidas.menos, diametro, "Tirar vida de ${j.nome}", { vida(-1) }, { vida(-10) })
         CirculoVida(medidas.mais, diametro, "Dar vida a ${j.nome}", { vida(1) }, { vida(10) })
@@ -443,7 +443,7 @@ private fun BotaoLado(
     }
 }
 
-/** Número da taxa e do dano de comandante: uns o dobro do que era (18 sp). */
+/** Número da taxa e do dano de comandante. */
 private val TAMANHO_NUMERO_COMANDANTE = 32.sp
 
 /** Marcador embaixo da vida: ícone e número lado a lado, um pouco menores que os botões dos lados. */
