@@ -2,16 +2,14 @@
 
 App Android, offline e só em português, para usar durante jogos físicos de tabuleiro, de cartas e de galera. Ele acompanha o estado do jogo e faz as contas chatas, mas nunca substitui as peças: dados, dinheiro e cartas continuam na mão.
 
-A especificação completa está em [`PLANEJAMENTO.md`](PLANEJAMENTO.md).
-
 | Grupo | Ferramentas |
 |---|---|
 | Magic | Contador de vida (2 a 6 jogadores, 60 cartas ou Commander) |
 | Jogos | 7 Wonders (sorteio de maravilhas e pontuação por categoria), gerador de tabuleiro de Catan (base ou 5 e 6 jogadores, equilibrado) e ficha do Detetive (Detetive e Clue) |
 | Placares | Placar por rodadas, placar de truco, contadores livres |
-| Mesa | Turno e rodada, ampulheta (também a "de verdade", que vira com o celular), relógio de xadrez, escolher pelo dedo, escolher equipes, votação anônima |
+| Mesa | Turno e rodada, ampulheta (também a "de verdade", que vira com o celular em pé ou deitado), relógio de xadrez (com os nomes dos jogadores), escolher pelo dedo, escolher equipes, votação anônima |
 | Sorteios | Sorteios diversos (número, cor, letra, lista, país e data), cartas (padrão, espanhol e tarô), cara ou coroa (quatro moedas) e roleta (números, letras ou uma lista) |
-| Dados | Dados comuns (d4 a d100, expressões como 3d6+2, descarte) e World of Darkness (com ou sem o 10 rolar de novo) |
+| Dados | Dados comuns (d2 a d100 e dN, expressões como 3d6+2, descarte) e World of Darkness (com ou sem o 10 rolar de novo) |
 | Utilitários | Bloco de notas, quadro branco, calculadora |
 
 Tudo é salvo a cada mudança: sair no meio de uma partida e voltar depois retoma de onde parou. A tela não apaga enquanto o app está aberto e na frente. O app não pede internet.
@@ -57,7 +55,7 @@ A versão vem da tag: `versionName` = X.Y.Z e `versionCode` = X·10000 + Y·100 
 
 ## Design
 
-O visual vem do **Open Design 2.0**, o design system do André, do repositório [AndrExAgris/OpenDesign](https://github.com/AndrExAgris/OpenDesign). O módulo `opendesign/` é uma cópia do módulo Jetpack Compose de lá; a versão e o commit de origem estão em [`opendesign/OPEN-DESIGN.md`](opendesign/OPEN-DESIGN.md). Não edite a cópia: as mudanças são feitas no OpenDesign e trazidas com o instalador dele (`python3 ferramentas/instalar.py android ../AssistenteTabuleiro/opendesign`, na raiz do OpenDesign). Os ícones são da Tabler; para usar um novo, escreva `AtIcones.NomeEmPascalCase` no código e rode `python3 ferramentas/gerar_icones.py`.
+O visual vem do **Open Design**, o design system do André, do repositório [AndrExAgris/OpenDesign](https://github.com/AndrExAgris/OpenDesign). O módulo `opendesign/` é uma cópia do módulo Jetpack Compose de lá; a versão e o commit de origem estão em [`opendesign/OPEN-DESIGN.md`](opendesign/OPEN-DESIGN.md). Não edite a cópia: as mudanças são feitas no OpenDesign e trazidas com o instalador dele (`python3 ferramentas/instalar.py android ../AssistenteTabuleiro/opendesign`, na raiz do OpenDesign). Os ícones são da Tabler; para usar um novo, escreva `AtIcones.NomeEmPascalCase` no código e rode `python3 ferramentas/gerar_icones.py`.
 
 ## Artes
 
@@ -73,6 +71,9 @@ O visual vem do **Open Design 2.0**, o design system do André, do repositório 
 Os créditos completos estão em Configurações > Sobre o app > Licenças de código aberto.
 
 ## Autoria
+
+- **Idealização e design:** André.
+- **Programação:** Claude (Claude Code), a partir das instruções do André.
 
 O Assistente de Tabuleiro é um projeto do André: ele decide o que entra no app, tem as ideias, define como cada ferramenta deve funcionar e testa tudo no celular. A programação é feita pelo Claude (Claude Code), a partir dessas instruções. Os mesmos créditos aparecem no app, em Configurações > Sobre o app > Licenças de código aberto.
 

@@ -32,7 +32,7 @@ val licencasDeTerceiros = listOf(
     Licenca("JetBrains Mono", "Fonte dos números. SIL Open Font License 1.1", "JetBrainsMono-OFL.txt"),
     Licenca("Tabler Icons 3.50.0", "Ícones. Licença MIT", "TablerIcons-MIT.txt"),
     Licenca("Android Jetpack e Kotlin", "Compose, Navigation, DataStore, kotlinx.serialization e Kotlin. Apache 2.0", "Apache-2.0.txt"),
-    Licenca("Tarô, baralho espanhol e moeda", "Rider-Waite-Smith 1909, Fournier 1878 e moeda de 1916 (domínio público)", "Artes.txt"),
+    Licenca("Cartas, moedas e outras artes", "Tarô de 1909 e moedas de 1916 e de R$ 1 (domínio público), moeda de 1889 (CC BY-SA 4.0), baralho espanhol (CC BY-SA 3.0) e baralho padrão (CC0)", "Artes.txt"),
     Licenca("mtg-vectors", "Símbolos de mana, guildas e clãs do contador de vida. Mozilla Public License 2.0", "MPL-2.0.txt"),
 )
 

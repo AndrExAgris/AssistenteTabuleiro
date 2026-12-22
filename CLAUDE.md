@@ -1,6 +1,6 @@
 # Assistente de Tabuleiro
 
-App Android nativo (Kotlin + Jetpack Compose) para jogos físicos de mesa: 23 ferramentas em sete grupos (o planejamento tinha seis; Dados veio na v0.3.0, a pedido do André). O grupo Calculadoras se chama "Jogos" na tela desde a v0.10.0 (id `calculadoras` mantido): 7 Wonders, Gerador de tabuleiro de Catan e Ficha do Detetive, pedidos pelo André apesar da tabela de fora do escopo. No grupo Sorteios ficam Sorteios diversos (a ferramenta `sorteio.generico`), Cartas, Cara ou coroa, Roleta e Stop (veio do Minijogos na v0.14.0). A especificação está em `PLANEJAMENTO.md` e, em caso de dúvida, ela decide. No planejamento o app se chama "Ajudante de Mesa"/AssistenteMesa; o nome do app é **Assistente de Tabuleiro** desde a v0.6.0. O pacote (`io.github.andrexagris.assistentetabuleiro`), o repositório e os arquivos continuam "AssistenteTabuleiro" (trocar o pacote quebraria as atualizações pelo Obtainium).
+App Android nativo (Kotlin + Jetpack Compose) para jogos físicos de mesa: 23 ferramentas em sete grupos. O grupo Calculadoras se chama "Jogos" na tela desde a v0.10.0 (id `calculadoras` mantido): 7 Wonders, Gerador de tabuleiro de Catan e Ficha do Detetive, pedidos pelo André apesar da tabela de fora do escopo. No grupo Sorteios ficam Sorteios diversos (a ferramenta `sorteio.generico`), Cartas, Cara ou coroa, Roleta e Stop (veio do Minijogos na v0.14.0). O nome do app é **Assistente de Tabuleiro**. O pacote (`io.github.andrexagris.assistentetabuleiro`), o repositório e os arquivos continuam "AssistenteTabuleiro" (trocar o pacote quebraria as atualizações pelo Obtainium).
 
 ## Antes de qualquer tarefa: versão do Open Design
 
@@ -19,7 +19,9 @@ O projeto usa o Open Design ([AndrExAgris/OpenDesign](https://github.com/AndrExA
 - **Aparelhos-alvo:** Galaxy S20 FE (Android 13, `minSdk` 33) e Galaxy A24 (Android 14+). APIs mais novas atrás de `Build.VERSION.SDK_INT`.
 - **Offline:** sem permissão de internet. Só `VIBRATE`.
 - **Tela ligada:** `FLAG_KEEP_SCREEN_ON` na janela (`MainActivity`), sem wakelock e sem mexer no brilho.
-- **Fora do escopo:** a tabela no fim do `PLANEJAMENTO.md`. Não adicione nada dela.
+- **Princípio:** o app acompanha o estado do jogo e faz as contas chatas, mas nunca substitui as peças (rolar dados, mexer no dinheiro e passar cartas continua na mão). Calculadora de jogo só quando há conta de verdade.
+- **Sem animações desnecessárias:** só as que têm função (dados, moeda, ampulheta, roleta). Telas paradas não redesenham nada.
+- **Fora do escopo:** a tabela no fim deste arquivo. Não adicione nada dela.
 - **Interface em português do Brasil. Licença GPL-3.0.** Distribuição pelas Releases do GitHub, com o Obtainium.
 
 ## Estrutura
@@ -52,7 +54,7 @@ ferramentas/               gerar_fundos.py (mapas dos fundos; numpy, scipy e Pil
 
 ## Contador de vida (prioridade)
 
-- Siga a seção do planejamento à risca, com os ajustes da v0.2.0: jogador 1 embaixo à esquerda e os outros em sentido horário (`lugares(n)`); vida no centro do bloco com "−" e "+" ao lado (as metades inteiras são tocáveis); nome centralizado no topo, descendo quando o botão central cai no meio da borda (`Lugar.botaoNoTopo`); taxa e dano compactos, no meio da altura à esquerda; à direita, os marcadores com valor, a mana do pool e o "+".
+- Aguenta sessões de até 6 horas gastando o mínimo de bateria. Toque ±1, segurar ±10 e mais 10 a cada meio segundo; a variação acumulada aparece por alguns segundos. Ajustes da v0.2.0: jogador 1 embaixo à esquerda e os outros em sentido horário (`lugares(n)`); vida no centro do bloco com "−" e "+" ao lado (as metades inteiras são tocáveis); nome centralizado no topo, descendo quando o botão central cai no meio da borda (`Lugar.botaoNoTopo`); taxa e dano compactos, no meio da altura à esquerda; à direita, os marcadores com valor, a mana do pool e o "+".
 - Perfil, marcadores, mana e dano de comandante abrem pop-ups grandes no centro (`PopupsMagic.kt`). Marcadores, mana e dano giram para o lado de quem tocou (`PopupMesa(graus = lugar.graus)`): dos lados ficam em paisagem. A mesa do dano é desenhada como o jogador a vê (`Lugar.vistoDe`), e o lugar do próprio jogador também conta (comandante roubado).
 - Mana é de cada jogador (`JogadorMagic.mana`), não da mesa. Dados e moeda do menu central usam as mesmas animações e a moeda escolhida na ferramenta. O perfil fica de pé, porque o teclado do Android não gira.
 - Aparência por jogador (`AparenciaMagic`, no perfil, nesta ordem): Liso (o nome salvo continua "Chapada"), Tinta marmorizada, Atmosférico, Fluido, Vitral e Imagem (sempre por último; o arquivo fica em `files/fundos`, `ImagensFundo.kt`). Neon e texturizada saíram na v0.7.0 (o salvo cai no padrão, Fluido).
@@ -92,12 +94,15 @@ ferramentas/               gerar_fundos.py (mapas dos fundos; numpy, scipy e Pil
 - Catan (`jogo.catan`): 6 e 8 nunca vizinhos, números iguais nunca vizinhos, nenhum vértice acima de 11 pontinhos; nota para terrenos iguais juntos, 2 e 12 juntos e recursos desequilibrados. Custo de construção como referência (regras não têm direito autoral; o nome Catan é marca, aviso de não oficial na tela).
 - Ficha do Detetive (`jogo.detetive`): edições Detetive atual (8/8/11), clássico (6/6/9) e Clue em inglês; as listas atuais conferem com guias de lojas (Buscapé, Ri Happy) e com a caixa (27 cartas = 8 suspeitos, 8 armas e 11 locais; conferido em 22/12/2026); o manual oficial não está na internet, por isso os nomes continuam editáveis. A ficha é secreta: uma só, de quem está com o celular (sem colunas de jogadores, v0.11.0); ✕ descartada, ✓ no envelope, ? suspeita, e a última do grupo sem ✕ fica em destaque.
 - World of Darkness: tipo de rolagem Ação (10 rola de novo, 1 tira sucesso) ou Dano ou absorção (os dois desligados, sem falha crítica); as opções podem ser trocadas uma a uma. O livro só diz que dano e absorção não têm falha crítica; o 1 não tirar sucesso nelas é o costume mais comum.
+- Telas deitadas na mesa ou que usam o sensor de posição travam em retrato (`TravarRetrato`): contador de vida, relógio de xadrez, dedo, equipes e a ampulheta quando usa o sensor.
+- Ampulheta de verdade: em pé (padrão) ou deitada (`EstadoAmpulheta.deitado`: tela para cima ou para baixo, pelo sensor de gravidade). Deitada, o sentido só muda depois de o celular ficar parado no lado novo por 0,6 s (`FiltroDeitado`, em `logica/Ampulheta.kt`).
+- Armazém: arquivo de estado estragado vira uma cópia `estado.corrompido-<hora>` ao lado e o app abre do zero. O JSON é montado na hora de gravar, fora da linha da interface; os valores salvos precisam ser imutáveis (data classes com `copy`).
 - Roleta (ferramenta do grupo Sorteios, `sorteios/Roleta.kt`, estado em "roleta"): o resultado é sorteado antes de girar e a animação leva até ele (`Roleta.anguloFinal`); o "tec" é um WAV curto gerado na hora e tocado pelo SoundPool, uma vez a cada fatia que passa pelo ponteiro (por isso acelera e desacelera com a roleta). O efeito que toca lê o som por `rememberUpdatedState`: até a v0.13.0 ele guardava o `null` da primeira composição (o SoundPool nasce depois, no `DisposableEffect`) e a roleta girava muda. O quadro branco usa as cores de estado do tema escuro.
 
 ## Código
 
 - Nomes em português (`aoClicar`, `estado`). Composables de tela começam com `Tela`.
-- Versões em `gradle/libs.versions.toml` (as mesmas do Ferramentas): AGP 9.5, Kotlin 2.4, Compose BOM 2026.11, DataStore 1.3, kotlinx.serialization 1.13, `compileSdk` 37.2, `targetSdk` 37, JDK 17.
+- Versões em `gradle/libs.versions.toml` (as mesmas do Ferramentas): AGP 9.5, Kotlin 2.5, Compose BOM 2026.12, DataStore 1.3, kotlinx.serialization 1.13, `compileSdk` 37.2, `targetSdk` 37, JDK 17.
 - Release com R8 (`isMinifyEnabled`). As classes salvas são `@Serializable`, e o plugin traz as regras do R8.
 - Antes de commitar: `./gradlew assembleDebug testDebugUnitTest lintDebug` (o mesmo do CI).
 
@@ -119,3 +124,18 @@ ferramentas/               gerar_fundos.py (mapas dos fundos; numpy, scipy e Pil
 - v0.1.0: as 17 telas abriram sem travar no Android 15 (debug e release com R8) e no Android 13 (release). Testados no emulador: layouts do contador de 2 a 6 jogadores, perfis e cores do deck, contadores, dano de comandante até a derrota e o desfazer, o fluxo do 7 Wonders, dados, moeda, tarô e quadro branco.
 - v0.3.0: no emulador Android 15, conferidos a mana por jogador, o dano do próprio comandante, dados e moeda animados no menu, as quatro moedas, as cartas francesas, a grade de sorteios, o grupo Dados e a ampulheta de verdade (virando pelo sensor simulado: `adb emu sensor set acceleration 0:-9.8:0`); e as quatro aparências, as cinco cores em faixas, o perfil no centro e os pop-ups de dano e de marcadores girados para os jogadores da esquerda e da direita.
 - v0.2.0: no emulador Android 15, conferidos o contador com 2, 4 e 5 jogadores (tinta, nomes, pop-ups de dano e marcadores), Magic abrindo direto, dados, moeda, ampulheta e World of Darkness.
+
+## Fora do escopo
+
+O que não entra no Assistente Tabuleiro, para o Claude Code não adicionar por conta própria:
+
+| Item | Destino |
+|---|---|
+| Stop/Adedanha, Impostor, Mímica/Imagem & Ação | Jogos Abertos (já implementado) |
+| Analisador de probabilidade de dados e moedas, probabilidade de compra de cartas, letreiro, contador de cliques | Ferramentas (já implementado) |
+| Acerto de contas da noite | Futuro app de racha (ou Ferramentas) |
+| Narrador de Cidade Dorme | Pausado |
+| Calculadoras de outros jogos (Carcassonne, Ticket to Ride, Wingspan etc.) | Fora; só jogos com conta de verdade, pedidos um a um no futuro |
+| Substitutos de peças (dado justo do Catan, banco do Monopoly, calculadora de batalha do War) | Fora, por princípio |
+| Pôquer, sorteio de montagem de partida, histórico e estatísticas de partidas | Fora (histórico fica com a Ludopedia) |
+| Controle de brilho, escurecimento, deslocamento de pixels | Fora, por decisão de uso |
