@@ -1,5 +1,14 @@
 package io.github.andrexagris.assistentetabuleiro.ui.ferramentas.mesa
 
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.heightIn
+import io.github.andrexagris.assistentetabuleiro.ui.kit.AtChip
+import io.github.andrexagris.assistentetabuleiro.dados.rememberJogadores
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.background
@@ -50,6 +59,8 @@ data class EstadoXadrez(
     val desde: Long = 0,
     val pausado: Boolean = false,
     val jogadas: List<Int> = listOf(0, 0),
+    /** Jogador da lista da partida em cada metade (id), ou null para não mostrar nome. */
+    val jogadores: List<Long?> = listOf(null, null),
 ) {
     fun tempo(j: Int, agora: Long) = if (vez == j && !pausado) maxOf(0, restante[j] - (agora - desde)) else restante[j]
     fun esgotou(agora: Long) = (0..1).firstOrNull { tempo(it, agora) <= 0 }
@@ -65,7 +76,7 @@ data class EstadoXadrez(
 
     fun pausar(agora: Long) = if (vez == null || pausado) this else copy(restante = restante.mapIndexed { k, _ -> tempo(k, agora) }, pausado = true)
     fun retomar(agora: Long) = copy(pausado = false, desde = agora)
-    fun reiniciar() = EstadoXadrez(inicialMs, acrescimoMs, listOf(inicialMs, inicialMs))
+    fun reiniciar() = EstadoXadrez(inicialMs, acrescimoMs, listOf(inicialMs, inicialMs), jogadores = jogadores)
 }
 
 @Composable
@@ -75,6 +86,8 @@ fun TelaXadrez() {
     val contexto = LocalContext.current
     val nav = LocalNavegacao.current
     var e by remember { Armazem.estado("mesa.xadrez") { EstadoXadrez() } }
+    val lista by rememberJogadores()
+    fun nome(j: Int) = e.jogadores.getOrNull(j)?.let { id -> lista.jogadores.firstOrNull { it.id == id }?.nome }
     var agora by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var config by remember { mutableStateOf(false) }
     var avisou by remember { mutableStateOf(false) }
@@ -92,36 +105,49 @@ fun TelaXadrez() {
     }
     val esgotado = e.esgotou(agora)
     Column(Modifier.fillMaxSize().background(OdTema.cores.fundo).safeDrawingPadding()) {
-        Metade(1, e, agora, esgotado, Modifier.weight(1f).rotate(180f)) { e = e.tocar(1, System.currentTimeMillis()) }
+        Metade(1, nome(1), e, agora, esgotado, Modifier.weight(1f).rotate(180f)) { e = e.tocar(1, System.currentTimeMillis()) }
         Row(Modifier.fillMaxWidth().padding(horizontal = OdEspacos.e2), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
             OdBotaoIcone(OdIcones.Voltar, "Sair do relógio", nav.voltar, navega = true)
             if (correndo) OdBotaoIcone(OdIcones.Pausar, "Pausar", { e = e.pausar(System.currentTimeMillis()) })
             else if (e.pausado) OdBotaoIcone(OdIcones.Iniciar, "Retomar", { e = e.retomar(System.currentTimeMillis()) })
             OdBotaoIcone(OdIcones.Restaurar, "Reiniciar", { e = e.reiniciar(); avisou = false })
-            OdBotaoIcone(OdIcones.Configuracoes, "Tempo e acréscimo", { if (correndo) e = e.pausar(System.currentTimeMillis()); config = true })
+            OdBotaoIcone(OdIcones.Configuracoes, "Tempo, acréscimo e nomes", { if (correndo) e = e.pausar(System.currentTimeMillis()); config = true })
         }
-        Metade(0, e, agora, esgotado, Modifier.weight(1f)) { e = e.tocar(0, System.currentTimeMillis()) }
+        Metade(0, nome(0), e, agora, esgotado, Modifier.weight(1f)) { e = e.tocar(0, System.currentTimeMillis()) }
     }
     if (config) {
         var min by remember { mutableStateOf<Int?>((e.inicialMs / 60_000).toInt()) }
         var seg by remember { mutableStateOf<Int?>(((e.inicialMs % 60_000) / 1000).toInt()) }
         var acr by remember { mutableStateOf<Int?>((e.acrescimoMs / 1000).toInt()) }
-        OdDialogo("Tempo de cada jogador", "Mudar o tempo reinicia o relógio.", "Salvar e reiniciar", {
+        val escolhidos = remember { mutableStateListOf<Long?>().apply { addAll(e.jogadores) } }
+        OdDialogo("Tempo de cada jogador", "Mudar o tempo reinicia o relógio; trocar só os nomes, não.", "Salvar", {
             val ini = ((min ?: 0) * 60_000L + (seg ?: 0) * 1000L).coerceAtLeast(1000L)
-            e = EstadoXadrez(ini, (acr ?: 0) * 1000L, listOf(ini, ini)); avisou = false; config = false
+            val acrescimo = (acr ?: 0) * 1000L
+            if (ini == e.inicialMs && acrescimo == e.acrescimoMs) e = e.copy(jogadores = escolhidos.toList())
+            else { e = EstadoXadrez(ini, acrescimo, listOf(ini, ini), jogadores = escolhidos.toList()); avisou = false }
+            config = false
         }, { config = false }) {
-            Row(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
-                AtCampoNumero(min, { min = it }, "Minutos", Modifier.weight(1f))
-                AtCampoNumero(seg, { seg = it }, "Segundos", Modifier.weight(1f))
+            Column(Modifier.heightIn(max = 440.dp).verticalScroll(rememberScrollState())) {
+                Row(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
+                    AtCampoNumero(min, { min = it }, "Minutos", Modifier.weight(1f))
+                    AtCampoNumero(seg, { seg = it }, "Segundos", Modifier.weight(1f))
+                }
+                AtCampoNumero(acr, { acr = it }, "Acréscimo por jogada (segundos)", Modifier.fillMaxWidth().padding(top = OdEspacos.e2))
+                AtAjuda("Use 0 para jogar sem acréscimo.")
+                if (lista.jogadores.isNotEmpty()) listOf(0 to "Nome embaixo", 1 to "Nome em cima").forEach { (j, rotulo) ->
+                    Text(rotulo, style = OdTema.tipografia.uiMedio, color = OdTema.cores.texto, modifier = Modifier.padding(top = OdEspacos.e2))
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e1)) {
+                        AtChip("Sem nome", escolhidos[j] == null, { escolhidos[j] = null })
+                        lista.jogadores.forEach { lj -> AtChip(lj.nome, escolhidos[j] == lj.id, { escolhidos[j] = lj.id }) }
+                    }
+                }
             }
-            AtCampoNumero(acr, { acr = it }, "Acréscimo por jogada (segundos)", Modifier.fillMaxWidth().padding(top = OdEspacos.e2))
-            AtAjuda("Use 0 para jogar sem acréscimo.")
         }
     }
 }
 
 @Composable
-private fun Metade(j: Int, e: EstadoXadrez, agora: Long, esgotado: Int?, modifier: Modifier, aoTocar: () -> Unit) {
+private fun Metade(j: Int, nome: String?, e: EstadoXadrez, agora: Long, esgotado: Int?, modifier: Modifier, aoTocar: () -> Unit) {
     val c = OdTema.cores
     val daVez = e.vez == j
     val perdeu = esgotado == j
@@ -133,6 +159,7 @@ private fun Metade(j: Int, e: EstadoXadrez, agora: Long, esgotado: Int?, modifie
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            if (nome != null) Text(nome, style = OdTema.tipografia.uiTitulo, color = texto, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
                 formatarTempo(e.tempo(j, agora)),
                 style = OdTema.tipografia.leituraDestaque.copy(fontSize = OdTema.tipografia.leituraDestaque.fontSize * 2.6f, fontWeight = FontWeight.SemiBold),

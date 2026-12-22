@@ -24,6 +24,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import io.github.andrexagris.opendesign.OdDialogo
+import io.github.andrexagris.assistentetabuleiro.ui.kit.AtCampoNumero
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -105,6 +107,7 @@ fun TelaDados(padding: PaddingValues) {
             erro = x.message
         }
     }
+    var escolhendoFaces by remember { mutableStateOf(false) }
     fun acrescentar(f: Int) { e = e.copy(expressao = ExpressaoDados.adicionar(e.expressao, f)); erro = null }
     AtColuna(padding) {
         // Resultado com a animação de dado rolando.
@@ -132,12 +135,13 @@ fun TelaDados(padding: PaddingValues) {
         }
         Row(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
             TIPOS_DADO.drop(4).forEach { f -> BotaoDado(f, Modifier.weight(1f)) { acrescentar(f) } }
-            Box(
-                Modifier.weight(1f).aspectRatio(1f).background(OdTema.cores.superficieSutil, RoundedCornerShape(OdRaios.controle))
-                    .border(OdMedidas.bordaFina, OdTema.cores.bordaControle, RoundedCornerShape(OdRaios.controle))
-                    .clickable(role = Role.Button, onClickLabel = "Limpar a rolagem") { e = e.copy(expressao = ""); erro = null },
-                contentAlignment = Alignment.Center,
-            ) { Text("Limpar", style = OdTema.tipografia.uiMedio, color = OdTema.cores.texto) }
+            BotaoLimpar(Modifier.weight(1f)) { e = e.copy(expressao = ""); erro = null }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
+            BotaoDado(2, Modifier.weight(1f)) { acrescentar(2) }
+            BotaoDado(3, Modifier.weight(1f)) { acrescentar(3) }
+            BotaoDado(0, Modifier.weight(1f)) { escolhendoFaces = true }
+            Box(Modifier.weight(1f))
         }
         OutlinedTextField(
             value = e.expressao, onValueChange = { e = e.copy(expressao = it); erro = null },
@@ -164,21 +168,40 @@ fun TelaDados(padding: PaddingValues) {
             }
         }
     }
+    if (escolhendoFaces) {
+        var faces by remember { mutableStateOf<Int?>(null) }
+        val valido = faces in 2..1000
+        OdDialogo("Quantas faces?", "De 2 a 1000.", "Acrescentar", {
+            if (valido) { acrescentar(faces!!); escolhendoFaces = false }
+        }, { escolhendoFaces = false }) {
+            AtCampoNumero(faces, { faces = it }, "Faces", Modifier.fillMaxWidth())
+        }
+    }
 }
 
-/** Botão da grade: o desenho do dado com o nome embaixo. */
+@Composable
+private fun BotaoLimpar(modifier: Modifier, aoClicar: () -> Unit) {
+    Box(
+        modifier.aspectRatio(1f).background(OdTema.cores.superficieSutil, RoundedCornerShape(OdRaios.controle))
+            .border(OdMedidas.bordaFina, OdTema.cores.bordaControle, RoundedCornerShape(OdRaios.controle))
+            .clickable(role = Role.Button, onClickLabel = "Limpar a rolagem", onClick = aoClicar),
+        contentAlignment = Alignment.Center,
+    ) { Text("Limpar", style = OdTema.tipografia.uiMedio, color = OdTema.cores.texto) }
+}
+
+/** Botão da grade: o desenho do dado com o nome embaixo. [faces] 0 é o dN, que pergunta quantas faces. */
 @Composable
 private fun BotaoDado(faces: Int, modifier: Modifier, aoClicar: () -> Unit) {
     val c = OdTema.cores
     val forma = RoundedCornerShape(OdRaios.controle)
     Column(
         modifier.aspectRatio(1f).background(c.superficieSutil, forma).border(OdMedidas.bordaFina, c.bordaControle, forma)
-            .clickable(role = Role.Button, onClickLabel = "Acrescentar d$faces", onClick = aoClicar)
-            .semantics { contentDescription = "Acrescentar d$faces" }.padding(6.dp),
+            .clickable(role = Role.Button, onClickLabel = if (faces == 0) "Escolher as faces" else "Acrescentar d$faces", onClick = aoClicar)
+            .semantics { contentDescription = if (faces == 0) "Acrescentar um dado de quantas faces quiser" else "Acrescentar d$faces" }.padding(6.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.SpaceEvenly,
     ) {
         Canvas(Modifier.weight(1f).aspectRatio(1f)) { desenharDado(faces, if (faces == 6) 5 else null) }
-        Text("d$faces", style = OdTema.tipografia.uiMedio.copy(fontWeight = FontWeight.SemiBold), color = c.texto)
+        Text(if (faces == 0) "dN" else "d$faces", style = OdTema.tipografia.uiMedio.copy(fontWeight = FontWeight.SemiBold), color = c.texto)
     }
 }
 
@@ -209,10 +232,10 @@ fun DadoAnimado(faces: Int, valor: Int, rolagem: Int, indice: Int, tamanho: Dp) 
     ) {
         Canvas(Modifier.fillMaxSize()) { desenharDado(faces, valor) }
         if (faces != 6) {
-            val desloca = when (faces) { 4 -> 0.12f; 10, 100 -> -0.06f; else -> 0f }
+            val desloca = when (faces) { 3, 4 -> 0.12f; 2, 8, 12, 20 -> 0f; else -> -0.06f }
             Text(
                 valor.toString(),
-                style = OdTema.tipografia.leitura.copy(fontWeight = FontWeight.Bold, fontSize = (tamanho.value * (if (valor >= 100) 0.2f else if (faces == 4) 0.24f else 0.28f)).sp),
+                style = OdTema.tipografia.leitura.copy(fontWeight = FontWeight.Bold, fontSize = (tamanho.value * (if (valor >= 100) 0.2f else if (faces <= 4) 0.24f else 0.28f)).sp),
                 color = DADO_PRETO,
                 modifier = Modifier.align(Alignment.Center).padding(top = if (desloca > 0) tamanho * desloca else 0.dp, bottom = if (desloca < 0) tamanho * -desloca else 0.dp),
             )
@@ -241,6 +264,14 @@ fun DrawScope.desenharDado(faces: Int, valor: Int?) {
     }
     fun faceFrente(pts: List<Offset>) { val p = poligono(pts); drawPath(p, DADO_BRANCO); drawPath(p, aresta, style = linha) }
     when (faces) {
+        2 -> {
+            // Moeda: disco com a borda sombreada embaixo e à direita.
+            drawCircle(DADO_BRANCO, r * 0.92f, c)
+            drawCircle(sombraForte, r * 0.92f, c)
+            drawCircle(DADO_BRANCO, r * 0.86f, Offset(c.x - r * 0.04f, c.y - r * 0.04f))
+            drawCircle(aresta, r * 0.92f, c, style = linha)
+            drawCircle(aresta, r * 0.7f, Offset(c.x - r * 0.04f, c.y - r * 0.04f), style = linha)
+        }
         6 -> {
             val lado = w * 0.92f
             val tl = Offset(c.x - lado / 2, c.y - lado / 2)
@@ -257,8 +288,8 @@ fun DrawScope.desenharDado(faces: Int, valor: Int?) {
                 drawCircle(DADO_PRETO, passo * 0.34f, Offset(tl.x + util * 0.12f + passo * (k % 3) + passo / 2, tl.y + util * 0.12f + passo * (k / 3) + passo / 2))
             }
         }
-        4 -> {
-            // Tetraedro: as três faces se encontram perto do meio; a de baixo fica de frente.
+        3, 4 -> {
+            // Tetraedro (o d3 usa o mesmo desenho): as três faces se encontram perto do meio; a de baixo fica de frente.
             val cc = Offset(c.x, c.y + r * 0.12f)
             val v = listOf(ponto(cc, r * 1.02f, -90.0), ponto(cc, r * 1.02f, 30.0), ponto(cc, r * 1.02f, 150.0))
             val meio = Offset(cc.x, cc.y - r * 0.1f)
