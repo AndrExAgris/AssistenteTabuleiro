@@ -85,7 +85,7 @@ fun TelaWorldOfDarkness(padding: PaddingValues) {
                     val extra = i >= r.dados.size - r.extras
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Box(Modifier.alpha(if (v in 2 until r.alvo) 0.45f else 1f)) { DadoAnimado(10, v, rolagens, i, 56.dp) }
-                        val marca = when { v == 1 && r.umTiraSucesso -> "−1"; v == 10 && v >= r.alvo && e.dezRolaDeNovo -> "✓ +dado"; v >= r.alvo -> "✓"; else -> "" }
+                        val marca = when { v == 1 && r.umTiraSucesso -> "−1"; v == 10 && v >= r.alvo && r.dezRolouDeNovo -> "✓ +dado"; v >= r.alvo -> "✓"; else -> "" }
                         Text(
                             (if (extra) "extra " else "") + marca, style = OdTema.tipografia.uiPequeno,
                             color = when { v == 1 && r.umTiraSucesso -> c.erro.texto; v >= r.alvo -> c.sucesso.texto; else -> c.texto2 },

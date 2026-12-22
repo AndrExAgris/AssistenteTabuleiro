@@ -14,6 +14,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalContext
+import io.github.andrexagris.assistentetabuleiro.logica.FiltroDeitado
+import kotlin.math.sqrt
 
 /** Avisos de fim de tempo: vibração e o som de notificação do sistema (sem arquivo de áudio próprio). */
 object Aviso {
@@ -69,23 +71,32 @@ fun AoVirarOCelular(ligado: Boolean, aoVirar: () -> Unit) {
 }
 
 /**
- * Informa o sentido do celular sempre que ele muda: 1 em pé, -1 de cabeça para baixo (pela gravidade no eixo
- * vertical do aparelho). Deitado na mesa não muda nada. O acelerômetro só fica ligado enquanto [ligado].
+ * Informa o sentido do celular sempre que ele muda, pela gravidade. Em pé ([deitado] falso): 1 em pé, -1 de cabeça
+ * para baixo (eixo vertical do aparelho); deitado na mesa não muda nada. Deitado: 1 com a tela para cima, -1 com a
+ * tela para baixo, só depois de o celular ficar parado no lado novo (`FiltroDeitado`), para balançar não virar a
+ * areia. Usa o sensor de gravidade (o acelerômetro, se o aparelho não tiver), só enquanto [ligado].
  */
 @Composable
-fun SentidoDoCelular(ligado: Boolean, aoMudar: (Int) -> Unit) {
+fun SentidoDoCelular(ligado: Boolean, deitado: Boolean, aoMudar: (Int) -> Unit) {
     val contexto = LocalContext.current
     val acao by rememberUpdatedState(aoMudar)
-    DisposableEffect(ligado) {
+    DisposableEffect(ligado, deitado) {
         if (!ligado) return@DisposableEffect onDispose { }
         val sm = contexto.getSystemService(Context.SENSOR_SERVICE) as SensorManager
-        val sensor = sm.getDefaultSensor(Sensor.TYPE_ACCELEROMETER) ?: return@DisposableEffect onDispose { }
+        val sensor = sm.getDefaultSensor(Sensor.TYPE_GRAVITY) ?: sm.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
+            ?: return@DisposableEffect onDispose { }
         var sentido = 0
+        val filtro = FiltroDeitado()
         val ouvinte = object : SensorEventListener {
             override fun onSensorChanged(e: SensorEvent) {
-                val y = e.values[1]
-                val agora = when { y > 6f -> 1; y < -6f -> -1; else -> 0 }
-                if (agora != 0 && agora != sentido) { sentido = agora; acao(agora) }
+                if (deitado) {
+                    val (x, y, z) = e.values
+                    filtro.ler(z, sqrt(x * x + y * y + z * z), e.timestamp / 1_000_000)?.let(acao)
+                } else {
+                    val y = e.values[1]
+                    val agora = when { y > 6f -> 1; y < -6f -> -1; else -> 0 }
+                    if (agora != 0 && agora != sentido) { sentido = agora; acao(agora) }
+                }
             }
             override fun onAccuracyChanged(s: Sensor?, a: Int) {}
         }
@@ -94,7 +105,10 @@ fun SentidoDoCelular(ligado: Boolean, aoMudar: (Int) -> Unit) {
     }
 }
 
-/** Trava a tela em retrato enquanto [ligado] (a ampulheta de verdade desenha a si mesma de cabeça para baixo). */
+/**
+ * Trava a tela em retrato enquanto [ligado]: nas telas que usam o sensor de posição e nas que ficam deitadas na mesa
+ * viradas para cada jogador, para a rotação automática não girar a tela quando alguém pega ou inclina o celular.
+ */
 @Composable
 fun TravarRetrato(ligado: Boolean) {
     val atividade = androidx.activity.compose.LocalActivity.current ?: return

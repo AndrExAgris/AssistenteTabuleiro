@@ -78,14 +78,14 @@ fun TelaStop(padding: PaddingValues) {
     AtColuna(padding) {
         OdSegmentado(ParteStop.entries.map { it to it.nome }, e.parte, { e = e.copy(parte = it) }, Modifier.fillMaxWidth())
         when (e.parte) {
-            ParteStop.Letra -> SorteioLetraStop(e) { e = it }
+            ParteStop.Letra -> SorteioLetraStop(e, atual = { e }) { e = it }
             ParteStop.Categorias -> CategoriasStop(e) { e = it }
         }
     }
 }
 
 @Composable
-private fun SorteioLetraStop(e: EstadoStop, mudar: (EstadoStop) -> Unit) {
+private fun SorteioLetraStop(e: EstadoStop, atual: () -> EstadoStop, mudar: (EstadoStop) -> Unit) {
     val c = OdTema.cores
     val escopo = rememberCoroutineScope()
     val reduzido = OdTema.movimentoReduzido
@@ -106,7 +106,8 @@ private fun SorteioLetraStop(e: EstadoStop, mudar: (EstadoStop) -> Unit) {
     OdBotao(if (girando) "Sorteando…" else "Sortear letra", {
         if (girando) return@OdBotao
         val final = Stop.sortearLetra(e.excluidas, e.saidas, Random.Default) ?: return@OdBotao
-        val registrar = { mudar(e.copy(letra = final.toString(), saidas = Stop.registrar(e.saidas, e.excluidas, final))) }
+        // Parte do estado de agora (não do de antes do giro), para não desfazer o que mudou durante o giro.
+        val registrar = { val a = atual(); mudar(a.copy(letra = final.toString(), saidas = Stop.registrar(a.saidas, a.excluidas, final))) }
         if (reduzido) { registrar(); return@OdBotao }
         // Um giro curto com letras passando, para dar suspense (o mesmo do Minijogos: 12 letras, 60 ms cada).
         girando = true

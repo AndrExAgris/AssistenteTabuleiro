@@ -90,6 +90,17 @@ private fun ConfigRodadas(padding: PaddingValues, atual: PlacarRodadas, aoComeca
     var modoVidas by remember { mutableStateOf(atual.vidas != null) }
     var vidas by remember { mutableStateOf(atual.vidas ?: 3) }
     var editandoLista by remember { mutableStateOf(false) }
+    var confirmarApagar by remember { mutableStateOf(false) }
+    val mesmos = nomes.toList() == atual.participantes
+    fun comecar() = aoComecar(
+        PlacarRodadas(
+            participantes = nomes.toList(),
+            rodadas = if (mesmos) atual.rodadas else emptyList(),
+            meta = if (!modoVidas && temMeta) meta else null,
+            venceMaior = venceMaior,
+            vidas = if (modoVidas) maxOf(1, vidas) else null,
+        ),
+    )
     AtColuna(padding) {
         AtPainel(titulo = "Jogadores ou duplas") {
             nomes.forEachIndexed { i, n ->
@@ -123,18 +134,15 @@ private fun ConfigRodadas(padding: PaddingValues, atual: PlacarRodadas, aoComeca
             }
         }
         OdBotao("Começar", {
-            aoComecar(
-                PlacarRodadas(
-                    participantes = nomes.toList(),
-                    rodadas = if (nomes.toList() == atual.participantes) atual.rodadas else emptyList(),
-                    meta = if (!modoVidas && temMeta) meta else null,
-                    venceMaior = venceMaior,
-                    vidas = if (modoVidas) maxOf(1, vidas) else null,
-                ),
-            )
+            if (!mesmos && atual.rodadas.isNotEmpty()) confirmarApagar = true else comecar()
         }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Primario, habilitado = nomes.size >= 1, navega = true)
     }
     if (editandoLista) FolhaJogadores { editandoLista = false }
+    if (confirmarApagar) OdDialogo(
+        "Apagar as rodadas?",
+        "Os participantes mudaram, então as ${atual.rodadas.size} rodadas já lançadas são apagadas. Para mantê-las, volte os participantes como estavam.",
+        "Apagar e começar", { confirmarApagar = false; comecar() }, { confirmarApagar = false }, destrutivo = true,
+    )
 }
 
 private val COL_RODADA: Dp = 44.dp
@@ -249,6 +257,7 @@ fun TelaPlacarTruco(padding: PaddingValues) {
     val c = OdTema.cores
     var p by remember { Armazem.estado("placar.truco") { PlacarTruco() } }
     var editandoNomes by remember { mutableStateOf(false) }
+    var confirmarZerar by remember { mutableStateOf(false) }
     AtColuna(padding) {
         p.campeao?.let { d ->
             Row(Modifier.fillMaxWidth().background(c.primaria.fundo, RoundedCornerShape(OdRaios.painel)).padding(OdEspacos.e4), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(OdEspacos.e3)) {
@@ -279,9 +288,13 @@ fun TelaPlacarTruco(padding: PaddingValues) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
             OdBotao("Desfazer", { p = p.desfazer() }, icone = AtIcones.ArrowBackUp, habilitado = p.anteriores.isNotEmpty())
             OdBotao("Nomes", { editandoNomes = true }, icone = AtIcones.Pencil)
-            OdBotao("Zerar", { p = p.novaDisputa() }, icone = OdIcones.Restaurar)
+            OdBotao("Zerar", { confirmarZerar = true }, icone = OdIcones.Restaurar)
         }
     }
+    if (confirmarZerar) OdDialogo(
+        "Zerar o placar?", "Os pontos e as partidas vencidas voltam a zero, sem como desfazer.", "Zerar",
+        { p = p.novaDisputa(); confirmarZerar = false }, { confirmarZerar = false }, destrutivo = true, icone = OdIcones.Restaurar,
+    )
     if (editandoNomes) {
         val nomes = remember { mutableStateListOf<String>().apply { addAll(p.nomes) } }
         val lugares = remember { mutableStateListOf<String>().apply { addAll(p.lugares) } }

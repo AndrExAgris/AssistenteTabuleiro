@@ -58,6 +58,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
+import io.github.andrexagris.assistentetabuleiro.ui.ferramentas.mesa.TravarRetrato
 import io.github.andrexagris.assistentetabuleiro.dados.Armazem
 import io.github.andrexagris.assistentetabuleiro.logica.ContadorMagic
 import io.github.andrexagris.assistentetabuleiro.logica.CorMagic
@@ -71,6 +72,9 @@ import io.github.andrexagris.opendesign.OdEspacos
 import io.github.andrexagris.opendesign.OdMedidas
 import io.github.andrexagris.opendesign.OdTema
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import androidx.compose.ui.platform.LocalContext
 import kotlin.math.abs
 import kotlin.random.Random
 
@@ -142,11 +146,17 @@ enum class PainelBloco { Dano, Contadores, Perfil, Mana }
 @Composable
 fun TelaContadorVida() {
     SemBarrasDoSistema()
+    TravarRetrato(true)
     Pedir60Hz()
     val estado = remember { Armazem.estado(CHAVE_MAGIC) { PartidaMagic.nova(FormatoMagic.Commander, 4) } }
     val partida = estado.value
     // Desfazer: as últimas mudanças ficam na memória (a partida em si fica salva).
     val historico = remember { ArrayDeque<PartidaMagic>() }
+    val contexto = LocalContext.current
+    LaunchedEffect(Unit) {
+        val emUso = estado.value.jogadores.mapNotNull { it.imagem }.toSet()
+        withContext(Dispatchers.IO) { ImagensFundo.limparSemUso(contexto, emUso) }
+    }
     // Toda mudança parte do valor mais novo (dois jogadores tocando ao mesmo tempo não se atropelam).
     val mudar: Atualizar = { f ->
         val atual = estado.value

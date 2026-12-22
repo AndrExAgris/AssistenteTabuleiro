@@ -78,7 +78,12 @@ fun TelaTurnos(padding: PaddingValues) {
     var e by remember { Armazem.estado("mesa.turnos") { EstadoTurnos() } }
     var opcoes by remember { mutableStateOf(false) }
     var editandoLista by remember { mutableStateOf(false) }
-    val jogadores = e.ids.mapNotNull { id -> lista.jogadores.firstOrNull { it.id == id } }
+    // Cada jogador com o lugar (índice) que tinha quando a contagem começou: tirar alguém da lista não muda a vez dos outros.
+    val jogadores = e.ids.mapIndexedNotNull { k, id -> lista.jogadores.firstOrNull { it.id == id }?.let { k to it } }
+    val saidos = e.ids.indices.toSet() - jogadores.map { it.first }.toSet()
+    if (!e.soRodada && jogadores.size >= 2 && !e.turnos.pulados.containsAll(saidos)) {
+        LaunchedEffect(saidos) { e = e.copy(turnos = e.turnos.semLugares(saidos)) }
+    }
     val listaMudou = lista.jogadores.map { it.id } != e.ids
     fun comecar() { e = e.copy(turnos = Turnos(n = lista.jogadores.size), ids = lista.jogadores.map { it.id }, vezDesde = System.currentTimeMillis()) }
     fun passar() {
@@ -122,8 +127,8 @@ fun TelaTurnos(padding: PaddingValues) {
                     }
                 } else {
                     val raio = minOf(maxWidth, maxHeight) / 2 - 52.dp
-                    jogadores.forEachIndexed { i, j ->
-                        val ang = -PI / 2 + 2 * PI * i / jogadores.size
+                    jogadores.forEachIndexed { posicao, (i, j) ->
+                        val ang = -PI / 2 + 2 * PI * posicao / jogadores.size
                         val x = maxWidth / 2 + raio * cos(ang).toFloat() - 44.dp
                         val y = maxHeight / 2 + raio * sin(ang).toFloat() - 44.dp
                         val daVez = i == e.turnos.vez
@@ -145,7 +150,7 @@ fun TelaTurnos(padding: PaddingValues) {
                     }
                     Column(Modifier.align(Alignment.Center).width(160.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         Text("Rodada ${e.turnos.rodada}", style = OdTema.tipografia.uiTitulo, color = OdTema.cores.texto)
-                        jogadores.getOrNull(e.turnos.vez)?.let { Text("Vez de ${it.nome}", style = OdTema.tipografia.ui, color = OdTema.cores.texto2, textAlign = TextAlign.Center) }
+                        jogadores.firstOrNull { it.first == e.turnos.vez }?.second?.let { Text("Vez de ${it.nome}", style = OdTema.tipografia.ui, color = OdTema.cores.texto2, textAlign = TextAlign.Center) }
                         Text(if (e.turnos.sentido > 0) "Sentido horário" else "Sentido anti-horário", style = OdTema.tipografia.uiPequeno, color = OdTema.cores.texto2)
                     }
                 }
@@ -172,7 +177,7 @@ fun TelaTurnos(padding: PaddingValues) {
             if (!e.soRodada && jogadores.isNotEmpty()) {
                 Text("Pular (eliminar)", style = OdTema.tipografia.uiMedio, color = OdTema.cores.texto)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e1)) {
-                    jogadores.forEachIndexed { i, j -> AtChip(j.nome, i in e.turnos.pulados, { e = e.copy(turnos = e.turnos.alternarPulo(i)) }) }
+                    jogadores.forEach { (i, j) -> AtChip(j.nome, i in e.turnos.pulados, { e = e.copy(turnos = e.turnos.alternarPulo(i)) }) }
                 }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {

@@ -71,6 +71,7 @@ data class EstadoXadrez(
 @Composable
 fun TelaXadrez() {
     SemBarrasDoSistema()
+    TravarRetrato(true)
     val contexto = LocalContext.current
     val nav = LocalNavegacao.current
     var e by remember { Armazem.estado("mesa.xadrez") { EstadoXadrez() } }

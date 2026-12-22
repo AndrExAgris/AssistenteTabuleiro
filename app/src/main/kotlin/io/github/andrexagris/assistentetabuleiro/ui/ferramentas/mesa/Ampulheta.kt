@@ -65,6 +65,8 @@ data class EstadoAmpulheta(
     val fimEm: Long? = null,
     val restanteMs: Long = 60_000,
     val virarReinicia: Boolean = false,
+    /** De verdade com o celular deitado: tela para cima ou para baixo, em vez de em pé ou de cabeça para baixo. */
+    val deitado: Boolean = false,
     val acabou: Boolean = false,
     val modo: ModoAmpulheta = ModoAmpulheta.Temporizador,
     val areia: AreiaAmpulheta = AreiaAmpulheta(duracaoMs, duracaoMs),
@@ -74,7 +76,7 @@ data class EstadoAmpulheta(
     fun iniciar(agora: Long) = copy(fimEm = agora + duracaoMs, restanteMs = duracaoMs, acabou = false)
     fun pausar(agora: Long) = copy(fimEm = null, restanteMs = restante(agora))
     fun retomar(agora: Long) = copy(fimEm = agora + restanteMs)
-    fun comDuracao(ms: Long) = EstadoAmpulheta(duracaoMs = ms, restanteMs = ms, virarReinicia = virarReinicia, modo = modo, areia = AreiaAmpulheta(ms, ms, areia.sentido))
+    fun comDuracao(ms: Long) = EstadoAmpulheta(duracaoMs = ms, restanteMs = ms, virarReinicia = virarReinicia, deitado = deitado, modo = modo, areia = AreiaAmpulheta(ms, ms, areia.sentido))
 }
 
 private val PRESETS = listOf(30_000L to "30 s", 60_000L to "1 min", 120_000L to "2 min", 180_000L to "3 min")
@@ -109,16 +111,16 @@ fun TelaAmpulheta(padding: PaddingValues) {
         agora = System.currentTimeMillis()
     }
     AoVirarOCelular(!deVerdade && e.virarReinicia) { e = e.iniciar(System.currentTimeMillis()) }
-    SentidoDoCelular(deVerdade) { s ->
+    SentidoDoCelular(deVerdade, e.deitado) { s ->
         val t = System.currentTimeMillis()
         val nova = e.areia.virar(s, t)
         if (nova != e.areia) e = e.copy(areia = nova, acabou = nova.escorrendo && nova.acabou(t))
     }
-    TravarRetrato(deVerdade)
+    TravarRetrato(deVerdade || e.virarReinicia)
     val restante = if (deVerdade) e.areia.restante(agora) else e.restante(agora)
     val fracao = if (e.duracaoMs > 0) restante.toFloat() / e.duracaoMs else 0f
     // De cabeça para baixo, a ampulheta e o tempo são desenhados virados, para ficarem de pé para quem olha.
-    val deCabeca = deVerdade && e.areia.sentido == -1
+    val deCabeca = deVerdade && !e.deitado && e.areia.sentido == -1
     fun reiniciar() {
         val t = System.currentTimeMillis()
         e = if (deVerdade) e.copy(areia = e.areia.iniciar(t), acabou = false) else e.iniciar(t)
@@ -142,7 +144,8 @@ fun TelaAmpulheta(padding: PaddingValues) {
             )
         }
         AtAjuda(
-            if (deVerdade) "Deixe o celular em pé, apoiado. Virar de cabeça para baixo faz a areia escorrer para o outro lado, como numa ampulheta de verdade."
+            if (deVerdade && e.deitado) "Deixe o celular deitado na mesa. Virar com a tela para baixo faz a areia escorrer para o outro lado; com a tela para cima, ela volta."
+            else if (deVerdade) "Deixe o celular em pé, apoiado. Virar de cabeça para baixo faz a areia escorrer para o outro lado, como numa ampulheta de verdade."
             else "Toque na ampulheta para reiniciar.",
             Modifier.fillMaxWidth(),
         )
@@ -165,6 +168,17 @@ fun TelaAmpulheta(padding: PaddingValues) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
             PRESETS.forEach { (ms, rotulo) -> AtChip(rotulo, e.duracaoMs == ms, { e = e.comDuracao(ms) }) }
             AtChip(if (PRESETS.none { it.first == e.duracaoMs }) "Personalizado: ${formatarTempo(e.duracaoMs)}" else "Personalizado", PRESETS.none { it.first == e.duracaoMs }, { personalizado = true })
+        }
+        if (deVerdade) Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Usar com o celular deitado", style = OdTema.tipografia.uiMedio, color = OdTema.cores.texto)
+                AtAjuda("Vira com a tela para cima ou para baixo, em vez de em pé. Só vira com o celular parado no lado novo.")
+            }
+            OdInterruptor(e.deitado, { d ->
+                val t = System.currentTimeMillis()
+                // O sentido salvo era do outro jeito de segurar: recomeça pausada, cheia em cima, até o sensor ler o novo.
+                e = e.copy(deitado = d, acabou = false, areia = AreiaAmpulheta(e.duracaoMs, e.duracaoMs, 1).let { if (e.areia.escorrendo) it.iniciar(t, 1) else it })
+            })
         }
         if (!deVerdade) Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {

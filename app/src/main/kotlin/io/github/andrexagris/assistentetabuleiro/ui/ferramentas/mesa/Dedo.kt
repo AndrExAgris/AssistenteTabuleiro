@@ -65,6 +65,7 @@ fun TelaEquipes() = TelaDedos(equipes = true)
 @Composable
 private fun TelaDedos(equipes: Boolean) {
     SemBarrasDoSistema()
+    TravarRetrato(true)
     val nav = LocalNavegacao.current
     val contexto = LocalContext.current
     var ajustes by remember { Armazem.estado("mesa.equipes") { AjustesEquipes() } }

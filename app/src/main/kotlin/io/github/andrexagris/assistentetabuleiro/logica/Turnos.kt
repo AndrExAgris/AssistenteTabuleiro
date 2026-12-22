@@ -50,7 +50,13 @@ data class Turnos(
 
     fun desfazer(): Turnos = anteriores.lastOrNull()?.let { copy(vez = it.vez, rodada = it.rodada, sentido = it.sentido, pulados = it.pulados, primeiro = it.primeiro, anteriores = anteriores.dropLast(1)) } ?: this
 
-    fun reiniciar(nJogadores: Int = n) = Turnos(n = nJogadores)
+    /** Lugares de quem saiu da lista: ficam de fora para sempre (sem entrar no desfazer), e a vez pula quem saiu. */
+    fun semLugares(lugares: Set<Int>): Turnos {
+        val novos = pulados + lugares.filter { it in 0 until n }
+        if (novos.size >= n || novos == pulados) return this
+        val base = copy(pulados = novos, anteriores = anteriores.map { it.copy(pulados = it.pulados + lugares) })
+        return if (vez in novos) base.copy(vez = base.seguinte(vez, sentido)) else base
+    }
 
     /** Modo só rodada: tocar sobe a rodada. */
     fun proximaRodada() = guardar().copy(rodada = rodada + 1)

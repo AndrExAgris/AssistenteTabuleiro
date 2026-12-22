@@ -24,6 +24,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -81,8 +85,14 @@ fun TelaCatan(padding: PaddingValues) {
     var estado by remember { Armazem.estado("jogo.catan") { EstadoCatan() } }
     val contexto = LocalContext.current
     val imagens = remember { carregarTerrenos(contexto) }
+    val escopo = rememberCoroutineScope()
+    // Gerar testa muitos tabuleiros: fora da linha da interface, para o toque não engasgar.
     fun gerar(e: EstadoCatan = estado) {
-        estado = e.copy(tabuleiro = Catan.gerar(e.versao, e.desertoNoCentro))
+        estado = e
+        escopo.launch {
+            val t = withContext(Dispatchers.Default) { Catan.gerar(e.versao, e.desertoNoCentro) }
+            if (estado.versao == e.versao && estado.desertoNoCentro == e.desertoNoCentro) estado = estado.copy(tabuleiro = t)
+        }
     }
     LaunchedEffect(Unit) { if (estado.tabuleiro == null) gerar() }
     Column(Modifier.fillMaxSize().padding(padding)) {

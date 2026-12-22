@@ -30,6 +30,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberUpdatedState
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
@@ -80,9 +84,17 @@ fun EditorPerfil(i: Int, partida: PartidaMagic, mudar: Atualizar, previa: Boolea
         return
     }
     val contexto = LocalContext.current
+    // O nome entra na partida quando a pessoa para de digitar (ou fecha o perfil): letra a letra, cada uma repintava
+    // o fundo e ocupava o desfazer.
+    val salvarNome by rememberUpdatedState {
+        val t = nome.trim()
+        if (t.isNotEmpty()) mudar { p -> val atual = p.jogadores.getOrNull(i); if (atual == null || atual.nome == t) p else p.perfil(i, t, atual.cores) }
+    }
+    LaunchedEffect(nome) { delay(700); salvarNome() }
+    DisposableEffect(i) { onDispose { salvarNome() } }
     Column(verticalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
         OutlinedTextField(
-            value = nome, onValueChange = { nome = it; if (it.isNotBlank()) mudar { p -> p.perfil(i, it.trim(), p.jogadores[i].cores) } },
+            value = nome, onValueChange = { nome = it },
             label = { Text("Nome") }, singleLine = true, textStyle = OdTema.tipografia.ui, modifier = Modifier.fillMaxWidth(),
         )
         if (lista.jogadores.isNotEmpty()) {

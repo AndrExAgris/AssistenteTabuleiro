@@ -36,6 +36,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -266,7 +267,11 @@ fun AtCampoNumero(
     modifier: Modifier = Modifier,
     negativo: Boolean = false,
 ) {
-    var texto by remember(valor) { mutableStateOf(valor?.toString() ?: "") }
+    // Enquanto o campo está em foco, o texto é o que a pessoa digitou (dá para apagar tudo e digitar de novo, mesmo
+    // que quem usa o campo troque o vazio por um padrão); fora do foco, mostra o valor de verdade.
+    var texto by remember { mutableStateOf(valor?.toString() ?: "") }
+    var emFoco by remember { mutableStateOf(false) }
+    if (!emFoco && texto != (valor?.toString() ?: "")) texto = valor?.toString() ?: ""
     OutlinedTextField(
         value = texto,
         onValueChange = { novo ->
@@ -278,7 +283,7 @@ fun AtCampoNumero(
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = if (negativo) KeyboardType.Text else KeyboardType.Number),
         textStyle = OdTema.tipografia.ui,
-        modifier = modifier,
+        modifier = modifier.onFocusChanged { emFoco = it.isFocused },
     )
 }
 

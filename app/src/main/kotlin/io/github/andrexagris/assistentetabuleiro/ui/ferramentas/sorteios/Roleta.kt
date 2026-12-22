@@ -124,7 +124,7 @@ private val PONTEIRO = Color(0xFFD62839)
 fun TelaRoleta(padding: PaddingValues) {
     var r by remember { Armazem.estado("roleta") { EstadoRoleta() } }
     AtColuna(padding) {
-        SorteioRoleta(r, { r = it }) { texto -> r = r.copy(historico = r.historico.comNovo(texto, 12)) }
+        SorteioRoleta(r, { r = it }) { angulo, texto -> r = r.copy(angulo = angulo, resultado = texto, historico = r.historico.comNovo(texto, 12)) }
         if (r.historico.size > 1) AtPainel(titulo = "Anteriores") {
             r.historico.drop(1).forEach { Text(it, style = OdTema.tipografia.ui, color = OdTema.cores.texto2) }
         }
@@ -132,7 +132,7 @@ fun TelaRoleta(padding: PaddingValues) {
 }
 
 @Composable
-private fun SorteioRoleta(r: EstadoRoleta, mudar: (EstadoRoleta) -> Unit, aoResultado: (String) -> Unit) {
+private fun SorteioRoleta(r: EstadoRoleta, mudar: (EstadoRoleta) -> Unit, aoSortear: (angulo: Float, resultado: String) -> Unit) {
     var salvas by remember { Armazem.estado(Chaves.LISTAS_SALVAS) { ListasSalvas() } }
     var editando by remember { mutableStateOf<Int?>(null) }
     val itens = when (r.modo) {
@@ -190,13 +190,14 @@ private fun SorteioRoleta(r: EstadoRoleta, mudar: (EstadoRoleta) -> Unit, aoResu
         val alvo = Random.nextInt(n)
         val final = Roleta.anguloFinal(angulo.value, alvo, n, voltas = 5 + Random.nextInt(3), desvio = Random.nextFloat() - 0.5f)
         girando = true
+        // O resultado é salvo já no começo (e só aparece quando a roleta para): sair no meio do giro não perde o
+        // sorteio, e o que se mudar durante o giro não é apagado quando ele termina.
+        aoSortear(final % 360f, itens[alvo])
         escopo.launch {
             if (reduzido) angulo.snapTo(final)
             // Arranca rápido e desacelera devagar até parar, como a roleta de programa de TV.
             else angulo.animateTo(final, tween(5200 + Random.nextInt(1400), easing = CubicBezierEasing(0.15f, 0.55f, 0.2f, 1f)))
             girando = false
-            mudar(r.copy(angulo = final % 360f, resultado = itens[alvo]))
-            aoResultado(itens[alvo])
         }
     }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Primario, icone = AtIcones.Refresh, habilitado = n >= 2 && !girando)
 

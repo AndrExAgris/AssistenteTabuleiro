@@ -113,6 +113,8 @@ data class ResultadoWod(
     /** Cada 1 tira um sucesso (e pode haver falha crítica). Desligado em dano e absorção. */
     val umTiraSucesso: Boolean = true,
 ) {
+    /** Se o 10 rolou de novo nesta rolagem: com o 10 rolando de novo, todo 10 gera um dado extra. */
+    val dezRolouDeNovo: Boolean get() = extras > 0 || 10 !in dados
     val liquido: Int get() = if (umTiraSucesso) maxOf(0, sucessos - uns) else sucessos
     val tipo: TipoWod
         get() = when {

@@ -39,3 +39,35 @@ data class AreiaAmpulheta(
 
     fun retomar(agora: Long) = copy(marco = agora)
 }
+
+/**
+ * Sentido do celular deitado na mesa, a partir da gravidade no eixo que sai da tela ([z], em m/s²): 1 com a tela
+ * para cima, -1 com a tela para baixo. Para não virar quando o celular só balança ou está sendo pego, o sentido
+ * novo só vale depois de ficar [firmeMs] seguidos bem definido (o eixo da tela com quase toda a gravidade) e com
+ * o celular parado (a aceleração total perto de 1 g).
+ */
+class FiltroDeitado(private val firmeMs: Long = 600) {
+    var sentido = 0
+        private set
+    private var candidato = 0
+    private var desde = 0L
+
+    /** Recebe uma leitura; devolve o sentido novo quando ele muda de fato, senão null. */
+    fun ler(z: Float, total: Float, agoraMs: Long): Int? {
+        val parado = total in 7.5f..12f
+        val lido = when {
+            !parado -> 0
+            z > 7f -> 1
+            z < -7f -> -1
+            else -> 0
+        }
+        if (lido == 0 || lido != candidato) {
+            candidato = lido
+            desde = agoraMs
+            return null
+        }
+        if (lido == sentido || agoraMs - desde < firmeMs) return null
+        sentido = lido
+        return lido
+    }
+}
