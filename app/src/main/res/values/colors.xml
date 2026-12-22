@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Só para a janela antes do Compose desenhar e para o ícone do app.
-     Valores do Open Design 2.0 (tokens/tokens.css do repositório OpenDesign); o app usa OdTema.cores. -->
+     Valores do Open Design (tokens/tokens.css do repositório OpenDesign); o app usa OdTema.cores. -->
 <resources>
     <!-- surface.base -->
     <color name="od_fundo">#181818</color>
