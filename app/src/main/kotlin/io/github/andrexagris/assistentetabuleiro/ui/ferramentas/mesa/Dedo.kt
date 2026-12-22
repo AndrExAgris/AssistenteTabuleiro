@@ -17,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -74,7 +75,7 @@ private fun TelaDedos(equipes: Boolean) {
     val estiloNumero = OdTema.tipografia.uiTitulo.copy(fontWeight = FontWeight.Bold)
     val dedos = remember { mutableStateMapOf<PointerId, Offset>() }
     val ordem = remember { mutableStateMapOf<PointerId, Int>() } // cor de cada dedo, pela ordem de chegada
-    var mudancas by remember { mutableStateOf(0) }
+    var mudancas by remember { mutableIntStateOf(0) }
     var resultado by remember { mutableStateOf<Map<PointerId, Int>?>(null) } // dedo → time (ou 0 = escolhido)
     val familias = OdTema.cores.familias
     val neutro = OdTema.cores.texto2

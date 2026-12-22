@@ -30,9 +30,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.platform.ClipEntry
+import android.content.ClipData
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.AnnotatedString
 import io.github.andrexagris.assistentetabuleiro.dados.RegistroErros
 import io.github.andrexagris.assistentetabuleiro.ui.AtIcones
 import io.github.andrexagris.assistentetabuleiro.ui.kit.AtAjuda
@@ -118,11 +121,12 @@ private fun AvisoErro() {
     val contexto = LocalContext.current
     var texto by remember { mutableStateOf(RegistroErros.ultimo(contexto)) }
     val relatorio = texto ?: return
-    val area = LocalClipboardManager.current
+    val area = LocalClipboard.current
+    val escopo = rememberCoroutineScope()
     AtPainel(titulo = "O app fechou por um erro") {
         AtAjuda("Da última vez o app fechou sozinho. Copie o relatório e mande para quem cuida do app; ele diz onde foi o erro (só o erro, sem dados pessoais).")
         Row(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
-            OdBotao("Copiar relatório", { area.setText(AnnotatedString(relatorio)) }, tipo = OdTipoBotao.Primario, icone = AtIcones.Copy)
+            OdBotao("Copiar relatório", { escopo.launch { area.setClipEntry(ClipEntry(ClipData.newPlainText("Relatório de erro", relatorio))) } }, tipo = OdTipoBotao.Primario, icone = AtIcones.Copy)
             OdBotao("Dispensar", { RegistroErros.apagar(contexto); texto = null }, tipo = OdTipoBotao.Terciario)
         }
     }

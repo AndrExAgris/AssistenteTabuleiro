@@ -20,7 +20,10 @@ object RegistroErros {
         val contexto = c.applicationContext
         val anterior = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { linha, erro ->
-            runCatching { File(contexto.filesDir, ARQUIVO).writeText(relatorio(contexto, linha, erro)) }
+            try {
+                File(contexto.filesDir, ARQUIVO).writeText(relatorio(contexto, linha, erro))
+            } catch (_: Exception) {
+            }
             anterior?.uncaughtException(linha, erro)
         }
     }

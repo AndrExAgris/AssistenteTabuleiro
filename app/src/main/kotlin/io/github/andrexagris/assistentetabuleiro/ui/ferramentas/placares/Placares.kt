@@ -30,6 +30,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -88,7 +89,7 @@ private fun ConfigRodadas(padding: PaddingValues, atual: PlacarRodadas, aoComeca
     var meta by remember { mutableStateOf(atual.meta) }
     var venceMaior by remember { mutableStateOf(atual.venceMaior) }
     var modoVidas by remember { mutableStateOf(atual.vidas != null) }
-    var vidas by remember { mutableStateOf(atual.vidas ?: 3) }
+    var vidas by remember { mutableIntStateOf(atual.vidas ?: 3) }
     var editandoLista by remember { mutableStateOf(false) }
     var confirmarApagar by remember { mutableStateOf(false) }
     val mesmos = nomes.toList() == atual.participantes

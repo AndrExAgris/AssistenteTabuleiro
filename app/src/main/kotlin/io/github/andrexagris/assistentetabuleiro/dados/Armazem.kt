@@ -51,7 +51,10 @@ object Armazem {
         val caminho = app.preferencesDataStoreFile("estado")
         arquivo = PreferenceDataStoreFactory.create(
             corruptionHandler = ReplaceFileCorruptionHandler {
-                runCatching { caminho.copyTo(File(caminho.parentFile, "estado.corrompido-${System.currentTimeMillis()}")) }
+                try {
+                    caminho.copyTo(File(caminho.parentFile, "estado.corrompido-${System.currentTimeMillis()}"))
+                } catch (_: Exception) {
+                }
                 emptyPreferences()
             },
             produceFile = { caminho },

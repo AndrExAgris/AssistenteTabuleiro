@@ -1,6 +1,7 @@
 package io.github.andrexagris.assistentetabuleiro.ui.ferramentas.mesa
 
 import androidx.compose.runtime.getValue
+import android.annotation.SuppressLint
 import android.content.Context
 import android.hardware.Sensor
 import android.hardware.SensorEvent
@@ -25,11 +26,12 @@ object Aviso {
     }
 
     fun tocar(contexto: Context) {
-        runCatching {
+        try {
             val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION) ?: return
             val r = RingtoneManager.getRingtone(contexto, uri) ?: return
             r.audioAttributes = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build()
             r.play()
+        } catch (_: Exception) {
         }
     }
 
@@ -109,6 +111,7 @@ fun SentidoDoCelular(ligado: Boolean, deitado: Boolean, aoMudar: (Int) -> Unit) 
  * Trava a tela em retrato enquanto [ligado]: nas telas que usam o sensor de posição e nas que ficam deitadas na mesa
  * viradas para cada jogador, para a rotação automática não girar a tela quando alguém pega ou inclina o celular.
  */
+@SuppressLint("SourceLockedOrientationActivity") // de propósito: o celular fica deitado, virado para cada jogador
 @Composable
 fun TravarRetrato(ligado: Boolean) {
     val atividade = androidx.activity.compose.LocalActivity.current ?: return

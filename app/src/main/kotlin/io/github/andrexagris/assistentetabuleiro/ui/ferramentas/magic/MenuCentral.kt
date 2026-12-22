@@ -221,7 +221,7 @@ private const val PASSO_RETICENCIAS_MS = 130L
 @Composable
 private fun NovaPartida(atual: PartidaMagic, aoComecar: (PartidaMagic) -> Unit) {
     var formato by remember { mutableStateOf(atual.formato) }
-    var n by remember { mutableStateOf(atual.n) }
+    var n by remember { mutableIntStateOf(atual.n) }
     Text("Formato", style = OdTema.tipografia.uiMedio, color = OdTema.cores.texto)
     OdSegmentado(listOf(FormatoMagic.Sessenta to "60 cartas (20)", FormatoMagic.Commander to "Commander (40)"), formato, { formato = it }, Modifier.fillMaxWidth())
     Text("Jogadores", style = OdTema.tipografia.uiMedio, color = OdTema.cores.texto)
