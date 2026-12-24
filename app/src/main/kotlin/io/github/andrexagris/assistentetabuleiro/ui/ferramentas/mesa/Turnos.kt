@@ -1,5 +1,7 @@
 package io.github.andrexagris.assistentetabuleiro.ui.ferramentas.mesa
 
+import io.github.andrexagris.assistentetabuleiro.ui.telas.LocalToasts
+import kotlin.random.Random
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.background
@@ -76,6 +78,7 @@ fun TelaTurnos(padding: PaddingValues) {
     val contexto = LocalContext.current
     val lista by rememberJogadores()
     var e by remember { Armazem.estado("mesa.turnos") { EstadoTurnos() } }
+    val toasts = LocalToasts.current
     var opcoes by remember { mutableStateOf(false) }
     var editandoLista by remember { mutableStateOf(false) }
     // Cada jogador com o lugar (índice) que tinha quando a contagem começou: tirar alguém da lista não muda a vez dos outros.
@@ -85,7 +88,11 @@ fun TelaTurnos(padding: PaddingValues) {
         LaunchedEffect(saidos) { e = e.copy(turnos = e.turnos.semLugares(saidos)) }
     }
     val listaMudou = lista.jogadores.map { it.id } != e.ids
-    fun comecar() { e = e.copy(turnos = Turnos(n = lista.jogadores.size), ids = lista.jogadores.map { it.id }, vezDesde = System.currentTimeMillis()) }
+    // Com a mesma lista, recomeçar entra no Desfazer; com outra, os lugares mudaram e a contagem é nova.
+    fun comecar(quem: Int = 0) {
+        val base = if (listaMudou || e.turnos.n != lista.jogadores.size) Turnos(n = lista.jogadores.size, vez = quem, primeiro = quem) else e.turnos.recomecar(quem)
+        e = e.copy(turnos = base, ids = lista.jogadores.map { it.id }, vezDesde = System.currentTimeMillis())
+    }
     fun passar() {
         e = if (e.soRodada) e.copy(turnos = e.turnos.proximaRodada(), vezDesde = System.currentTimeMillis())
         else e.copy(turnos = e.turnos.proximo(), vezDesde = System.currentTimeMillis())
@@ -93,7 +100,8 @@ fun TelaTurnos(padding: PaddingValues) {
 
     // Ampulheta integrada: só conta enquanto ligada.
     var agora by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    var avisou by remember(e.vezDesde) { mutableStateOf(false) }
+    // Reabrir com a vez já estourada há tempo não toca o aviso atrasado.
+    var avisou by remember(e.vezDesde) { mutableStateOf(System.currentTimeMillis() - e.vezDesde > e.segundosAmpulheta * 1000L + 10_000L) }
     if (e.comAmpulheta) LaunchedEffect(e.vezDesde) {
         while (true) {
             agora = System.currentTimeMillis()
@@ -126,11 +134,13 @@ fun TelaTurnos(padding: PaddingValues) {
                         AtAjuda("Toque em qualquer lugar para a próxima rodada.")
                     }
                 } else {
-                    val raio = minOf(maxWidth, maxHeight) / 2 - 52.dp
+                    // Deitado, a roda abre para os lados: num círculo pequeno os nomes cobririam o texto do meio.
+                    val raioY = minOf(maxWidth, maxHeight) / 2 - 52.dp
+                    val raioX = minOf(maxWidth / 2 - 52.dp, raioY * 2)
                     jogadores.forEachIndexed { posicao, (i, j) ->
                         val ang = -PI / 2 + 2 * PI * posicao / jogadores.size
-                        val x = maxWidth / 2 + raio * cos(ang).toFloat() - 44.dp
-                        val y = maxHeight / 2 + raio * sin(ang).toFloat() - 44.dp
+                        val x = maxWidth / 2 + raioX * cos(ang).toFloat() - 44.dp
+                        val y = maxHeight / 2 + raioY * sin(ang).toFloat() - 44.dp
                         val daVez = i == e.turnos.vez
                         val pulado = i in e.turnos.pulados
                         val cor = corJogador(j.cor)
@@ -142,7 +152,7 @@ fun TelaTurnos(padding: PaddingValues) {
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
-                                j.nome, style = OdTema.tipografia.uiMedio, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                                j.nome, style = if (j.nome.split(' ').any { it.length > 7 }) OdTema.tipografia.uiPequeno else OdTema.tipografia.uiMedio, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
                                 color = when { pulado -> OdTema.cores.textoDesabilitado; daVez -> textoSobre(cor); else -> OdTema.cores.texto },
                                 modifier = Modifier.padding(OdEspacos.e1),
                             )
@@ -158,7 +168,8 @@ fun TelaTurnos(padding: PaddingValues) {
                     val resta = e.segundosAmpulheta * 1000L - (agora - e.vezDesde)
                     Text(
                         if (resta <= 0) "Tempo esgotado" else formatarTempo(resta),
-                        style = OdTema.tipografia.leitura, color = if (resta <= 0) OdTema.cores.erro.texto else OdTema.cores.texto,
+                        style = if (resta <= 0) OdTema.tipografia.leitura else OdTema.tipografia.leituraDestaque,
+                        color = when { resta <= 0 -> OdTema.cores.erro.texto; resta <= 10_000 -> OdTema.cores.aviso.texto; else -> OdTema.cores.texto },
                         modifier = Modifier.align(Alignment.TopEnd).padding(OdEspacos.e4),
                     )
                 }
@@ -190,7 +201,12 @@ fun TelaTurnos(padding: PaddingValues) {
             if (e.comAmpulheta) FlowRow(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e1)) {
                 listOf(30, 60, 120, 180).forEach { s -> AtChip(if (s < 60) "$s s" else "${s / 60} min", e.segundosAmpulheta == s, { e = e.copy(segundosAmpulheta = s) }) }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
+                if (!e.soRodada) OdBotao("Sortear quem começa", {
+                    val quem = Random.nextInt(lista.jogadores.size)
+                    comecar(quem); opcoes = false
+                    toasts?.mostrar("${lista.jogadores[quem].nome} começa.")
+                }, icone = AtIcones.ArrowsShuffle, habilitado = lista.jogadores.size >= 2)
                 OdBotao("Jogadores", { editandoLista = true }, icone = AtIcones.Users)
                 OdBotao("Recomeçar", { comecar(); opcoes = false }, icone = OdIcones.Restaurar, habilitado = lista.jogadores.size >= 2 || e.soRodada)
             }

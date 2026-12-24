@@ -50,7 +50,7 @@ import kotlin.random.Random
 private enum class Passo { Passe, Votando, Confirmado }
 
 @Serializable
-data class EstadoVotacao(val votacao: Votacao = Votacao(), val sorteado: Int? = null)
+data class EstadoVotacao(val votacao: Votacao = Votacao(), val sorteado: Int? = null, /** O grupo já tocou em Revelar. */ val revelado: Boolean = false)
 
 @Composable
 fun TelaVotacao(padding: PaddingValues) {
@@ -58,6 +58,7 @@ fun TelaVotacao(padding: PaddingValues) {
     val v = e.votacao
     when {
         !v.iniciada -> ConfigVotacao(padding, v) { e = EstadoVotacao(it.iniciar()) }
+        v.terminou && !e.revelado -> AntesDeRevelar(padding) { e = e.copy(revelado = true) }
         v.terminou -> Revelacao(padding, e, { e = it })
         else -> Rodada(padding, v) { e = e.copy(votacao = it) }
     }
@@ -131,7 +132,7 @@ private fun ConfigVotacao(padding: PaddingValues, v0: Votacao, aoIniciar: (Votac
 @Composable
 private fun Rodada(padding: PaddingValues, v: Votacao, mudar: (Votacao) -> Unit) {
     val quem = v.vezDe ?: return
-    var passo by remember(quem) { mutableStateOf(Passo.Passe) }
+    var passo by remember { mutableStateOf(Passo.Passe) }
     val c = OdTema.cores
     AtColuna(padding) {
         when (passo) {
@@ -166,6 +167,22 @@ private fun Rodada(padding: PaddingValues, v: Votacao, mudar: (Votacao) -> Unit)
     }
 }
 
+/** O último voto não abre o resultado só para quem votou: o celular volta para o meio da mesa antes. */
+@Composable
+private fun AntesDeRevelar(padding: PaddingValues, aoRevelar: () -> Unit) {
+    val c = OdTema.cores
+    AtColuna(padding) {
+        Box(Modifier.fillMaxWidth().height(260.dp).background(c.superficie, RoundedCornerShape(OdRaios.painel)), contentAlignment = Alignment.Center) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
+                Icon(OdIcones.Sucesso, null, Modifier.size(40.dp), tint = c.texto2)
+                Text("Todos votaram", style = OdTema.tipografia.uiTitulo, color = c.texto)
+                Text("Ponha o celular no meio da mesa.", style = OdTema.tipografia.ui, color = c.texto2)
+            }
+        }
+        OdBotao("Revelar o resultado", aoRevelar, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Primario)
+    }
+}
+
 @Composable
 private fun Revelacao(padding: PaddingValues, e: EstadoVotacao, mudar: (EstadoVotacao) -> Unit) {
     val v = e.votacao
@@ -195,13 +212,13 @@ private fun Revelacao(padding: PaddingValues, e: EstadoVotacao, mudar: (EstadoVo
             AtPainel(titulo = "Empate") {
                 Text(empatados.joinToString(" e ") { v.opcoes()[it] } + " empataram.", style = OdTema.tipografia.ui, color = c.texto)
                 e.sorteado?.let { Text("Sorteado: ${v.opcoes()[it]}", style = OdTema.tipografia.uiSubtitulo, color = c.primaria.texto) }
-                Row(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
                     OdBotao("Votar de novo entre eles", { mudar(EstadoVotacao(v.desempatar())) }, icone = OdIcones.Restaurar)
                     OdBotao("Sortear", { mudar(e.copy(sorteado = empatados.random(Random.Default))) }, icone = AtIcones.ArrowsShuffle)
                 }
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
             OdBotao("Nova votação", { mudar(EstadoVotacao(v.iniciar())) }, tipo = OdTipoBotao.Primario, icone = OdIcones.Restaurar)
             OdBotao("Mudar participantes", { mudar(EstadoVotacao(v.encerrar())) }, icone = OdIcones.Configuracoes, navega = true)
         }

@@ -45,9 +45,14 @@ abstract class BaseTelas {
     }
 
     /** Grava a tela em -Pfotos=<pasta>; sem a opção, só confere que a tela desenha. */
-    @OptIn(ExperimentalRoborazziApi::class)
     fun foto(nome: String) {
-        tela.waitForIdle()
+        if (tela.mainClock.autoAdvance) tela.waitForIdle()
+        fotoSemEsperar(nome)
+    }
+
+    /** Para telas que nunca ficam paradas (um tempo correndo). */
+    @OptIn(ExperimentalRoborazziApi::class)
+    fun fotoSemEsperar(nome: String) {
         val pasta = System.getProperty("fotos").orEmpty()
         if (pasta.isNotEmpty()) captureScreenRoboImage(File(pasta, "$nome.png").path)
     }

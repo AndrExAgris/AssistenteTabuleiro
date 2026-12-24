@@ -1,5 +1,6 @@
 package io.github.andrexagris.assistentetabuleiro.ui.ferramentas.magic
 
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.activity.compose.BackHandler
@@ -71,7 +72,10 @@ private enum class TelaMenu(val titulo: String) {
 
 /** Opções do botão central, por cima da mesa (sem girar: quem tocou lê). */
 @Composable
-fun MenuCentral(partida: PartidaMagic, mudar: Atualizar, aoFechar: () -> Unit, aoNovaPartida: (PartidaMagic) -> Unit) {
+fun MenuCentral(partida: PartidaMagic, mudar: Atualizar, aoFechar: () -> Unit, aoNovaPartida: (PartidaMagic) -> Unit,
+    /** Volta a última mudança de qualquer jogador; null quando não há o que desfazer. */
+    aoDesfazer: (() -> Unit)?, ultimaMudanca: String?,
+) {
     val c = OdTema.cores
     val nav = LocalNavegacao.current
     var tela by remember { mutableStateOf(TelaMenu.Principal) }
@@ -102,6 +106,8 @@ fun MenuCentral(partida: PartidaMagic, mudar: Atualizar, aoFechar: () -> Unit, a
             Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
                 when (tela) {
                     TelaMenu.Principal -> {
+                        // Não fecha o menu: dá para voltar várias mudanças seguidas vendo o que cada toque desfaz.
+                        ItemMenu("Desfazer", AtIcones.ArrowBackUp, detalhe = ultimaMudanca ?: "Nada para desfazer", habilitado = aoDesfazer != null) { aoDesfazer?.invoke() }
                         ItemMenu("Perfis dos jogadores", AtIcones.Users, navega = true) { tela = TelaMenu.Perfis }
                         ItemMenu("Rolar dados", AtIcones.Dice5, navega = true) { tela = TelaMenu.Dados }
                         ItemMenu("Jogar uma moeda", AtIcones.Coin, navega = true) { tela = TelaMenu.Moeda }
@@ -121,7 +127,7 @@ fun MenuCentral(partida: PartidaMagic, mudar: Atualizar, aoFechar: () -> Unit, a
         }
     }
     if (confirmarReinicio) OdDialogo(
-        "Reiniciar a partida?", "A vida, os contadores e o dano voltam ao início. Os jogadores e o formato continuam.",
+        "Reiniciar a partida?", "A vida, os contadores e o dano voltam ao início; jogadores e formato continuam. O Desfazer deste menu traz a partida de volta.",
         "Reiniciar", { mudar { it.reiniciada() }; confirmarReinicio = false; aoFechar() }, { confirmarReinicio = false },
         icone = OdIcones.Restaurar,
     )
@@ -129,15 +135,18 @@ fun MenuCentral(partida: PartidaMagic, mudar: Atualizar, aoFechar: () -> Unit, a
 }
 
 @Composable
-private fun ItemMenu(texto: String, icone: ImageVector, navega: Boolean = false, aoClicar: () -> Unit) {
+private fun ItemMenu(texto: String, icone: ImageVector, navega: Boolean = false, detalhe: String? = null, habilitado: Boolean = true, aoClicar: () -> Unit) {
     val c = OdTema.cores
     Row(
-        Modifier.fillMaxWidth().sizeIn(minHeight = OdMedidas.alvoToque).odClicavel(aoClicar, navega = navega).padding(horizontal = OdEspacos.e2),
+        Modifier.fillMaxWidth().sizeIn(minHeight = OdMedidas.alvoToque).odClicavel(aoClicar, navega = navega, habilitado = habilitado).padding(horizontal = OdEspacos.e2),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(OdEspacos.e3),
     ) {
-        Icon(icone, null, Modifier.size(22.dp), tint = c.texto2)
-        Text(texto, style = OdTema.tipografia.uiMedio, color = c.texto, modifier = Modifier.weight(1f))
-        Icon(OdIcones.Seta, null, Modifier.size(18.dp), tint = c.texto2)
+        Icon(icone, null, Modifier.size(22.dp), tint = if (habilitado) c.texto2 else c.textoDesabilitado)
+        Column(Modifier.weight(1f)) {
+            Text(texto, style = OdTema.tipografia.uiMedio, color = if (habilitado) c.texto else c.textoDesabilitado)
+            if (detalhe != null) Text(detalhe, style = OdTema.tipografia.uiPequeno, color = if (habilitado) c.texto2 else c.textoDesabilitado, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        if (navega) Icon(OdIcones.Seta, null, Modifier.size(18.dp), tint = c.texto2)
     }
 }
 

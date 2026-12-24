@@ -1,5 +1,10 @@
 package io.github.andrexagris.assistentetabuleiro.ui.ferramentas.utilitarios
 
+import androidx.compose.ui.unit.Dp
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.input.pointer.PointerId
 import io.github.andrexagris.assistentetabuleiro.ui.kit.acimaDoTeclado
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -117,9 +122,12 @@ fun TelaQuadro() {
         Canvas(
             Modifier.fillMaxSize().onSizeChanged { tamanho = it }.pointerInput(Unit) {
                 awaitPointerEventScope {
+                    // Só o primeiro dedo desenha: a mão apoiada ou outra pessoa encostando não risca de um lado ao outro.
+                    var dono: PointerId? = null
                     while (true) {
                         val ev = awaitPointerEvent()
-                        val ch = ev.changes.firstOrNull() ?: continue
+                        if (dono == null) dono = ev.changes.firstOrNull { it.pressed }?.id
+                        val ch = ev.changes.firstOrNull { it.id == dono } ?: continue
                         val w = size.width.toFloat().coerceAtLeast(1f); val h = size.height.toFloat().coerceAtLeast(1f)
                         if (ch.pressed) {
                             atual.add(ch.position.x / w); atual.add(ch.position.y / h)
@@ -128,7 +136,8 @@ fun TelaQuadro() {
                             val pts = if (atual.size == 2) atual + listOf(atual[0] + 0.0005f, atual[1]) else atual.toList()
                             e = e.copy(tracos = e.tracos + Traco(if (e.borracha) -1 else e.cor, e.grosso, pts))
                             atual.clear()
-                        }
+                            dono = null
+                        } else dono = null
                     }
                 }
             },
@@ -220,7 +229,7 @@ fun TelaCalculadora(padding: PaddingValues) {
             else -> e.copy(expressao = e.expressao + t)
         }
     }
-    fun igual() {
+    fun calcular() {
         try {
             val r = Calculadora.formatar(Calculadora.calcular(e.expressao))
             e = e.copy(expressao = r, ultimo = r, historico = (listOf("${e.expressao} = $r") + e.historico).take(30))
@@ -228,7 +237,7 @@ fun TelaCalculadora(padding: PaddingValues) {
             erro = x.message
         }
     }
-    Column(Modifier.fillMaxSize().acimaDoTeclado(padding).padding(padding).padding(OdEspacos.e3), verticalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
+    val historico: @Composable ColumnScope.() -> Unit = {
         // Histórico da sessão (toque reaproveita o resultado).
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState(), reverseScrolling = true), verticalArrangement = Arrangement.Bottom) {
             if (e.historico.isEmpty()) AtAjuda("As contas feitas aparecem aqui. Toque numa para usar o resultado.")
@@ -241,27 +250,45 @@ fun TelaCalculadora(padding: PaddingValues) {
                 )
             }
         }
+    }
+    val visor: @Composable () -> Unit = {
+        // Conta comprida: a letra diminui e passa para outra linha, sem empurrar as teclas para fora da tela.
+        val destaque = OdTema.tipografia.leituraDestaque
+        val escala = when { e.expressao.length <= 14 -> 1f; e.expressao.length <= 40 -> 0.6f; else -> 0.4f }
         Text(
-            e.expressao.ifEmpty { "0" }, style = OdTema.tipografia.leituraDestaque, color = c.texto, textAlign = TextAlign.End,
+            // O fim é o que está sendo digitado: é ele que fica à vista.
+            e.expressao.ifEmpty { "0" }.let { if (it.length > 90) "…" + it.takeLast(90) else it }, style = destaque.copy(fontSize = destaque.fontSize * escala, lineHeight = destaque.fontSize * escala * 1.2f),
+            maxLines = 5, color = c.texto, textAlign = TextAlign.End,
             modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Conta: ${e.expressao.ifEmpty { "vazia" }}" },
         )
         Text(
             erro ?: previa?.let { "= $it" } ?: " ", style = OdTema.tipografia.leitura, color = if (erro != null) c.erro.texto else c.texto2,
             textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth(),
         )
+    }
+    val teclas: @Composable (Dp) -> Unit = { altura ->
         TECLAS.forEach { linha ->
             Row(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
-                linha.forEach { t -> Tecla(t, Modifier.weight(1f)) { tecla(t) } }
+                linha.forEach { t -> Tecla(t, Modifier.weight(1f).height(altura)) { tecla(t) } }
             }
         }
+    }
+    val igual: @Composable () -> Unit = {
         Row(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
             OdBotao("Limpar histórico", { e = e.copy(historico = emptyList()) }, tipo = OdTipoBotao.Terciario)
             Box(
                 Modifier.weight(1f).height(56.dp).background(c.primaria.cor, RoundedCornerShape(OdRaios.controle))
-                    .clickable(role = Role.Button, onClickLabel = "Calcular", onClick = { igual() }).semantics { contentDescription = "Igual" },
+                    .clickable(role = Role.Button, onClickLabel = "Calcular", onClick = { calcular() }).semantics { contentDescription = "Igual" },
                 contentAlignment = Alignment.Center,
             ) { Text("=", style = OdTema.tipografia.leituraDestaque, color = c.primaria.sobre) }
         }
+    }
+    BoxWithConstraints(Modifier.fillMaxSize().acimaDoTeclado(padding).padding(padding).padding(OdEspacos.e3)) {
+        // Deitado: conta à esquerda e teclas à direita (rolam se ainda não couberem), em vez de sumirem embaixo.
+        if (maxHeight < 440.dp) Row(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e3)) {
+            Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(OdEspacos.e2)) { historico(); visor(); igual() }
+            Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(2.dp)) { teclas(48.dp) }
+        } else Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(OdEspacos.e2)) { historico(); visor(); teclas(52.dp); igual() }
     }
 }
 
@@ -272,7 +299,7 @@ private fun Tecla(t: String, modifier: Modifier, aoClicar: () -> Unit) {
     val forma = RoundedCornerShape(OdRaios.controle)
     val descricao = when (t) { "⌫" -> "Apagar"; "⌊÷⌋" -> "Dividir arredondando para baixo"; "√" -> "Raiz"; "^" -> "Potência"; "Ans" -> "Último resultado"; "C" -> "Limpar"; else -> t }
     Box(
-        modifier.height(52.dp).background(if (operador) c.superficieElevada else c.superficieSutil, forma).border(OdMedidas.bordaFina, c.borda, forma)
+        modifier.background(if (operador) c.superficieElevada else c.superficieSutil, forma).border(OdMedidas.bordaFina, c.borda, forma)
             .clickable(role = Role.Button, onClickLabel = descricao, onClick = aoClicar).semantics { contentDescription = descricao },
         contentAlignment = Alignment.Center,
     ) {

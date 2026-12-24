@@ -1,5 +1,13 @@
 package io.github.andrexagris.assistentetabuleiro.ui.ferramentas.mesa
 
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -12,7 +20,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -90,7 +97,11 @@ fun TelaXadrez() {
     fun nome(j: Int) = e.jogadores.getOrNull(j)?.let { id -> lista.jogadores.firstOrNull { it.id == id }?.nome }
     var agora by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var config by remember { mutableStateOf(false) }
-    var avisou by remember { mutableStateOf(false) }
+    // Reabrir com o tempo já esgotado não toca o aviso de novo.
+    var avisou by remember { mutableStateOf(e.esgotou(System.currentTimeMillis()) != null) }
+    var confirmarReinicio by remember { mutableStateOf(false) }
+    // Sair da tela ou do app (uma ligação, por exemplo) pausa: ninguém perde tempo com o relógio fora de vista.
+    AoSairDaTela { e = e.pausar(System.currentTimeMillis()) }
     val correndo = e.vez != null && !e.pausado && e.esgotou(agora) == null
     LaunchedEffect(e.vez, e.pausado, e.desde) {
         agora = System.currentTimeMillis()
@@ -110,11 +121,19 @@ fun TelaXadrez() {
             OdBotaoIcone(OdIcones.Voltar, "Sair do relógio", nav.voltar, navega = true)
             if (correndo) OdBotaoIcone(OdIcones.Pausar, "Pausar", { e = e.pausar(System.currentTimeMillis()) })
             else if (e.pausado) OdBotaoIcone(OdIcones.Iniciar, "Retomar", { e = e.retomar(System.currentTimeMillis()) })
-            OdBotaoIcone(OdIcones.Restaurar, "Reiniciar", { e = e.reiniciar(); avisou = false })
+            OdBotaoIcone(OdIcones.Restaurar, "Reiniciar", {
+                if (e.vez == null) return@OdBotaoIcone
+                if (correndo) e = e.pausar(System.currentTimeMillis())
+                if (esgotado != null) { e = e.reiniciar(); avisou = false } else confirmarReinicio = true
+            }, habilitado = e.vez != null)
             OdBotaoIcone(OdIcones.Configuracoes, "Tempo, acréscimo e nomes", { if (correndo) e = e.pausar(System.currentTimeMillis()); config = true })
         }
         Metade(0, nome(0), e, agora, esgotado, Modifier.weight(1f)) { e = e.tocar(0, System.currentTimeMillis()) }
     }
+    if (confirmarReinicio) OdDialogo(
+        "Reiniciar o relógio?", "Os tempos dos dois jogadores e a contagem de jogadas voltam ao começo.", "Reiniciar",
+        { e = e.reiniciar(); avisou = false; confirmarReinicio = false }, { confirmarReinicio = false }, icone = OdIcones.Restaurar,
+    )
     if (config) {
         var min by remember { mutableStateOf<Int?>((e.inicialMs / 60_000).toInt()) }
         var seg by remember { mutableStateOf<Int?>(((e.inicialMs % 60_000) / 1000).toInt()) }
@@ -150,29 +169,32 @@ fun TelaXadrez() {
 private fun Metade(j: Int, nome: String?, e: EstadoXadrez, agora: Long, esgotado: Int?, modifier: Modifier, aoTocar: () -> Unit) {
     val c = OdTema.cores
     val daVez = e.vez == j
+    val tocar by rememberUpdatedState(aoTocar)
     val perdeu = esgotado == j
     val fundo = when { perdeu -> c.erro.cor; daVez && !e.pausado -> c.primaria.cor; else -> c.superficie }
     val texto = when { perdeu -> c.erro.sobre; daVez && !e.pausado -> c.primaria.sobre; else -> c.texto }
     Box(
         modifier.fillMaxWidth().padding(OdEspacos.e2).background(fundo, androidx.compose.foundation.shape.RoundedCornerShape(OdEspacos.e4))
-            .clickable(role = Role.Button, onClickLabel = "Encerrar a vez", onClick = aoTocar),
+            // Vale no encostar, como o botão de um relógio de verdade: soltar pode demorar e o tempo é de quem jogou.
+            .pointerInput(Unit) { awaitEachGesture { awaitFirstDown().consume(); tocar() } }
+            .semantics { role = Role.Button; onClick("Encerrar a vez") { tocar(); true } },
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             if (nome != null) Text(nome, style = OdTema.tipografia.uiTitulo, color = texto, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
-                formatarTempo(e.tempo(j, agora)),
+                formatarRelogio(e.tempo(j, agora)),
                 style = OdTema.tipografia.leituraDestaque.copy(fontSize = OdTema.tipografia.leituraDestaque.fontSize * 2.6f, fontWeight = FontWeight.SemiBold),
                 color = texto,
             )
             val legenda = when {
                 perdeu -> "Tempo esgotado"
                 e.vez == null -> "Toque para ligar o relógio do outro jogador"
-                e.pausado -> "Pausado"
+                e.pausado -> "Pausado. Toque em ▶ para continuar."
                 daVez -> "Sua vez"
                 else -> "Jogadas: ${e.jogadas[j]}"
             }
-            Text(legenda, style = OdTema.tipografia.ui, color = texto)
+            Text(legenda, style = OdTema.tipografia.ui, color = texto, textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = OdEspacos.e3))
         }
     }
 }

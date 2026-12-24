@@ -30,6 +30,8 @@ data class Ferramenta(
     val icone: ImageVector,
     val telaCheia: Boolean = false,
     val partida: Boolean = true,
+    /** Nome na barra superior, quando o inteiro não cabe ao lado das ações. */
+    val nomeNaBarra: String = nome,
 )
 
 object Catalogo {
@@ -37,10 +39,10 @@ object Catalogo {
         Ferramenta("magic.vida", Grupo.Magic, "Contador de vida", "De 2 a 6 jogadores, 60 cartas ou Commander", AtIcones.Heart, telaCheia = true),
 
         Ferramenta("calc.7wonders", Grupo.Calculadoras, "7 Wonders", "Pontuação de fim de jogo e sorteio de maravilhas", AtIcones.BuildingMonument),
-        Ferramenta("jogo.catan", Grupo.Calculadoras, "Gerador de tabuleiro de Catan", "Terrenos e números aleatórios e equilibrados, base ou 5 e 6 jogadores", AtIcones.Hexagon),
+        Ferramenta("jogo.catan", Grupo.Calculadoras, "Gerador de tabuleiro de Catan", "Terrenos e números aleatórios e equilibrados, base ou 5 e 6 jogadores", AtIcones.Hexagon, nomeNaBarra = "Tabuleiro de Catan"),
         Ferramenta("jogo.detetive", Grupo.Calculadoras, "Ficha do Detetive", "Suspeitos, armas e locais para marcar (Detetive e Clue)", AtIcones.Search),
 
-        Ferramenta("placar.rodadas", Grupo.Placares, "Placar por rodadas", "Canastra, buraco, pife, cacheta e qualquer jogo de somar", AtIcones.Table),
+        Ferramenta("placar.rodadas", Grupo.Placares, "Placar por rodadas", "Canastra, buraco, pife, cacheta e qualquer jogo de somar", AtIcones.Table, nomeNaBarra = "Rodadas"),
         Ferramenta("placar.truco", Grupo.Placares, "Placar de truco", "Duas duplas, de 1 a 12, melhor de 3", AtIcones.PlayCard),
         Ferramenta("placar.contadores", Grupo.Placares, "Contadores livres", "Contadores por jogador e da mesa", AtIcones.Numbers),
 

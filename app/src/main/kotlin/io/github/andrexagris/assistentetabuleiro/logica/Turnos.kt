@@ -50,6 +50,9 @@ data class Turnos(
 
     fun desfazer(): Turnos = anteriores.lastOrNull()?.let { copy(vez = it.vez, rodada = it.rodada, sentido = it.sentido, pulados = it.pulados, primeiro = it.primeiro, anteriores = anteriores.dropLast(1)) } ?: this
 
+    /** Volta à rodada 1 com [quem] abrindo, todos dentro e no sentido horário. Dá para desfazer. */
+    fun recomecar(quem: Int = 0) = guardar().copy(vez = quem, primeiro = quem, rodada = 1, sentido = 1, pulados = emptySet())
+
     /** Lugares de quem saiu da lista: ficam de fora para sempre (sem entrar no desfazer), e a vez pula quem saiu. */
     fun semLugares(lugares: Set<Int>): Turnos {
         val novos = pulados + lugares.filter { it in 0 until n }

@@ -13,16 +13,16 @@ Como ver as telas: `./gradlew testDebugUnitTest --tests '*FotosTest*' -Pfotos=/p
 
 | Área | 1 | 2 |
 |---|---|---|
-| Magic | | |
-| 7 Wonders | feita | |
-| Placares (rodadas, contadores) | feita | |
-| Truco | feita | |
-| Sorteios (diversos, moeda, roleta, Stop) e dados | | |
-| Ampulheta e mesa (xadrez, turnos, dedo, votação) | | |
-| Tarô e cartas | | |
-| Tela inicial e navegação | | |
-| Configurações | | |
-| Catan, Detetive, utilitários | | |
+| Magic | feita | feita |
+| 7 Wonders | feita | feita |
+| Placares (rodadas, contadores) | feita | feita |
+| Truco | feita | feita |
+| Sorteios (diversos, moeda, roleta, Stop) e dados | feita | feita |
+| Ampulheta e mesa (xadrez, turnos, dedo, votação) | feita | feita |
+| Tarô e cartas | feita | feita |
+| Tela inicial e navegação | feita | feita |
+| Configurações | feita | feita |
+| Catan, Detetive, utilitários | feita | feita |
 
 ## O que mudou
 
@@ -38,7 +38,28 @@ Como ver as telas: `./gradlew testDebugUnitTest --tests '*FotosTest*' -Pfotos=/p
   os pontos de quem fica.
 - 7 Wonders: "Nova partida" apagava tudo sem perguntar; o teclado passa de jogador e de categoria; +/− no militar.
 
+**Ciclos 3 a 6, Magic, mesa, sorteios, cartas, dados, Catan e navegação**
+- Magic: Desfazer no menu central (qualquer jogador, várias vezes, dizendo o que volta), também depois de Reiniciar ou de
+  Nova partida; "Segue no jogo" na derrota; vibração curta a cada passo do segurar; botão Símbolo não corta mais.
+- Xadrez: vale no encostar; confirma o reiniciar; décimos nos últimos 20 s; pausa ao sair da tela ou do app.
+- Dedo e equipes: o resultado fica na tela depois de tirar os dedos. Turnos: sortear quem começa, recomeçar se desfaz.
+- Votação: a tela "Voto registrado" nunca aparecia, e quem votava por último via o resultado antes; agora há "Revelar".
+- Ampulheta: 5 min, número maior, cor no fim, o aviso não toca atrasado.
+- Cartas: nome embaixo de cada carta, tocar amplia. Cartas, moeda, dados e WoD com o botão preso embaixo. Dados com +1/−1.
+- Catan: guarda o tabuleiro anterior. Quadro branco: só o primeiro dedo risca.
+- Navegação: a troca de tela caiu de 700 ms para 160 ms.
+
+**Ciclo 7 (segunda rodada, código e telas apertadas)**
+- Magic: desfazer a derrota voltava também o que os outros fizeram depois; o Desfazer sumia ao abrir um utilitário.
+- Tela pequena com letra grande: o "11" do truco quebrava em duas linhas; textos cortados em cartas, dados e rodadas.
+- Deitado: a calculadora perdia as teclas de baixo; na roda dos turnos os nomes cobriam o meio; dados gigantes.
+- Sorteios: apagar uma lista pede um segundo toque; país e cor com espaço reservado. Conta comprida na calculadora.
+
 ## Tentado e desfeito
+
+- Chip "Todos" na votação: já existia "Todos da lista"; saiu. Teclas de 36 dp na calculadora deitada: abaixo do mínimo de
+  48 dp; trocadas por teclas de 48 dp com o "=" do outro lado.
+
 
 ## Sugestões grandes (não feitas)
 
@@ -47,4 +68,5 @@ Como ver as telas: `./gradlew testDebugUnitTest --tests '*FotosTest*' -Pfotos=/p
 
 ## Decisões conservadoras
 
+- O relógio de xadrez pausa quando a tela sai de vista (antes o tempo corria com o app fechado).
 - Truco abre em paulista, como sempre foi; o mineiro é escolhido em Ajustes.

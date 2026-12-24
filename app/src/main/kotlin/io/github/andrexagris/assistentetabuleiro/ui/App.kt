@@ -1,5 +1,10 @@
 package io.github.andrexagris.assistentetabuleiro.ui
 
+import io.github.andrexagris.opendesign.OdTema
+import io.github.andrexagris.opendesign.OdMovimento
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.core.tween
 import android.net.Uri
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -37,7 +42,13 @@ fun App(prefs: OdPreferencias, aoMudarPrefs: (OdPreferencias) -> Unit, abrirFerr
         )
     }
     CompositionLocalProvider(LocalNavegacao provides navegacao) {
-        NavHost(nav, startDestination = "inicio") {
+        // O padrão do Navigation é um fade de 700 ms, que deixa cada toque pesado. Aqui vale o tempo do Open Design (e
+        // nada, com as animações desligadas).
+        val duracao = OdTema.duracao(OdMovimento.duracao)
+        NavHost(
+            nav, startDestination = "inicio",
+            enterTransition = { fadeIn(tween(duracao)) }, exitTransition = { fadeOut(tween(duracao)) },
+        ) {
             composable("inicio") {
                 TelaInicio(
                     aoAbrirGrupo = { g ->

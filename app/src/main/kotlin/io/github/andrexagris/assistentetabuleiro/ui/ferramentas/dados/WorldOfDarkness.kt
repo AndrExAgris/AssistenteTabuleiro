@@ -35,7 +35,7 @@ import io.github.andrexagris.assistentetabuleiro.logica.WoD
 import io.github.andrexagris.assistentetabuleiro.logica.comNovo
 import io.github.andrexagris.assistentetabuleiro.ui.AtIcones
 import io.github.andrexagris.assistentetabuleiro.ui.kit.AtAjuda
-import io.github.andrexagris.assistentetabuleiro.ui.kit.AtColuna
+import io.github.andrexagris.assistentetabuleiro.ui.kit.AtColunaComAcao
 import io.github.andrexagris.assistentetabuleiro.ui.kit.AtLinhaContador
 import io.github.andrexagris.assistentetabuleiro.ui.kit.AtPainel
 import io.github.andrexagris.opendesign.OdBotao
@@ -69,7 +69,12 @@ fun TelaWorldOfDarkness(padding: PaddingValues) {
     var e by remember { Armazem.estado("dados.wod") { EstadoWod() } }
     var rolagens by remember { mutableIntStateOf(0) }
     val c = OdTema.cores
-    AtColuna(padding) {
+    AtColunaComAcao(padding, acao = {
+        OdBotao("Rolar ${e.quantos}d10", {
+            val novo = WoD.rolar(e.quantos, e.alvo, dezRolaDeNovo = e.dezRolaDeNovo, umTiraSucesso = e.umTiraSucesso)
+            e = e.copy(ultima = novo, historico = e.historico.comNovo(novo, 15)); rolagens++
+        }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Primario, icone = AtIcones.Dice5)
+    }) {
         val r = e.ultima
         if (r == null) AtAjuda("Escolha quantos d10 e a dificuldade, e toque em Rolar.")
         else {
@@ -94,10 +99,6 @@ fun TelaWorldOfDarkness(padding: PaddingValues) {
                 }
             }
         }
-        OdBotao("Rolar ${e.quantos}d10", {
-            val novo = WoD.rolar(e.quantos, e.alvo, dezRolaDeNovo = e.dezRolaDeNovo, umTiraSucesso = e.umTiraSucesso)
-            e = e.copy(ultima = novo, historico = e.historico.comNovo(novo, 15)); rolagens++
-        }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Primario, icone = AtIcones.Dice5)
         AtPainel {
             OdSegmentado(
                 RolagemWod.entries.map { it to it.nome }, e.rolagem,

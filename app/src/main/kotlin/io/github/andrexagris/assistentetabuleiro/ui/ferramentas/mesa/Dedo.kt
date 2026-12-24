@@ -77,6 +77,8 @@ private fun TelaDedos(equipes: Boolean) {
     val ordem = remember { mutableStateMapOf<PointerId, Int>() } // cor de cada dedo, pela ordem de chegada
     var mudancas by remember { mutableIntStateOf(0) }
     var resultado by remember { mutableStateOf<Map<PointerId, Int>?>(null) } // dedo → time (ou 0 = escolhido)
+    // Onde estavam os dedos no sorteio: o resultado continua na tela depois que todos tiram a mão da frente.
+    var fixados by remember { mutableStateOf<Map<PointerId, Offset>>(emptyMap()) }
     val familias = OdTema.cores.familias
     val neutro = OdTema.cores.texto2
 
@@ -84,7 +86,8 @@ private fun TelaDedos(equipes: Boolean) {
         // Com equipes, precisa de pelo menos um dedo por equipe.
         if (resultado != null || dedos.size < maxOf(2, times)) return@LaunchedEffect
         delay(MS_ESPERA)
-        val ids = dedos.keys.toList().shuffled(Random.Default)
+        fixados = dedos.toMap()
+        val ids = fixados.keys.shuffled(Random.Default)
         resultado = if (times <= 1) mapOf(ids.first() to 0)
         // A ordem das equipes também é sorteada: com dedos sobrando, a equipe que fica com um a mais varia.
         else (0 until times).shuffled(Random.Default).let { ordemEquipes -> ids.mapIndexed { i, id -> id to ordemEquipes[i % times] }.toMap() }
@@ -100,6 +103,8 @@ private fun TelaDedos(equipes: Boolean) {
                         var mudou = false
                         ev.changes.forEach { ch ->
                             if (ch.pressed) {
+                                // Encostar de novo, depois de todos tirarem o dedo, começa outra rodada.
+                                if (resultado != null && dedos.isEmpty()) resultado = null
                                 if (ch.id !in dedos && dedos.size < 10) {
                                     mudou = true
                                     ordem[ch.id] = (0 until 10).first { c -> ordem.values.none { it == c } || ordem.size >= 10 }
@@ -110,17 +115,13 @@ private fun TelaDedos(equipes: Boolean) {
                             }
                             ch.consume()
                         }
-                        if (mudou) {
-                            // Depois de um sorteio, tirar todos os dedos prepara a próxima rodada.
-                            if (dedos.isEmpty()) resultado = null
-                            if (resultado == null) mudancas++
-                        }
+                        if (mudou && resultado == null) mudancas++
                     }
                 }
             },
         ) {
             val r = 46.dp.toPx()
-            dedos.forEach { (id, pos) ->
+            (if (resultado != null) fixados else dedos).forEach { (id, pos) ->
                 val res = resultado
                 val cor = when {
                     // Antes do sorteio das equipes, todos os dedos ficam iguais: as cores só aparecem juntas no fim.
@@ -147,8 +148,8 @@ private fun TelaDedos(equipes: Boolean) {
             }
         }
         val texto = when {
-            resultado != null && times <= 1 -> "Escolhido! Tire os dedos para jogar de novo."
-            resultado != null -> "Equipes pela cor e pelo número. Tire os dedos para sortear de novo."
+            resultado != null && times <= 1 -> "Escolhido! Encostem de novo para outro sorteio."
+            resultado != null -> "Equipes pela cor e pelo número. Encostem de novo para outro sorteio."
             dedos.size >= maxOf(2, times) -> "Não mexam os dedos…"
             dedos.size >= 1 && times > 1 -> "Esperando mais dedos (pelo menos $times)"
             dedos.size == 1 -> "Esperando mais dedos"

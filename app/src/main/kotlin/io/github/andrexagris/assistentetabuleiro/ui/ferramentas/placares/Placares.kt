@@ -1,5 +1,6 @@
 package io.github.andrexagris.assistentetabuleiro.ui.ferramentas.placares
 
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import io.github.andrexagris.assistentetabuleiro.ui.kit.acimaDoTeclado
 import androidx.compose.foundation.layout.heightIn
@@ -294,7 +295,7 @@ private fun JogoRodadas(padding: PaddingValues, p: PlacarRodadas, mudar: (Placar
             }
             if (!apertado) {
                 AtAjuda("Toque numa rodada lançada para editar. Campo vazio conta como 0.")
-                Row(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e1)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e1)) {
                     OdBotao("Desfazer", { mudar(p.desfazer()) }, icone = AtIcones.ArrowBackUp, tipo = OdTipoBotao.Terciario, habilitado = p.anteriores.isNotEmpty())
                     OdBotao("Regras", aoConfigurar, icone = OdIcones.Configuracoes, tipo = OdTipoBotao.Terciario, navega = true)
                     OdBotao("Nova", { confirmarNova = true }, icone = OdIcones.Restaurar, tipo = OdTipoBotao.Terciario, habilitado = p.rodadas.isNotEmpty())
@@ -430,8 +431,12 @@ private fun LadoTruco(p: PlacarTruco, d: Int, modifier: Modifier, aoMarcar: (Apo
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(p.nomes[d], style = OdTema.tipografia.uiTitulo, color = c.texto, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            val tamanho = OdTema.tipografia.leituraDestaque.fontSize * 2.2f
-            Text(p.pontos[d].toString(), style = OdTema.tipografia.leituraDestaque.copy(fontSize = tamanho, lineHeight = tamanho * 1.1f), color = c.texto)
+            // Dois algarismos sempre numa linha só: com tela estreita e letra grande, o número é que diminui.
+            BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                val cabe = with(LocalDensity.current) { (maxWidth / 1.4f).toSp() }
+                val tamanho = minOf((OdTema.tipografia.leituraDestaque.fontSize * 2.2f).value, cabe.value).sp
+                Text(p.pontos[d].toString(), style = OdTema.tipografia.leituraDestaque.copy(fontSize = tamanho, lineHeight = tamanho * 1.1f), color = c.texto, maxLines = 1, softWrap = false)
+            }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e1), verticalAlignment = Alignment.CenterVertically) {
             Text("Partidas", style = OdTema.tipografia.uiPequeno, color = c.texto2)

@@ -1,5 +1,8 @@
 package io.github.andrexagris.assistentetabuleiro.ui.ferramentas.mesa
 
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.Lifecycle
 import androidx.compose.runtime.getValue
 import android.annotation.SuppressLint
 import android.content.Context
@@ -20,6 +23,8 @@ import kotlin.math.sqrt
 
 /** Avisos de fim de tempo: vibração e o som de notificação do sistema (sem arquivo de áudio próprio). */
 object Aviso {
+    private var tocando: android.media.Ringtone? = null
+
     fun vibrar(contexto: Context, ms: Long = 600) {
         val v = (contexto.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager)?.defaultVibrator ?: return
         if (v.hasVibrator()) v.vibrate(VibrationEffect.createWaveform(longArrayOf(0, ms, 150, ms), -1))
@@ -30,6 +35,7 @@ object Aviso {
             val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION) ?: return
             val r = RingtoneManager.getRingtone(contexto, uri) ?: return
             r.audioAttributes = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build()
+            tocando = r // sem uma referência, o som pode ser recolhido da memória e parar no meio
             r.play()
         } catch (_: Exception) {
         }
@@ -43,6 +49,25 @@ fun formatarTempo(ms: Long): String {
     val s = ((maxOf(0, ms) + 999) / 1000)
     val h = s / 3600; val m = (s % 3600) / 60; val ss = s % 60
     return if (h > 0) "%d:%02d:%02d".format(h, m, ss) else "%d:%02d".format(m, ss)
+}
+
+/** Como [formatarTempo], mas com décimos nos últimos 20 segundos ("9,4"), como nos relógios de xadrez digitais. */
+fun formatarRelogio(ms: Long): String =
+    if (ms <= 0 || ms >= 20_000) formatarTempo(ms) else "${ms / 1000},${ms % 1000 / 100}"
+
+/** Chama [acao] quando a tela sai de vista: a pessoa volta, troca de tela ou põe o app em segundo plano. */
+@Composable
+fun AoSairDaTela(acao: () -> Unit) {
+    val dono = LocalLifecycleOwner.current
+    val atual by rememberUpdatedState(acao)
+    DisposableEffect(dono) {
+        val ouvinte = LifecycleEventObserver { _, evento -> if (evento == Lifecycle.Event.ON_STOP) atual() }
+        dono.lifecycle.addObserver(ouvinte)
+        onDispose {
+            dono.lifecycle.removeObserver(ouvinte)
+            atual()
+        }
+    }
 }
 
 /**

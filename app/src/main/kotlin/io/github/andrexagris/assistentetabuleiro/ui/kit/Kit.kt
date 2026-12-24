@@ -1,5 +1,7 @@
 package io.github.andrexagris.assistentetabuleiro.ui.kit
 
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import kotlinx.coroutines.Job
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.input.pointer.isOutOfBounds
@@ -90,6 +92,8 @@ const val MS_SEGURAR = 500L
 fun Modifier.toqueSegurar(descricao: String, aoTocar: () -> Unit, aoSegurar: () -> Unit, circulo: Boolean = false): Modifier {
     val tocar by rememberUpdatedState(aoTocar)
     val segurar by rememberUpdatedState(aoSegurar)
+    // Uma vibração curta em cada passo do segurar: sem olhar, dá para sentir que mudou 10. Segue o ajuste do Android.
+    val tato by rememberUpdatedState(LocalHapticFeedback.current)
     return this
         .semantics {
             contentDescription = descricao
@@ -116,6 +120,7 @@ fun Modifier.toqueSegurar(descricao: String, aoTocar: () -> Unit, aoSegurar: () 
                                         novo.segurou = true
                                         while (true) {
                                             segurar()
+                                            tato.performHapticFeedback(HapticFeedbackType.LongPress)
                                             delay(MS_SEGURAR)
                                         }
                                     }
@@ -221,6 +226,25 @@ fun AtColuna(padding: PaddingValues, modifier: Modifier = Modifier, conteudo: @C
         verticalArrangement = Arrangement.spacedBy(OdEspacos.e4),
         content = conteudo,
     )
+}
+
+/**
+ * Coluna rolável com a ação principal presa embaixo. Nas ferramentas de sortear e rolar, o botão fica sempre no mesmo
+ * lugar, perto do polegar, em vez de descer quando o resultado aparece ou muda de tamanho.
+ */
+@Composable
+fun AtColunaComAcao(padding: PaddingValues, acao: @Composable ColumnScope.() -> Unit, conteudo: @Composable ColumnScope.() -> Unit) {
+    Column(Modifier.fillMaxSize().acimaDoTeclado(padding).padding(padding)) {
+        Column(
+            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
+                .padding(horizontal = OdMedidas.gradeMargemCompacta, vertical = OdEspacos.e4),
+            verticalArrangement = Arrangement.spacedBy(OdEspacos.e4), content = conteudo,
+        )
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = OdMedidas.gradeMargemCompacta, vertical = OdEspacos.e3),
+            verticalArrangement = Arrangement.spacedBy(OdEspacos.e2), content = acao,
+        )
+    }
 }
 
 /** Painel: agrupa um bloco com função (superfície container, sem contorno, como o painel do Open Design 2.0). */

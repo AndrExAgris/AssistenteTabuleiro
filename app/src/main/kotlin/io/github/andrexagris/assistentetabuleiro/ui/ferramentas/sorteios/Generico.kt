@@ -1,5 +1,6 @@
 package io.github.andrexagris.assistentetabuleiro.ui.ferramentas.sorteios
 
+import androidx.compose.ui.unit.Dp
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.background
@@ -157,10 +158,22 @@ private fun LinhaSemRepetir(ligado: Boolean, aoMudar: (Boolean) -> Unit, detalhe
     }
 }
 
+/** O resultado num espaço reservado: o botão embaixo não pula quando sai o primeiro. */
+@Composable
+private fun EspacoResultado(altura: Dp, dica: String?, conteudo: @Composable () -> Unit) {
+    Box(Modifier.fillMaxWidth().heightIn(min = altura), contentAlignment = Alignment.Center) {
+        if (dica != null) AtAjuda(dica) else conteudo()
+    }
+}
+
 @Composable
 private fun SorteioNumero(e: EstadoGenerico, mudar: (EstadoGenerico) -> Unit) {
     val s = e.numeros
-    if (e.ultimoNumero.isNotEmpty()) AtResultado(e.ultimoNumero.joinToString("  "))
+    EspacoResultado(96.dp, "O número aparece aqui.".takeIf { e.ultimoNumero.isEmpty() }) {
+        // Muitos números de uma vez: menores, para caberem sem empurrar a tela inteira.
+        if (e.ultimoNumero.size <= 6) AtResultado(e.ultimoNumero.joinToString("  "))
+        else Text(e.ultimoNumero.joinToString("  "), style = OdTema.tipografia.leitura, color = OdTema.cores.texto, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+    }
     if (s.esgotado) {
         AtPainel {
             Text("Todos os números já saíram.", style = OdTema.tipografia.uiMedio, color = OdTema.cores.texto)
@@ -189,7 +202,7 @@ private fun SorteioNumero(e: EstadoGenerico, mudar: (EstadoGenerico) -> Unit) {
 @Composable
 private fun SorteioCor(e: EstadoGenerico, mudar: (EstadoGenerico) -> Unit) {
     val cor = e.cor
-    if (cor != null) {
+    if (cor == null) EspacoResultado(220.dp, "A cor aparece aqui.") {} else {
         // A cor sorteada é o conteúdo, não a interface: por isso é desenhada como veio.
         val c = Color(0xFF000000.toInt() or cor)
         Box(
@@ -212,7 +225,7 @@ private fun SorteioCor(e: EstadoGenerico, mudar: (EstadoGenerico) -> Unit) {
 private fun SorteioLetra(e: EstadoGenerico, mudar: (EstadoGenerico) -> Unit) {
     val alfabeto = if (e.letraSemKwyxq) ALFABETO.filter { it !in RARAS } else ALFABETO
     val monte = e.letras.copy(total = alfabeto.size, semRepeticao = e.letraSemRepetir)
-    e.ultimaLetra?.let { AtResultado(it) }
+    EspacoResultado(96.dp, "A letra aparece aqui.".takeIf { e.ultimaLetra == null }) { AtResultado(e.ultimaLetra.orEmpty()) }
     if (monte.esgotado) {
         AtPainel {
             Text("Todas as letras já saíram.", style = OdTema.tipografia.uiMedio, color = OdTema.cores.texto)
@@ -240,7 +253,7 @@ private fun SorteioLista(e: EstadoGenerico, mudar: (EstadoGenerico) -> Unit) {
     val atual = salvas.listas.getOrNull(e.lista)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
         salvas.listas.forEachIndexed { i, l -> AtChip(l.nome, i == e.lista, { mudar(e.copy(lista = i, resultadoLista = emptyList())) }) }
-        OdBotao("Nova lista", { salvas = salvas.copy(listas = salvas.listas + ListaSalva("Lista ${salvas.listas.size + 1}", emptyList())); editando = salvas.listas.lastIndex }, tipo = OdTipoBotao.Terciario, icone = AtIcones.Plus)
+        OdBotao("Nova lista", { salvas = salvas.copy(listas = salvas.listas + ListaSalva("Lista ${salvas.listas.size + 1}", emptyList())); editando = salvas.listas.lastIndex; mudar(e.copy(lista = salvas.listas.lastIndex, resultadoLista = emptyList())) }, tipo = OdTipoBotao.Terciario, icone = AtIcones.Plus)
     }
     if (atual == null) { AtAjuda("Crie uma lista para sortear."); return }
     if (e.resultadoLista.isNotEmpty()) AtPainel(titulo = e.tituloResultadoLista) {
@@ -282,6 +295,7 @@ private fun SorteioLista(e: EstadoGenerico, mudar: (EstadoGenerico) -> Unit) {
     editando?.let { i ->
         val l = salvas.listas.getOrNull(i) ?: return@let
         var nome by remember(i) { mutableStateOf(l.nome) }
+        var apagar by remember(i) { mutableStateOf(false) }
         var itens by remember(i) { mutableStateOf(l.itens.joinToString("\n")) }
         OdDialogo("Editar a lista", "Um item por linha.", "Salvar", {
             val nova = ListaSalva(nome.ifBlank { l.nome }, itens.lines().map { it.trim() }.filter { it.isNotEmpty() })
@@ -290,7 +304,9 @@ private fun SorteioLista(e: EstadoGenerico, mudar: (EstadoGenerico) -> Unit) {
         }, { editando = null }) {
             AtCampoTexto(nome, { nome = it }, "Nome da lista")
             OutlinedTextField(itens, { itens = it }, label = { Text("Itens") }, textStyle = OdTema.tipografia.ui, modifier = Modifier.fillMaxWidth().height(200.dp).padding(top = OdEspacos.e2))
-            OdBotao("Apagar a lista", {
+            // Dois toques: uma lista digitada à mão não pode sumir por um esbarrão.
+            OdBotao(if (apagar) "Apagar mesmo?" else "Apagar a lista", {
+                if (!apagar) { apagar = true; return@OdBotao }
                 salvas = salvas.copy(listas = salvas.listas.filterIndexed { k, _ -> k != i })
                 mudar(e.copy(lista = 0, montesLista = emptyMap(), resultadoLista = emptyList())); editando = null
             }, Modifier.padding(top = OdEspacos.e2), tipo = OdTipoBotao.Destrutivo, icone = OdIcones.Lixeira)
@@ -302,11 +318,14 @@ private fun SorteioLista(e: EstadoGenerico, mudar: (EstadoGenerico) -> Unit) {
 private fun SorteioPais(e: EstadoGenerico, mudar: (EstadoGenerico) -> Unit) {
     val candidatos = Paises.todos.filter { e.continentes.isEmpty() || it.continente in e.continentes }
     val livres = if (e.paisSemRepetir) candidatos.filter { it.codigo !in e.paisesSaidos } else candidatos
-    e.ultimoPais?.let { cod -> Paises.todos.firstOrNull { it.codigo == cod } }?.let { p ->
+    val pais = Paises.todos.firstOrNull { it.codigo == e.ultimoPais }
+    EspacoResultado(190.dp, "O país aparece aqui.".takeIf { pais == null }) {
+        pais?.let { p ->
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(p.bandeira, style = OdTema.tipografia.leituraDestaque.copy(fontSize = OdTema.tipografia.leituraDestaque.fontSize * 3))
             Text(p.nome, style = OdTema.tipografia.uiTitulo, color = OdTema.cores.texto, textAlign = TextAlign.Center)
             AtAjuda(p.continente.nome)
+        }
         }
     }
     if (livres.isEmpty() && candidatos.isNotEmpty()) {
@@ -336,7 +355,9 @@ private fun SorteioData(e: EstadoGenerico, mudar: (EstadoGenerico) -> Unit) {
     val hDe = runCatching { LocalTime.parse(e.horaDe, FORMATO_HORA) }.getOrNull()
     val hAte = runCatching { LocalTime.parse(e.horaAte, FORMATO_HORA) }.getOrNull()
     val valido = de != null && ate != null && !ate.isBefore(de) && (!e.comHorario || (hDe != null && hAte != null && !hAte.isBefore(hDe)))
-    e.ultimaData?.let { AtResultado(it) }
+    EspacoResultado(96.dp, "A data aparece aqui.".takeIf { e.ultimaData == null }) {
+        Text(e.ultimaData.orEmpty(), style = OdTema.tipografia.uiTitulo, color = OdTema.cores.texto, textAlign = TextAlign.Center)
+    }
     OdBotao("Sortear", {
         val dia = de!!.plusDays(Random.nextLong(ate!!.toEpochDay() - de.toEpochDay() + 1))
         val texto = if (e.comHorario) {

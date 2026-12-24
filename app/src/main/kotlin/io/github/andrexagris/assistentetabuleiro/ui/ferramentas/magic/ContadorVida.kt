@@ -1,5 +1,6 @@
 package io.github.andrexagris.assistentetabuleiro.ui.ferramentas.magic
 
+import io.github.andrexagris.assistentetabuleiro.logica.descreverMudanca
 import kotlin.math.roundToInt
 import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.unit.IntOffset
@@ -140,6 +141,17 @@ typealias Atualizar = ((PartidaMagic) -> PartidaMagic) -> Unit
 /** Pop-up grande aberto por um jogador: perfil, marcadores, dano de comandante ou a mana do pool dele. */
 enum class PainelBloco { Dano, Contadores, Perfil, Mana }
 
+/** O histórico do Desfazer vive enquanto o app está aberto: abrir um utilitário e voltar para a partida não o perde. */
+private object HistoricoMagic {
+    private var dono: Any? = null
+    private var fila = ArrayDeque<PartidaMagic>()
+
+    fun de(estado: Any): ArrayDeque<PartidaMagic> {
+        if (dono !== estado) { dono = estado; fila = ArrayDeque() }
+        return fila
+    }
+}
+
 /**
  * Contador de vida de Magic. Nenhuma animação: a tela só redesenha quando alguém toca (e quando a variação
  * acumulada some, uma vez). Pede 60 Hz, esconde as barras do sistema e salva a partida a cada mudança.
@@ -152,10 +164,18 @@ fun TelaContadorVida() {
     val estado = remember { Armazem.estado(CHAVE_MAGIC) { PartidaMagic.nova(FormatoMagic.Commander, 4) } }
     val partida = estado.value
     // Desfazer: as últimas mudanças ficam na memória (a partida em si fica salva).
-    val historico = remember { ArrayDeque<PartidaMagic>() }
+    val historico = remember { HistoricoMagic.de(estado) }
+    // Para o menu saber se há o que desfazer (a fila em si não avisa a tela).
+    var desfazeres by remember { mutableIntStateOf(historico.size) }
+    fun guardar(p: PartidaMagic) {
+        historico.addLast(p)
+        if (historico.size > 200) historico.removeFirst()
+        desfazeres = historico.size
+    }
     val contexto = LocalContext.current
     LaunchedEffect(Unit) {
-        val emUso = estado.value.jogadores.mapNotNull { it.imagem }.toSet()
+        // As imagens das partidas que ainda dá para desfazer também ficam.
+        val emUso = (historico + estado.value).flatMap { it.jogadores }.mapNotNull { it.imagem }.toSet()
         withContext(Dispatchers.IO) { ImagensFundo.limparSemUso(contexto, emUso) }
     }
     // Toda mudança parte do valor mais novo (dois jogadores tocando ao mesmo tempo não se atropelam).
@@ -163,19 +183,20 @@ fun TelaContadorVida() {
         val atual = estado.value
         val nova = f(atual)
         if (nova != atual) {
-            historico.addLast(atual)
-            if (historico.size > 200) historico.removeFirst()
+            guardar(atual)
             estado.value = nova
         }
     }
-    // Desfazer a derrota: volta ao último estado em que o jogador ainda não estava derrotado
-    // (segurar o botão gera várias mudanças seguidas). Sem histórico (app reaberto), só tira a marca.
+    // Desfazer a derrota: o jogador volta a como estava antes de ser derrotado (segurar o botão gera várias mudanças
+    // seguidas); o que os outros fizeram depois fica. Sem histórico (app reaberto), só tira a marca.
     fun desfazer(i: Int) {
-        while (historico.isNotEmpty()) {
-            val anterior = historico.removeLast()
-            if (anterior.n == estado.value.n && !anterior.derrotado(i)) { estado.value = anterior; return }
-        }
-        estado.value = estado.value.ignorarDerrota(i)
+        val anterior = historico.lastOrNull { it.n == estado.value.n && !it.derrotado(i) }
+        mudar { if (anterior != null) it.restaurarJogador(i, anterior) else it.ignorarDerrota(i) }
+    }
+    fun desfazerUltima() {
+        if (historico.isEmpty()) return
+        estado.value = historico.removeLast()
+        desfazeres = historico.size
     }
     var menu by remember { mutableStateOf(false) }
     var popup by remember { mutableStateOf<Pair<Int, PainelBloco>?>(null) }
@@ -197,6 +218,7 @@ fun TelaContadorVida() {
                             i, partida, mudar, l.botaoNoTopo,
                             aoAbrirPainel = { p -> popup = i to p },
                             aoDesfazer = { desfazer(i) },
+                            aoSeguir = { mudar { it.ignorarDerrota(i) } },
                         )
                     }
                 }
@@ -212,7 +234,8 @@ fun TelaContadorVida() {
                 PainelBloco.Mana -> PopupMana(i, partida, mudar, fechar)
             }
         }
-        if (menu) MenuCentral(partida, mudar, aoFechar = { menu = false }, aoNovaPartida = { historico.clear(); estado.value = it })
+        if (menu) MenuCentral(partida, mudar, aoFechar = { menu = false }, aoNovaPartida = { nova -> mudar { nova } },
+            aoDesfazer = if (desfazeres > 0) ::desfazerUltima else null, ultimaMudanca = historico.lastOrNull()?.let { descreverMudanca(it, partida) })
     }
 }
 
@@ -265,6 +288,7 @@ private fun BlocoJogador(
     botaoNoTopo: Boolean,
     aoAbrirPainel: (PainelBloco) -> Unit,
     aoDesfazer: () -> Unit,
+    aoSeguir: () -> Unit,
 ) {
     val j = partida.jogadores[i]
     val fundo = rememberFundo(j, i)
@@ -389,7 +413,7 @@ private fun BlocoJogador(
                 }
             }
         }
-        if (partida.derrotado(i)) AvisoDerrota(partida.motivoDerrota(i)!!.texto, aoDesfazer)
+        if (partida.derrotado(i)) AvisoDerrota(partida.motivoDerrota(i)!!.texto, aoDesfazer, aoSeguir)
     }
 }
 

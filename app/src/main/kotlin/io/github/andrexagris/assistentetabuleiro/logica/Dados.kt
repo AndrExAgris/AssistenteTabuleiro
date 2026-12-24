@@ -70,6 +70,14 @@ object ExpressaoDados {
         return escrever(termos + TermoDados(1, faces))
     }
 
+    /** Soma [quanto] ao número fixo da expressão (tocar no +1 três vezes = 2d6+3); chegando a 0, ele some. */
+    fun somarFixo(texto: String, quanto: Int): String {
+        val termos = runCatching { ler(texto) }.getOrDefault(emptyList())
+        val fixo = termos.filter { it.faces == 0 }.sumOf { it.qtd * it.sinal } + quanto
+        val dados = termos.filter { it.faces > 0 }
+        return escrever(if (fixo == 0) dados else dados + TermoDados(kotlin.math.abs(fixo), 0, if (fixo < 0) -1 else 1))
+    }
+
     /**
      * Rola a expressão. [descarte] tira os [quantos] menores ou maiores entre os dados somados (os que têm sinal +).
      */

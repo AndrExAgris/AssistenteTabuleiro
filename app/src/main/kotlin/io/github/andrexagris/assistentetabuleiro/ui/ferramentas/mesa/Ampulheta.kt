@@ -79,7 +79,10 @@ data class EstadoAmpulheta(
     fun comDuracao(ms: Long) = EstadoAmpulheta(duracaoMs = ms, restanteMs = ms, virarReinicia = virarReinicia, deitado = deitado, modo = modo, areia = AreiaAmpulheta(ms, ms, areia.sentido))
 }
 
-private val PRESETS = listOf(30_000L to "30 s", 60_000L to "1 min", 120_000L to "2 min", 180_000L to "3 min")
+/** Depois disso, o aviso de fim já não ajuda ninguém. */
+private const val ATRASO_AVISO_MS = 10_000L
+
+private val PRESETS = listOf(30_000L to "30 s", 60_000L to "1 min", 120_000L to "2 min", 180_000L to "3 min", 300_000L to "5 min")
 
 @Composable
 fun TelaAmpulheta(padding: PaddingValues) {
@@ -93,8 +96,10 @@ fun TelaAmpulheta(padding: PaddingValues) {
         while (!deVerdade && e.rodando) {
             agora = System.currentTimeMillis()
             if (e.restante(agora) <= 0) {
+                // Se acabou com o app fechado há mais de alguns segundos, mostra que acabou sem tocar o aviso atrasado.
+                val atraso = agora - (e.fimEm ?: agora)
                 e = e.copy(fimEm = null, restanteMs = 0, acabou = true)
-                Aviso.fimDoTempo(contexto)
+                if (atraso < ATRASO_AVISO_MS) Aviso.fimDoTempo(contexto)
                 break
             }
             delay(50)
@@ -103,6 +108,8 @@ fun TelaAmpulheta(padding: PaddingValues) {
     }
     // De verdade: corre enquanto há areia em cima; o aviso toca quando o bulbo de cima esvazia.
     LaunchedEffect(e.areia, e.modo) {
+        // Já vazia quando a tela abriu: acabou com o app fechado, sem aviso atrasado.
+        if (deVerdade && e.areia.escorrendo && !e.acabou && e.areia.acabou(System.currentTimeMillis())) e = e.copy(acabou = true)
         while (deVerdade && e.areia.escorrendo && !e.acabou) {
             agora = System.currentTimeMillis()
             if (e.areia.acabou(agora)) { e = e.copy(acabou = true); Aviso.fimDoTempo(contexto); break }
@@ -137,9 +144,13 @@ fun TelaAmpulheta(padding: PaddingValues) {
                     .semantics { contentDescription = "Ampulheta: faltam ${formatarTempo(restante)}" },
                 escorrendo = if (deVerdade) e.areia.escorrendo else e.rodando,
             )
+            // Maior enquanto conta, para ler de longe; nos últimos 10 segundos muda de cor (e o número já está pequeno).
+            val correndo = if (deVerdade) e.areia.escorrendo else e.rodando
+            val estilo = OdTema.tipografia.leituraDestaque
             Text(
                 if (e.acabou) "Acabou o tempo" else formatarTempo(restante),
-                style = OdTema.tipografia.leituraDestaque, color = if (e.acabou) OdTema.cores.erro.texto else OdTema.cores.texto,
+                style = if (e.acabou) estilo else estilo.copy(fontSize = estilo.fontSize * 1.5f, lineHeight = estilo.fontSize * 1.7f),
+                color = when { e.acabou -> OdTema.cores.erro.texto; correndo && restante <= 10_000 -> OdTema.cores.aviso.texto; else -> OdTema.cores.texto },
                 textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
             )
         }

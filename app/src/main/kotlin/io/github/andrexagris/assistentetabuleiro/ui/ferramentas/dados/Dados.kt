@@ -1,5 +1,7 @@
 package io.github.andrexagris.assistentetabuleiro.ui.ferramentas.dados
 
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.layout.height
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
@@ -59,7 +61,8 @@ import io.github.andrexagris.assistentetabuleiro.logica.ResultadoDados
 import io.github.andrexagris.assistentetabuleiro.logica.comNovo
 import io.github.andrexagris.assistentetabuleiro.ui.AtIcones
 import io.github.andrexagris.assistentetabuleiro.ui.kit.AtAjuda
-import io.github.andrexagris.assistentetabuleiro.ui.kit.AtColuna
+import io.github.andrexagris.assistentetabuleiro.ui.kit.AtColunaComAcao
+import io.github.andrexagris.assistentetabuleiro.ui.kit.toqueSegurar
 import io.github.andrexagris.assistentetabuleiro.ui.kit.AtLinhaContador
 import io.github.andrexagris.assistentetabuleiro.ui.kit.AtPainel
 import io.github.andrexagris.opendesign.OdBotao
@@ -109,7 +112,9 @@ fun TelaDados(padding: PaddingValues) {
     }
     var escolhendoFaces by remember { mutableStateOf(false) }
     fun acrescentar(f: Int) { e = e.copy(expressao = ExpressaoDados.adicionar(e.expressao, f)); erro = null }
-    AtColuna(padding) {
+    AtColunaComAcao(padding, acao = {
+        OdBotao(if (e.expressao.isBlank()) "Rolar" else "Rolar ${e.expressao.trim()}", { rolar() }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Primario, icone = AtIcones.Dice5, habilitado = e.expressao.isNotBlank())
+    }) {
         // Resultado com a animação de dado rolando.
         val ultima = e.ultima
         Box(Modifier.fillMaxWidth().padding(vertical = OdEspacos.e2), contentAlignment = Alignment.Center) {
@@ -141,7 +146,7 @@ fun TelaDados(padding: PaddingValues) {
             BotaoDado(2, Modifier.weight(1f)) { acrescentar(2) }
             BotaoDado(3, Modifier.weight(1f)) { acrescentar(3) }
             BotaoDado(0, Modifier.weight(1f)) { escolhendoFaces = true }
-            Box(Modifier.weight(1f))
+            BotaoModificador(Modifier.weight(1f)) { q -> e = e.copy(expressao = ExpressaoDados.somarFixo(e.expressao, q)); erro = null }
         }
         OutlinedTextField(
             value = e.expressao, onValueChange = { e = e.copy(expressao = it); erro = null },
@@ -151,7 +156,6 @@ fun TelaDados(padding: PaddingValues) {
             keyboardActions = KeyboardActions(onDone = { rolar() }),
             textStyle = OdTema.tipografia.leitura, modifier = Modifier.fillMaxWidth(),
         )
-        OdBotao("Rolar", { rolar() }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Primario, icone = AtIcones.Dice5, habilitado = e.expressao.isNotBlank())
         AtPainel(titulo = "Descartar") {
             OdSegmentado(Descarte.entries.map { it to it.nome }, e.descarte, { e = e.copy(descarte = it) }, Modifier.fillMaxWidth())
             if (e.descarte != Descarte.Nenhum) {
@@ -182,11 +186,29 @@ fun TelaDados(padding: PaddingValues) {
 @Composable
 private fun BotaoLimpar(modifier: Modifier, aoClicar: () -> Unit) {
     Box(
-        modifier.aspectRatio(1f).background(OdTema.cores.superficieSutil, RoundedCornerShape(OdRaios.controle))
+        modifier.height(ALTURA_BOTAO).background(OdTema.cores.superficieSutil, RoundedCornerShape(OdRaios.controle))
             .border(OdMedidas.bordaFina, OdTema.cores.bordaControle, RoundedCornerShape(OdRaios.controle))
             .clickable(role = Role.Button, onClickLabel = "Limpar a rolagem", onClick = aoClicar),
         contentAlignment = Alignment.Center,
     ) { Text("Limpar", style = OdTema.tipografia.uiMedio, color = OdTema.cores.texto) }
+}
+
+/** Altura fixa: com o celular deitado, botões quadrados tomariam a tela inteira. */
+private val ALTURA_BOTAO = 84.dp
+
+/** Modificador da rolagem: tocar soma 1, segurar tira 1. */
+@Composable
+private fun BotaoModificador(modifier: Modifier, aoSomar: (Int) -> Unit) {
+    val c = OdTema.cores
+    val forma = RoundedCornerShape(OdRaios.controle)
+    Column(
+        modifier.height(ALTURA_BOTAO).background(c.superficieSutil, forma).border(OdMedidas.bordaFina, c.bordaControle, forma)
+            .toqueSegurar("Somar 1 à rolagem. Segurar tira 1.", { aoSomar(1) }, { aoSomar(-1) }).padding(6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+    ) {
+        Text("+1", style = OdTema.tipografia.uiTitulo, color = c.texto)
+        Text("segurar\ntira 1", style = OdTema.tipografia.uiPequeno, color = c.texto2, textAlign = TextAlign.Center, maxLines = 2)
+    }
 }
 
 /** Botão da grade: o desenho do dado com o nome embaixo. [faces] 0 é o dN, que pergunta quantas faces. */
@@ -195,7 +217,7 @@ private fun BotaoDado(faces: Int, modifier: Modifier, aoClicar: () -> Unit) {
     val c = OdTema.cores
     val forma = RoundedCornerShape(OdRaios.controle)
     Column(
-        modifier.aspectRatio(1f).background(c.superficieSutil, forma).border(OdMedidas.bordaFina, c.bordaControle, forma)
+        modifier.height(ALTURA_BOTAO).background(c.superficieSutil, forma).border(OdMedidas.bordaFina, c.bordaControle, forma)
             .clickable(role = Role.Button, onClickLabel = if (faces == 0) "Escolher as faces" else "Acrescentar d$faces", onClick = aoClicar)
             .semantics { contentDescription = if (faces == 0) "Acrescentar um dado de quantas faces quiser" else "Acrescentar d$faces" }.padding(6.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.SpaceEvenly,

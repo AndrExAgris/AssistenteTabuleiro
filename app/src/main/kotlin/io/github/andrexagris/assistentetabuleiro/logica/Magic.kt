@@ -213,6 +213,12 @@ data class PartidaMagic(
     fun contadoresVisiveis(i: Int): List<Pair<ContadorMagic, Int>> =
         ContadorMagic.ativos.map { it to valorContador(i, it) }.filter { it.second > 0 }
 
+    /** O jogador [i] como estava em [anterior]; os outros ficam como estão (podem ter jogado depois). */
+    fun restaurarJogador(i: Int, anterior: PartidaMagic) = copy(
+        jogadores = jogadores.mapIndexed { k, j -> if (k == i) anterior.jogadores[i] else j },
+        derrotaIgnorada = if (i in anterior.derrotaIgnorada) derrotaIgnorada + i else derrotaIgnorada - i,
+    )
+
     fun ignorarDerrota(i: Int) = copy(derrotaIgnorada = derrotaIgnorada + i)
 
     /** Mana do pool do jogador [i]; [cor] é o índice em W, U, B, R, G, C. Não fica negativa. */
@@ -268,5 +274,25 @@ data class PartidaMagic(
                 },
             )
         }
+    }
+}
+
+/** O que mudou de [antes] para [depois], em poucas palavras, para o Desfazer dizer o que vai voltar. */
+fun descreverMudanca(antes: PartidaMagic, depois: PartidaMagic): String {
+    if (antes.n != depois.n || antes.formato != depois.formato) return "Voltar à partida anterior"
+    val mudaram = antes.jogadores.indices.filter { antes.jogadores[it] != depois.jogadores[it] }
+    if (mudaram.isEmpty()) return "Derrota ignorada"
+    if (mudaram.size > 1) return "Voltar à partida anterior"
+    val a = antes.jogadores[mudaram[0]]
+    val d = depois.jogadores[mudaram[0]]
+    fun passo(de: Int, para: Int) = "$de → $para".replace('-', '−')
+    val marcador = ContadorMagic.ativos.firstOrNull { a.contador(it) != d.contador(it) }
+    return when {
+        a.dano != d.dano -> "${d.nome}: dano de comandante"
+        a.vida != d.vida -> "${d.nome}: vida ${passo(a.vida, d.vida)}"
+        a.lancamentos != d.lancamentos -> "${d.nome}: taxa ${passo(a.taxa, d.taxa)}"
+        marcador != null -> "${d.nome}: ${marcador.nome.lowercase()} ${passo(a.contador(marcador), d.contador(marcador))}"
+        a.mana != d.mana -> "${d.nome}: mana"
+        else -> "${d.nome}: perfil"
     }
 }

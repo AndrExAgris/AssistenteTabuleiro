@@ -77,6 +77,8 @@ data class EstadoCatan(
     val versao: VersaoCatan = VersaoCatan.Base,
     val desertoNoCentro: Boolean = false,
     val tabuleiro: TabuleiroCatan? = null,
+    /** O tabuleiro de antes do último "Gerar", para um toque sem querer no meio da partida não perder o que está na mesa. */
+    val anterior: TabuleiroCatan? = null,
 )
 
 /** Gerador de tabuleiro de Catan: terrenos e números aleatórios, mas equilibrados, e o custo de construção. */
@@ -91,7 +93,7 @@ fun TelaCatan(padding: PaddingValues) {
         estado = e
         escopo.launch {
             val t = withContext(Dispatchers.Default) { Catan.gerar(e.versao, e.desertoNoCentro) }
-            if (estado.versao == e.versao && estado.desertoNoCentro == e.desertoNoCentro) estado = estado.copy(tabuleiro = t)
+            if (estado.versao == e.versao && estado.desertoNoCentro == e.desertoNoCentro) estado = estado.copy(tabuleiro = t, anterior = estado.tabuleiro)
         }
     }
     LaunchedEffect(Unit) { if (estado.tabuleiro == null) gerar() }
@@ -105,7 +107,7 @@ fun TelaCatan(padding: PaddingValues) {
                 { v -> gerar(estado.copy(versao = v)) }, Modifier.fillMaxWidth(),
             )
             OdSegmentado(
-                listOf(true to "Deserto no centro", false to "Deserto em qualquer lugar"), estado.desertoNoCentro,
+                listOf(true to "Deserto no centro", false to "Em qualquer lugar"), estado.desertoNoCentro,
                 { c -> gerar(estado.copy(desertoNoCentro = c)) }, Modifier.fillMaxWidth(),
             )
             estado.tabuleiro?.let { DesenhoTabuleiro(it, imagens) }
@@ -118,11 +120,14 @@ fun TelaCatan(padding: PaddingValues) {
             }
             AtAjuda("Catan é marca da Catan GmbH. Este gerador não é oficial; a arte dos terrenos é própria do app.")
         }
-        OdBotao(
-            "Gerar tabuleiro", { gerar() },
-            Modifier.fillMaxWidth().padding(horizontal = OdMedidas.gradeMargemCompacta, vertical = OdEspacos.e3),
-            tipo = OdTipoBotao.Primario, icone = AtIcones.ArrowsShuffle,
-        )
+        Row(Modifier.fillMaxWidth().padding(horizontal = OdMedidas.gradeMargemCompacta, vertical = OdEspacos.e3), horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
+            // Troca o atual com o anterior: tocar de novo volta ao mais novo.
+            if (estado.anterior != null) OdBotao("Anterior", {
+                val volta = estado.anterior
+                if (volta != null) estado = estado.copy(tabuleiro = volta, anterior = estado.tabuleiro, versao = volta.versao)
+            }, icone = AtIcones.ArrowBackUp)
+            OdBotao("Gerar tabuleiro", { gerar() }, Modifier.weight(1f), tipo = OdTipoBotao.Primario, icone = AtIcones.ArrowsShuffle)
+        }
     }
 }
 

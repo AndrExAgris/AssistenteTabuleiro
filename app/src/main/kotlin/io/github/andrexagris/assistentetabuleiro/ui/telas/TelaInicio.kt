@@ -82,8 +82,7 @@ fun TelaInicio(aoAbrirGrupo: (Grupo) -> Unit, aoAbrirConfiguracoes: () -> Unit) 
                 }
             }
             AtGrade2(Grupo.entries) { g, m ->
-                val texto = if (g.abreDireto) g.descricao else Catalogo.doGrupo(g).joinToString(", ") { it.nome }
-                AtCartaoGrade(g.icone, corGrupo(g), g.nome, texto, { aoAbrirGrupo(g) }, m)
+                AtCartaoGrade(g.icone, corGrupo(g), g.nome, g.descricao, { aoAbrirGrupo(g) }, m)
             }
         }
     }

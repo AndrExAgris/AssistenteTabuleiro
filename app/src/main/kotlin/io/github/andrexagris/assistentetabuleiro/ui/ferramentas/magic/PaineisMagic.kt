@@ -106,17 +106,21 @@ fun EditorPerfil(i: Int, partida: PartidaMagic, mudar: Atualizar, previa: Boolea
             }
         }
         Text("Cores do deck", style = OdTema.tipografia.uiMedio, color = OdTema.cores.texto)
-        // Sem o incolor como opção: nenhuma cor marcada já é incolor. No lugar dele, o botão do símbolo.
-        Row(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e1), verticalAlignment = Alignment.CenterVertically) {
+        // Sem o incolor como opção: nenhuma cor marcada já é incolor.
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             CorMagic.coloridas.forEach { cor ->
                 SimboloMana(cor, cor in j.cores) {
                     mudar { p -> p.perfil(i, p.jogadores[i].nome, CoresDeck.alternar(p.jogadores[i].cores, cor)) }
                 }
             }
-            OdBotao("Símbolo", { escolhendoSimbolo = true }, Modifier.weight(1f), tipo = OdTipoBotao.Secundario)
         }
-        Text(CoresDeck.combinacao(j.cores).nome, style = OdTema.tipografia.uiSubtitulo, color = OdTema.cores.texto)
-        AtAjuda("Símbolo: " + nomeSimbolo(contexto, j))
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
+            Column(Modifier.weight(1f)) {
+                Text(CoresDeck.combinacao(j.cores).nome, style = OdTema.tipografia.uiSubtitulo, color = OdTema.cores.texto)
+                AtAjuda("Símbolo: " + nomeSimbolo(contexto, j))
+            }
+            OdBotao("Símbolo", { escolhendoSimbolo = true }, tipo = OdTipoBotao.Secundario)
+        }
         Text("Aparência do bloco", style = OdTema.tipografia.uiMedio, color = OdTema.cores.texto)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
             AparenciaMagic.entries.forEach { a -> AtChip(a.nome, j.aparencia == a, { mudar { it.mudarAparencia(i, a) } }, marca = false) }
@@ -208,23 +212,29 @@ fun SimboloMana(cor: CorMagic, marcado: Boolean, aoClicar: () -> Unit) {
     }
 }
 
-/** Jogador marcado como derrotado, com opção de desfazer. */
+/**
+ * Jogador marcado como derrotado. Desfazer volta a mudança que o derrotou; "Segue no jogo" mantém a vida como está,
+ * para cartas que não deixam perder (Platinum Angel, Phyrexian Unlife).
+ */
 @Composable
-fun BoxScope.AvisoDerrota(motivo: String, aoDesfazer: () -> Unit) {
+fun BoxScope.AvisoDerrota(motivo: String, aoDesfazer: () -> Unit, aoSeguir: () -> Unit) {
     val c = OdTema.cores
     Column(
         Modifier.matchParentSize().background(c.sobreposicaoModal, RoundedCornerShape(OdEspacos.e2))
             .clickable(remember { MutableInteractionSource() }, indication = null, onClick = {}),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
     ) {
-        Box(Modifier.widthIn(max = 280.dp).background(c.superficieElevada, RoundedCornerShape(OdRaios.flutuante)).padding(OdEspacos.e3)) {
+        Box(Modifier.widthIn(max = 320.dp).background(c.superficieElevada, RoundedCornerShape(OdRaios.flutuante)).padding(OdEspacos.e3)) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
                     Icon(AtIcones.Skull, null, Modifier.size(22.dp), tint = c.erro.texto)
                     Text("Derrotado", style = OdTema.tipografia.uiTitulo, color = c.texto)
                 }
                 Text(motivo, style = OdTema.tipografia.ui, color = c.texto2, textAlign = TextAlign.Center)
-                OdBotao("Desfazer", aoDesfazer, icone = AtIcones.ArrowBackUp)
+                Row(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e1)) {
+                    OdBotao("Desfazer", aoDesfazer, icone = AtIcones.ArrowBackUp)
+                    OdBotao("Segue no jogo", aoSeguir, tipo = OdTipoBotao.Terciario)
+                }
             }
         }
     }

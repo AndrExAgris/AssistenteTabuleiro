@@ -6,7 +6,7 @@ App Android, offline e só em português, para usar durante jogos físicos de ta
 |---|---|
 | Magic | Contador de vida (2 a 6 jogadores, 60 cartas ou Commander) |
 | Jogos | 7 Wonders (sorteio de maravilhas e pontuação por categoria), gerador de tabuleiro de Catan (base ou 5 e 6 jogadores, equilibrado) e ficha do Detetive (Detetive e Clue) |
-| Placares | Placar por rodadas, placar de truco, contadores livres |
+| Placares | Placar por rodadas, placar de truco (paulista ou mineiro), contadores livres |
 | Mesa | Turno e rodada, ampulheta (também a "de verdade", que vira com o celular em pé ou deitado), relógio de xadrez (com os nomes dos jogadores), escolher pelo dedo, escolher equipes, votação anônima |
 | Sorteios | Sorteios diversos (número, cor, letra, lista, país e data), cartas (padrão, espanhol e tarô), cara ou coroa (quatro moedas) e roleta (números, letras ou uma lista) |
 | Dados | Dados comuns (d2 a d100 e dN, expressões como 3d6+2, descarte) e World of Darkness (com ou sem o 10 rolar de novo) |

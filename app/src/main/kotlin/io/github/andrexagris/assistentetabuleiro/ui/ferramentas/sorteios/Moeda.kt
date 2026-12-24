@@ -46,7 +46,7 @@ import io.github.andrexagris.assistentetabuleiro.dados.Armazem
 import io.github.andrexagris.assistentetabuleiro.logica.comNovo
 import io.github.andrexagris.assistentetabuleiro.ui.AtIcones
 import io.github.andrexagris.assistentetabuleiro.ui.kit.AtAjuda
-import io.github.andrexagris.assistentetabuleiro.ui.kit.AtColuna
+import io.github.andrexagris.assistentetabuleiro.ui.kit.AtColunaComAcao
 import io.github.andrexagris.assistentetabuleiro.ui.kit.AtLinhaContador
 import io.github.andrexagris.assistentetabuleiro.ui.kit.AtPainel
 import io.github.andrexagris.opendesign.OdBotao
@@ -89,7 +89,9 @@ fun TelaMoeda(padding: PaddingValues) {
         e = e.copy(ultima = r, sequencia = seq, historico = e.historico.comNovo(r, 20))
         jogadas++
     }
-    AtColuna(padding) {
+    AtColunaComAcao(padding, acao = {
+        OdBotao(if (e.quantas == 1) "Jogar" else "Jogar ${e.quantas} moedas", { jogar() }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Primario, icone = AtIcones.Coin)
+    }) {
         val tamanho = when (e.ultima.size) { 0, 1 -> 220.dp; 2 -> 150.dp; in 3..4 -> 120.dp; else -> 90.dp }
         FlowRow(Modifier.fillMaxWidth().padding(vertical = OdEspacos.e2), horizontalArrangement = Arrangement.spacedBy(OdEspacos.e3, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(OdEspacos.e3)) {
             if (e.ultima.isEmpty()) MoedaGirando(true, 0, 0, tamanho, e.tipo)
@@ -101,7 +103,6 @@ fun TelaMoeda(padding: PaddingValues) {
             Text(texto, style = OdTema.tipografia.leituraDestaque, color = OdTema.cores.texto, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
             if (e.ultima.size == 1 && e.sequencia > 1) AtAjuda("${nomeLado(e.ultima[0])} ${e.sequencia} vezes seguidas.", Modifier.fillMaxWidth())
         }
-        OdBotao("Jogar", { jogar() }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Primario, icone = AtIcones.Coin)
         AtLinhaContador("Moedas", e.quantas, { e = e.copy(quantas = it) }, min = 1, max = 10, passoSegurar = 1)
         AtPainel(titulo = "Moeda") {
             EscolhaMoeda(e.tipo) { e = e.copy(tipo = it) }

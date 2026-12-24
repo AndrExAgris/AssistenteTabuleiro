@@ -1,5 +1,16 @@
 package io.github.andrexagris.assistentetabuleiro.ui.ferramentas.sorteios
 
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import android.graphics.BitmapFactory
@@ -41,7 +52,7 @@ import io.github.andrexagris.assistentetabuleiro.logica.comNovo
 import io.github.andrexagris.assistentetabuleiro.ui.AtIcones
 import io.github.andrexagris.assistentetabuleiro.ui.kit.AtAjuda
 import io.github.andrexagris.assistentetabuleiro.ui.kit.AtChip
-import io.github.andrexagris.assistentetabuleiro.ui.kit.AtColuna
+import io.github.andrexagris.assistentetabuleiro.ui.kit.AtColunaComAcao
 import io.github.andrexagris.assistentetabuleiro.ui.kit.AtLinhaContador
 import io.github.andrexagris.assistentetabuleiro.ui.kit.AtPainel
 import io.github.andrexagris.opendesign.OdBotao
@@ -87,32 +98,39 @@ fun TelaCartas(padding: PaddingValues) {
         val r = idx.map { Sorteada(it, e.baralho == Baralho.Taro && e.invertidas && Random.nextBoolean()) }
         e = e.copy(montes = e.montes + (e.baralho to novo), ultima = r, historico = e.historico.comNovo(r, 30))
     }
-    AtColuna(padding) {
+    var ampliada by remember { mutableStateOf<Sorteada?>(null) }
+    AtColunaComAcao(padding, acao = {
+        if (monte.esgotado) OdBotao("O monte acabou: reembaralhar", { e = e.copy(montes = e.montes + (e.baralho to monte.reembaralhar())) }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Primario, icone = AtIcones.ArrowsShuffle)
+        else OdBotao(if (e.quantas == 1) "Sortear uma carta" else "Sortear ${e.quantas} cartas", { sortear() }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Primario, icone = AtIcones.Cards)
+    }) {
         if (e.ultima.isNotEmpty()) {
-            val largura = when (e.ultima.size) { 1 -> 180.dp; 2 -> 140.dp; in 3..4 -> 100.dp; else -> 80.dp }
-            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
-                e.ultima.forEach { s -> cartas.getOrNull(s.indice)?.let { ImagemCarta(it, s.invertida, largura) } }
+            val largura = when (e.ultima.size) { 1 -> 220.dp; 2 -> 150.dp; in 3..4 -> 108.dp; else -> 80.dp }
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(OdEspacos.e3)) {
+                // O nome embaixo de cada carta: numa tiragem de tarô, dá para saber qual é qual sem contar a ordem.
+                e.ultima.forEach { s ->
+                    cartas.getOrNull(s.indice)?.let { carta ->
+                        Column(
+                            Modifier.width(largura).clickable(role = Role.Button, onClickLabel = "Ampliar ${carta.nome}") { ampliada = s },
+                            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(OdEspacos.e1),
+                        ) {
+                            ImagemCarta(carta, s.invertida, largura)
+                            Text(
+                                carta.nome + if (s.invertida) " (invertida)" else "", color = OdTema.cores.texto, textAlign = TextAlign.Center,
+                                style = if (e.ultima.size <= 2) OdTema.tipografia.uiSubtitulo else OdTema.tipografia.uiPequeno,
+                            )
+                        }
+                    }
+                }
             }
-            Text(
-                e.ultima.mapNotNull { s -> cartas.getOrNull(s.indice)?.let { it.nome + if (s.invertida) " (invertida)" else "" } }.joinToString(", "),
-                style = OdTema.tipografia.uiSubtitulo, color = OdTema.cores.texto, modifier = Modifier.fillMaxWidth(),
-            )
-        } else AtAjuda("Escolha o baralho e toque em Sortear.")
-        if (monte.esgotado) {
-            AtPainel {
-                Text("O monte acabou.", style = OdTema.tipografia.uiMedio, color = OdTema.cores.texto)
-                OdBotao("Reembaralhar", { e = e.copy(montes = e.montes + (e.baralho to monte.reembaralhar())) }, tipo = OdTipoBotao.Primario, icone = AtIcones.ArrowsShuffle)
-            }
-        } else {
-            OdBotao(if (e.quantas == 1) "Sortear uma carta" else "Sortear ${e.quantas} cartas", { sortear() }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Primario, icone = AtIcones.Cards)
-        }
+        } else AtAjuda("Escolha o baralho e toque em Sortear. Toque numa carta para ampliar.")
         if (e.semRepetir) AtAjuda("${monte.restantes} de ${cartas.size} cartas no monte.")
         AtPainel(titulo = "Baralho") {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
                 Baralho.entries.forEach { b -> AtChip(b.nome, e.baralho == b, { e = e.copy(baralho = b, ultima = emptyList()) }) }
             }
-            OdSegmentado(listOf(true to "Sem repetir", false to "Sempre do baralho completo"), e.semRepetir, { e = e.copy(semRepetir = it) }, Modifier.fillMaxWidth())
+            OdSegmentado(listOf(true to "Sem repetir", false to "Pode repetir"), e.semRepetir, { e = e.copy(semRepetir = it) }, Modifier.fillMaxWidth())
             AtLinhaContador("Cartas por sorteio", e.quantas, { e = e.copy(quantas = it) }, min = 1, max = 10, passoSegurar = 1)
+            AtAjuda(if (e.semRepetir) "O que já saiu fica de fora até reembaralhar." else "Cada carta volta para o baralho antes da próxima.")
             if (e.baralho == Baralho.Taro) Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Cartas invertidas", style = OdTema.tipografia.uiMedio, color = OdTema.cores.texto, modifier = Modifier.weight(1f))
                 OdInterruptor(e.invertidas, { e = e.copy(invertidas = it) })
@@ -122,6 +140,19 @@ fun TelaCartas(padding: PaddingValues) {
         if (e.historico.size > 1) AtPainel(titulo = "Já saíram") {
             e.historico.drop(1).take(15).forEach { r ->
                 Text(r.mapNotNull { s -> cartas.getOrNull(s.indice)?.let { it.nome + if (s.invertida) " (inv.)" else "" } }.joinToString(", "), style = OdTema.tipografia.ui, color = OdTema.cores.texto2)
+            }
+        }
+    }
+    ampliada?.let { s ->
+        cartas.getOrNull(s.indice)?.let { carta ->
+            Dialog(onDismissRequest = { ampliada = null }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+                BoxWithConstraints(
+                    Modifier.fillMaxSize().clickable(remember { MutableInteractionSource() }, indication = null, onClickLabel = "Fechar") { ampliada = null },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    // As cartas têm no máximo 1,8 de altura por largura (a do tarô): cabe com folga em pé ou deitado.
+                    ImagemCarta(carta, s.invertida, minOf(maxWidth * 0.88f, maxHeight * 0.9f / 1.8f))
+                }
             }
         }
     }

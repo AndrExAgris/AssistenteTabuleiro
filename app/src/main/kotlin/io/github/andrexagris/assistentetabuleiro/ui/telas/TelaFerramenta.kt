@@ -48,7 +48,7 @@ fun TelaFerramenta(f: Ferramenta) {
             Box(Modifier.fillMaxSize()) { tela.conteudo(PaddingValues()) }
         } else {
             OdTelaApp(
-                f.nome, aoVoltar = nav.voltar, toasts = toasts,
+                f.nomeNaBarra, aoVoltar = nav.voltar, toasts = toasts,
                 acoes = {
                     tela.acoes(this)
                     if (f.partida) AcaoUtilitarios()
