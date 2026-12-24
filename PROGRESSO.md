@@ -87,6 +87,11 @@ Como ver as telas: `./gradlew testDebugUnitTest --tests '*FotosTest*' -Pfotos=/p
 **Ciclo 12 (toque de verdade em todos os botões de todas as ferramentas)**
 - Nenhum botão morto. Nada a corrigir.
 
+**Ciclo 13 (todas as ferramentas com o celular deitado)**
+- Relógio de xadrez deitado: a legenda sumia atrás do número. Só isso.
+
+Encerrado a pedido do André depois do ciclo 13 (ciclos 12 e 13 só com miudezas).
+
 ## Tentado e desfeito
 
 - Chip "Todos" na votação: já existia "Todos da lista"; saiu. Teclas de 36 dp na calculadora deitada: abaixo do mínimo de

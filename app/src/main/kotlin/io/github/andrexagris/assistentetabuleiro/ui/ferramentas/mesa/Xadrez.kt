@@ -1,5 +1,6 @@
 package io.github.andrexagris.assistentetabuleiro.ui.ferramentas.mesa
 
+import androidx.compose.foundation.layout.BoxWithConstraints
 import io.github.andrexagris.assistentetabuleiro.ui.kit.AtDialogo
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.runtime.rememberUpdatedState
@@ -171,18 +172,20 @@ private fun Metade(j: Int, nome: String?, e: EstadoXadrez, agora: Long, esgotado
     val perdeu = esgotado == j
     val fundo = when { perdeu -> c.erro.cor; daVez && !e.pausado -> c.primaria.cor; else -> c.superficie }
     val texto = when { perdeu -> c.erro.sobre; daVez && !e.pausado -> c.primaria.sobre; else -> c.texto }
-    Box(
+    BoxWithConstraints(
         modifier.fillMaxWidth().padding(OdEspacos.e2).background(fundo, androidx.compose.foundation.shape.RoundedCornerShape(OdEspacos.e4))
             // Vale no encostar, como o botão de um relógio de verdade: soltar pode demorar e o tempo é de quem jogou.
             .pointerInput(Unit) { awaitEachGesture { awaitFirstDown().consume(); tocar() } }
             .semantics { role = Role.Button; onClick("Encerrar a vez") { tocar(); true } },
         contentAlignment = Alignment.Center,
     ) {
+        // Deitado, a metade é baixa: número menor, para o nome e a legenda caberem.
+        val tamanho = OdTema.tipografia.leituraDestaque.fontSize * if (maxHeight < 200.dp) 1.4f else 2.6f
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             if (nome != null) Text(nome, style = OdTema.tipografia.uiTitulo, color = texto, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
                 formatarRelogio(e.tempo(j, agora)),
-                style = OdTema.tipografia.leituraDestaque.copy(fontSize = OdTema.tipografia.leituraDestaque.fontSize * 2.6f, fontWeight = FontWeight.SemiBold),
+                style = OdTema.tipografia.leituraDestaque.copy(fontSize = tamanho, lineHeight = tamanho * 1.1f, fontWeight = FontWeight.SemiBold),
                 color = texto,
             )
             val legenda = when {
