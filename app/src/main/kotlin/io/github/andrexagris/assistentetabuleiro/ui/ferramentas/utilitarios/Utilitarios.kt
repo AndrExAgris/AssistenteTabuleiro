@@ -126,7 +126,7 @@ fun TelaQuadro() {
                     var dono: PointerId? = null
                     while (true) {
                         val ev = awaitPointerEvent()
-                        if (dono == null) dono = ev.changes.firstOrNull { it.pressed }?.id
+                        if (dono == null || ev.changes.none { it.id == dono }) dono = ev.changes.firstOrNull { it.pressed }?.id
                         val ch = ev.changes.firstOrNull { it.id == dono } ?: continue
                         val w = size.width.toFloat().coerceAtLeast(1f); val h = size.height.toFloat().coerceAtLeast(1f)
                         if (ch.pressed) {

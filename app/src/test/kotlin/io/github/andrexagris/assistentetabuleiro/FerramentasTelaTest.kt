@@ -144,4 +144,13 @@ class FerramentasTelaTest : BaseTelas() {
         foto("calculadora-comprida")
         tela.onNodeWithContentDescription("Igual").assertIsDisplayed()
     }
+
+    @Test fun numeroEnormeNaExpressaoAvisaEmVezDeFechar() {
+        Armazem.estado("dados.comuns") { io.github.andrexagris.assistentetabuleiro.ui.ferramentas.dados.EstadoDados(expressao = "d99999999999") }
+        abrir { App(PREFERENCIAS_PADRAO, {}, abrirFerramenta = "dados.comuns") }
+        tela.onNodeWithText("Rolar d99999999999").performClick()
+        tela.onNodeWithText("Um dado precisa ter de 2 a 1000 faces.").assertExists()
+        assertEquals("100d6", ExpressaoDados.adicionar("100d6", 6))
+        assertEquals("100d6+d8", ExpressaoDados.adicionar("100d6", 8))
+    }
 }

@@ -61,6 +61,13 @@ Como ver as telas: `./gradlew testDebugUnitTest --tests '*FotosTest*' -Pfotos=/p
 - Nomes pelo teclado (Concluir adiciona) em rodadas, 7 Wonders e votação; nomes repetidos não dobram pontos.
 - "+1" nos dados não apaga uma expressão incompleta; contador de 4 dígitos não encosta nos botões.
 
+**Ciclo 9 (regras, perda de dados e busca de travamentos, `MacacoTest`)**
+- Travamento: um número enorme na expressão dos dados (`d99999999999`) fechava o app. Confirmado com o código antigo.
+- O 101º toque no mesmo dado apagava a expressão. 7 Wonders: remover jogador com pontos pede confirmação.
+- Conferidas e certas: ciência e desempate do 7 Wonders, WoD, monte sem repetir, Catan, votação, turnos.
+- Busca ao acaso com 6 sementes em todas as ferramentas: achou mais um, no 7 Wonders (escolher a maravilha de quem
+  acabou de ser removido). Corrigido.
+
 ## Tentado e desfeito
 
 - Chip "Todos" na votação: já existia "Todos da lista"; saiu. Teclas de 36 dp na calculadora deitada: abaixo do mínimo de

@@ -96,6 +96,8 @@ private fun EtapaJogadores(padding: androidx.compose.foundation.layout.PaddingVa
     var editandoLista by remember { mutableStateOf(false) }
     var escolhendoMaravilha by remember { mutableStateOf<Int?>(null) }
     fun trocar(i: Int, j: JogadorSeteWonders) = mudar(e.copy(jogadores = e.jogadores.mapIndexed { k, v -> if (k == i) j else v }))
+    fun remover(i: Int) = mudar(e.copy(jogadores = e.jogadores.filterIndexed { k, _ -> k != i }))
+    var removendo by remember { mutableStateOf<Int?>(null) }
     AtColuna(padding) {
         AtAjuda("A ordem da lista é a ordem em que estão sentados. Maravilha e lado são opcionais, para quando o sorteio foi feito fora do app.")
         e.jogadores.forEachIndexed { i, j ->
@@ -104,7 +106,7 @@ private fun EtapaJogadores(padding: androidx.compose.foundation.layout.PaddingVa
                     Text("${i + 1}. ${j.nome}", style = OdTema.tipografia.uiSubtitulo, color = OdTema.cores.texto, modifier = Modifier.weight(1f))
                     OdBotaoIcone(AtIcones.ChevronUp, "Subir ${j.nome}", { mudar(e.copy(jogadores = mover(e.jogadores, i, i - 1))) }, habilitado = i > 0)
                     OdBotaoIcone(AtIcones.ChevronDown, "Descer ${j.nome}", { mudar(e.copy(jogadores = mover(e.jogadores, i, i + 1))) }, habilitado = i < e.jogadores.lastIndex)
-                    OdBotaoIcone(OdIcones.Lixeira, "Remover ${j.nome}", { mudar(e.copy(jogadores = e.jogadores.filterIndexed { k, _ -> k != i })) })
+                    OdBotaoIcone(OdIcones.Lixeira, "Remover ${j.nome}", { if (j.ficha == FichaSeteWonders()) remover(i) else removendo = i })
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2), verticalAlignment = Alignment.CenterVertically) {
                     OdBotao(j.maravilha?.nome ?: "Escolher maravilha", { escolhendoMaravilha = i }, icone = AtIcones.BuildingMonument)
@@ -128,8 +130,8 @@ private fun EtapaJogadores(padding: androidx.compose.foundation.layout.PaddingVa
         OdBotao("Editar a lista da partida", { editandoLista = true }, icone = AtIcones.Users, tipo = OdTipoBotao.Terciario)
 
         AtPainel(titulo = "Sortear maravilhas") {
-            AtAjuda("Sorteia para quem ainda não tem, sem repetir.")
-            OdSegmentado(listOf<Pair<Lado?, String>>(null to "Lado sorteado", Lado.A to "Sempre A", Lado.B to "Sempre B"), e.ladoFixo, { mudar(e.copy(ladoFixo = it)) }, Modifier.fillMaxWidth())
+            AtAjuda("Sorteia para quem ainda não tem, sem repetir. O lado pode ser sorteado ou fixo:")
+            OdSegmentado(listOf<Pair<Lado?, String>>(null to "Sortear", Lado.A to "Lado A", Lado.B to "Lado B"), e.ladoFixo, { mudar(e.copy(ladoFixo = it)) }, Modifier.fillMaxWidth())
             Row(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
                 OdBotao("Sortear", { mudar(e.copy(jogadores = SeteWonders.sortearMaravilhas(e.jogadores, e.ladoFixo, Random.Default))) }, icone = AtIcones.ArrowsShuffle, habilitado = e.jogadores.isNotEmpty())
                 OdBotao("Limpar maravilhas", { mudar(e.copy(jogadores = e.jogadores.map { it.copy(maravilha = null, lado = null) })) }, tipo = OdTipoBotao.Terciario)
@@ -138,7 +140,12 @@ private fun EtapaJogadores(padding: androidx.compose.foundation.layout.PaddingVa
         OdBotao("Ir para a pontuação", { mudar(e.copy(etapa = EtapaSeteWonders.Tabela)) }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Primario, habilitado = e.jogadores.isNotEmpty(), navega = true)
     }
     if (editandoLista) FolhaJogadores { editandoLista = false }
-    escolhendoMaravilha?.let { i ->
+    // Com pontos já digitados, um esbarrão na lixeira não pode apagar a ficha.
+    removendo?.let { i ->
+        val nome = e.jogadores.getOrNull(i)?.nome ?: return@let
+        OdDialogo("Remover $nome?", "Os pontos já digitados de $nome são apagados.", "Remover", { remover(i); removendo = null }, { removendo = null }, destrutivo = true)
+    }
+    escolhendoMaravilha?.takeIf { it in e.jogadores.indices }?.let { i -> // o jogador pode ter saído no mesmo instante
         val usadas = e.jogadores.filterIndexed { k, _ -> k != i }.mapNotNull { it.maravilha }.toSet()
         AtDialogo("Qual a maravilha de ${e.jogadores[i].nome}?", null, "Sem maravilha", {
             trocar(i, e.jogadores[i].copy(maravilha = null)); escolhendoMaravilha = null

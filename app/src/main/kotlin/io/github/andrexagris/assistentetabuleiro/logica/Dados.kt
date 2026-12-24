@@ -38,9 +38,9 @@ object ExpressaoDados {
             val m = termo.matchEntire(corpo)
             when {
                 m != null -> {
-                    val q = m.groupValues[1].ifEmpty { "1" }.toInt()
-                    val f = if (m.groupValues[2] == "%") 100 else m.groupValues[2].toInt()
-                    if (q !in 1..100) throw ErroExpressao("Use de 1 a 100 dados por termo.")
+                    val q = m.groupValues[1].ifEmpty { "1" }.toIntOrNull() ?: 0 // grande demais para um Int cai no aviso abaixo
+                    val f = if (m.groupValues[2] == "%") 100 else m.groupValues[2].toIntOrNull() ?: 0
+                    if (q !in 1..MAX_DADOS) throw ErroExpressao("Use de 1 a 100 dados por termo.")
                     if (f !in 2..1000) throw ErroExpressao("Um dado precisa ter de 2 a 1000 faces.")
                     TermoDados(q, f, sinal)
                 }
@@ -49,6 +49,8 @@ object ExpressaoDados {
             }
         }
     }
+
+    private const val MAX_DADOS = 100
 
     /** Escreve os termos de volta em notação, juntando dados iguais ("2d6+d4+3"). */
     fun escrever(termos: List<TermoDados>): String {
@@ -67,6 +69,8 @@ object ExpressaoDados {
     /** Acrescenta um dado de [faces] à expressão (tocar no d6 três vezes = 3d6). Expressão inválida recomeça. */
     fun adicionar(texto: String, faces: Int): String {
         val termos = runCatching { ler(texto) }.getOrDefault(emptyList())
+        // No limite, mais um toque não muda nada (passar dele deixaria a expressão inválida, e o toque seguinte a apagaria).
+        if (termos.filter { it.faces == faces && it.sinal > 0 }.sumOf { it.qtd } >= MAX_DADOS) return texto
         return escrever(termos + TermoDados(1, faces))
     }
 

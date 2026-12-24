@@ -25,6 +25,10 @@ import io.github.andrexagris.assistentetabuleiro.ui.ferramentas.placares.Contado
 import io.github.andrexagris.assistentetabuleiro.ui.ferramentas.placares.EstadoContadores
 import io.github.andrexagris.assistentetabuleiro.ui.ferramentas.sorteios.EstadoGenerico
 import io.github.andrexagris.assistentetabuleiro.ui.ferramentas.sorteios.TipoSorteio
+import io.github.andrexagris.assistentetabuleiro.logica.FichaSeteWonders
+import io.github.andrexagris.assistentetabuleiro.logica.JogadorSeteWonders
+import io.github.andrexagris.assistentetabuleiro.ui.ferramentas.calculadoras.EstadoSeteWonders
+import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.robolectric.annotation.Config
 
@@ -103,5 +107,23 @@ class EstadosTest : BaseTelas() {
         app("mesa.xadrez")
         tela.onNodeWithContentDescription("Tempo, acréscimo e nomes").performClick()
         tela.onNodeWithText("Salvar").assertIsDisplayed(); foto("estado-xadrez-ajustes")
+    }
+
+    @Test fun seteWondersNaoPerdeFichaPorEsbarrao() {
+        val e = Armazem.estado("calc.7wonders") { EstadoSeteWonders(listOf(JogadorSeteWonders("Ana", ficha = FichaSeteWonders(civis = 9)), JogadorSeteWonders("Bia"))) }
+        app("calc.7wonders"); foto("estado-7w-jogadores")
+        tela.onNodeWithContentDescription("Remover Bia").performClick() // sem pontos: sai direto
+        tela.onNodeWithContentDescription("Remover Ana").performClick()
+        tela.onNodeWithText("Cancelar").performClick()
+        tela.runOnIdle { assertEquals(listOf("Ana"), e.value.jogadores.map { it.nome }) }
+    }
+
+    /** Achado pelo MacacoTest: escolher a maravilha e remover o jogador no mesmo instante fechava o app. */
+    @Test fun maravilhaDeQuemAcabouDeSair() {
+        val e = Armazem.estado("calc.7wonders") { EstadoSeteWonders(listOf(JogadorSeteWonders("Ana"), JogadorSeteWonders("Bia"))) }
+        app("calc.7wonders")
+        tela.onAllNodesWithText("Escolher maravilha")[1].performScrollTo().performClick()
+        tela.runOnIdle { e.value = e.value.copy(jogadores = e.value.jogadores.take(1)) }
+        tela.onNodeWithText("Ir para a pontuação").assertExists()
     }
 }
