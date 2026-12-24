@@ -62,7 +62,21 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    testOptions { unitTests.isReturnDefaultValues = true }
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+        // Testes de tela (Robolectric): precisam dos recursos e dos assets do app.
+        unitTests.isIncludeAndroidResources = true
+        unitTests.all {
+            it.maxHeapSize = "1536m"
+            // ./gradlew testDebugUnitTest --tests '*FotosTest*' -Pfotos=/pasta grava uma imagem de cada tela.
+            val fotos = (project.findProperty("fotos") as String?).orEmpty()
+            it.inputs.property("fotos", fotos)
+            it.systemProperty("fotos", fotos)
+            it.systemProperty("robolectric.graphicsMode", "NATIVE")
+            it.systemProperty("robolectric.pixelCopyRenderMode", "hardware")
+            if (fotos.isNotEmpty()) it.systemProperty("roborazzi.test.record", "true")
+        }
+    }
     buildFeatures {
         compose = true
         buildConfig = true
@@ -86,4 +100,11 @@ dependencies {
     implementation(libs.androidx.compose.material3)
 
     testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.roborazzi.compose)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+    debugImplementation(platform(libs.androidx.compose.bom))
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
 }

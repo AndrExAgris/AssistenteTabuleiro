@@ -6,6 +6,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.activity.compose.LocalActivity
+import androidx.core.content.ContextCompat
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.Canvas
@@ -500,8 +501,8 @@ fun Pedir60Hz() {
     DisposableEffect(atividade) {
         val janela = atividade.window
         val antes = janela.attributes.preferredDisplayModeId
-        val tela = atividade.display
-        val atual = tela?.mode
+        val tela = ContextCompat.getDisplayOrDefault(atividade)
+        val atual = tela.mode
         val modo = if (atual == null) null else tela.supportedModes
             .filter { it.physicalWidth == atual.physicalWidth && it.physicalHeight == atual.physicalHeight }
             .minByOrNull { abs(it.refreshRate - 60f) }
