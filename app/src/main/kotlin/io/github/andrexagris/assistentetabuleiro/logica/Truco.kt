@@ -2,9 +2,20 @@ package io.github.andrexagris.assistentetabuleiro.logica
 
 import kotlinx.serialization.Serializable
 
-/** Valores dos botões do placar: rodada normal, truco, seis, nove e doze. */
+/** Botões do placar: mão normal, truco, seis, nove e doze. [pontos] são os do truco paulista; ver [VarianteTruco]. */
 enum class ApostaTruco(val nome: String, val pontos: Int) {
     Normal("+1", 1), Truco("Truco", 3), Seis("Seis", 6), Nove("Nove", 9), Doze("Doze", 12),
+}
+
+/**
+ * Como a mesa conta. No mineiro a mão já vale 2 e os pedidos são truco 4, seis 8, nove 10 e doze 12; nos dois a partida
+ * vai até 12. A mão especial é a de quem está a uma mão simples de ganhar: mão de onze no paulista, de dez no mineiro.
+ */
+enum class VarianteTruco(val nome: String, private val valores: List<Int>) {
+    Paulista("Paulista", listOf(1, 3, 6, 9, 12)),
+    Mineiro("Mineiro", listOf(2, 4, 8, 10, 12));
+
+    fun pontos(a: ApostaTruco) = valores[a.ordinal]
 }
 
 /**
@@ -25,6 +36,7 @@ data class PlacarTruco(
     /** Última partida terminada: a dupla que fez 12 (para o aviso). */
     val ultimaPartida: Int? = null,
     val anteriores: List<PlacarTrucoSemHistorico> = emptyList(),
+    val variante: VarianteTruco = VarianteTruco.Paulista,
 ) {
     val dupla get() = quemDa % 2
 
@@ -39,15 +51,34 @@ data class PlacarTruco(
         } else base.copy(pontos = novos)
     }
 
-    fun marcar(d: Int, aposta: ApostaTruco) = marcar(d, aposta.pontos)
+    fun marcar(d: Int, aposta: ApostaTruco) = marcar(d, variante.pontos(aposta))
 
     fun desfazer(): PlacarTruco {
         val ultimo = anteriores.lastOrNull() ?: return this
-        return ultimo.restaurar(nomes, lugares, anteriores.dropLast(1))
+        return copy(
+            pontos = ultimo.pontos, partidas = ultimo.partidas, quemDa = ultimo.quemDa, campeao = ultimo.campeao,
+            ultimaPartida = ultimo.ultimaPartida, anteriores = anteriores.dropLast(1),
+        )
     }
 
-    /** Nova melhor de 3: zera pontos e partidas e mantém os nomes e quem dá as cartas. */
-    fun novaDisputa() = PlacarTruco(nomes = nomes, lugares = lugares, quemDa = quemDa)
+    /** Nova melhor de 3: zera pontos e partidas e mantém os nomes, as regras e quem dá as cartas. Dá para desfazer. */
+    fun novaDisputa() = salvarHistorico().copy(pontos = listOf(0, 0), partidas = listOf(0, 0), campeao = null, ultimaPartida = null)
+
+    /** Acerta quem dá as cartas, sem mexer nos pontos. */
+    fun passarCartas() = copy(quemDa = (quemDa + 1) % 4)
+
+    /** Aviso da mão especial (de onze, de dez ou de ferro), ou null numa mão comum. */
+    fun maoEspecial(): String? {
+        if (campeao != null) return null
+        val limite = META - variante.pontos(ApostaTruco.Normal)
+        val quem = pontos.indices.filter { pontos[it] >= limite }
+        val nome = if (variante == VarianteTruco.Paulista) "Mão de onze" else "Mão de dez"
+        return when (quem.size) {
+            0 -> null
+            1 -> "$nome: ${nomes[quem[0]]} olha as cartas e decide se joga valendo ${variante.pontos(ApostaTruco.Truco)} ou se corre e dá ${variante.pontos(ApostaTruco.Normal)}. Ninguém pode trucar."
+            else -> "Mão de ferro: todos jogam sem ver as cartas, sem trucar, e quem ganhar leva a partida."
+        }
+    }
 
     private fun salvarHistorico() = copy(anteriores = (anteriores + PlacarTrucoSemHistorico(pontos, partidas, quemDa, campeao, ultimaPartida)).takeLast(LIMITE_HISTORICO))
 
@@ -59,7 +90,4 @@ data class PlacarTruco(
 }
 
 @Serializable
-data class PlacarTrucoSemHistorico(val pontos: List<Int>, val partidas: List<Int>, val quemDa: Int, val campeao: Int?, val ultimaPartida: Int?) {
-    fun restaurar(nomes: List<String>, lugares: List<String>, anteriores: List<PlacarTrucoSemHistorico>) =
-        PlacarTruco(nomes, lugares, pontos, partidas, quemDa, campeao, ultimaPartida, anteriores)
-}
+data class PlacarTrucoSemHistorico(val pontos: List<Int>, val partidas: List<Int>, val quemDa: Int, val campeao: Int?, val ultimaPartida: Int?)

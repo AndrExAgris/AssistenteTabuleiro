@@ -1,5 +1,11 @@
 package io.github.andrexagris.assistentetabuleiro.ui.ferramentas.calculadoras
 
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.FocusRequester
+import io.github.andrexagris.assistentetabuleiro.ui.kit.acimaDoTeclado
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -223,11 +229,13 @@ fun PontuacaoSeteWonders(padding: PaddingValues, e: EstadoSeteWonders, mudar: (E
     val escopo = rememberCoroutineScope()
     val selos = rememberLazyListState()
     var explicando by remember { mutableStateOf<PaginaSW?>(null) }
+    var focarPagina by remember { mutableStateOf<Int?>(null) }
+    val foco = LocalFocusManager.current
     LaunchedEffect(pager.currentPage) {
         if (pager.currentPage != e.pagina) mudar(e.copy(pagina = pager.currentPage))
         selos.animateScrollToItem((pager.currentPage - 1).coerceAtLeast(0))
     }
-    Column(Modifier.fillMaxSize().padding(padding)) {
+    Column(Modifier.fillMaxSize().acimaDoTeclado(padding).padding(padding)) {
         // Título.
         Row(
             Modifier.fillMaxWidth().padding(horizontal = OdMedidas.gradeMargemCompacta, vertical = OdEspacos.e2),
@@ -252,8 +260,25 @@ fun PontuacaoSeteWonders(padding: PaddingValues, e: EstadoSeteWonders, mudar: (E
             val p = paginas[k]
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = OdMedidas.gradeMargemCompacta)) {
                 CabecalhoPagina(p) { explicando = p }
+                val focos = remember(e.jogadores.size, k) { List(e.jogadores.size * p.campos.size) { FocusRequester() } }
+                // Chegou aqui pelo "próximo" do teclado: continua digitando no primeiro jogador.
+                LaunchedEffect(focarPagina, pager.settledPage) {
+                    if (focarPagina == k && pager.settledPage == k) { focos.firstOrNull()?.requestFocus(); focarPagina = null }
+                }
                 e.jogadores.forEachIndexed { i, j ->
-                    LinhaJogador(p, j.nome, j.ficha) { ficha ->
+                    LinhaJogador(
+                        p, j.nome, j.ficha, focos.drop(i * p.campos.size).take(p.campos.size),
+                        // Próximo: o mesmo campo do jogador de baixo; no último, a próxima coluna e depois a próxima página.
+                        aoAvancar = { n ->
+                            val coluna = p.campos.size
+                            val alvo = if (i < e.jogadores.lastIndex) (i + 1) * coluna + n else if (n < coluna - 1) n + 1 else -1
+                            if (alvo >= 0) focos[alvo].requestFocus()
+                            else {
+                                if (paginas[k + 1].campos.isEmpty()) foco.clearFocus() else focarPagina = k + 1
+                                escopo.launch { pager.animateScrollToPage(k + 1) }
+                            }
+                        },
+                    ) { ficha ->
                         mudar(e.copy(jogadores = e.jogadores.mapIndexed { n, x -> if (n == i) x.copy(ficha = ficha) else x }))
                     }
                     HorizontalDivider(thickness = OdMedidas.bordaFina, color = c.borda)
@@ -348,7 +373,7 @@ private fun CabecalhoPagina(p: PaginaSW, aoExplicar: () -> Unit) {
 
 /** Nome à esquerda e, à direita, a pílula com os campos da categoria (ou o total, na última página). */
 @Composable
-private fun LinhaJogador(p: PaginaSW, nome: String, ficha: FichaSeteWonders, aoMudar: (FichaSeteWonders) -> Unit) {
+private fun LinhaJogador(p: PaginaSW, nome: String, ficha: FichaSeteWonders, focos: List<FocusRequester>, aoAvancar: (Int) -> Unit, aoMudar: (FichaSeteWonders) -> Unit) {
     val c = OdTema.cores
     val pts = SeteWonders.pontuar(ficha)
     Row(Modifier.fillMaxWidth().heightIn(min = 76.dp).padding(vertical = OdEspacos.e2), verticalAlignment = Alignment.CenterVertically) {
@@ -367,12 +392,16 @@ private fun LinhaJogador(p: PaginaSW, nome: String, ficha: FichaSeteWonders, aoM
             Text(pts.total.toString(), style = OdTema.tipografia.leituraDestaque, color = c.texto)
         } else {
             val f = familia(p.categoria)
+            // Derrotas somam pontos negativos e os teclados numéricos escondem o menos.
+            p.campos.singleOrNull()?.takeIf { it.negativo }?.let { campo ->
+                OdBotao("+/−", { aoMudar(campo.gravar(ficha, -campo.ler(ficha))) }, Modifier.padding(end = OdEspacos.e2).semantics { contentDescription = "Trocar o sinal de $nome" }, tipo = OdTipoBotao.Terciario, habilitado = campo.ler(ficha) != 0)
+            }
             Row(
                 Modifier.background(c.superficieSutil, RoundedCornerShape(OdRaios.total)).padding(ESPACO_CAMPO),
                 horizontalArrangement = Arrangement.spacedBy(ESPACO_CAMPO),
             ) {
-                p.campos.forEach { campo ->
-                    CampoForma(campo.ler(ficha), campo.forma, f, campo.negativo, "${campo.nome} de $nome") { v -> aoMudar(campo.gravar(ficha, v ?: 0)) }
+                p.campos.forEachIndexed { n, campo ->
+                    CampoForma(campo.ler(ficha), campo.forma, f, campo.negativo, "${campo.nome} de $nome", Modifier.focusRequester(focos[n]), { aoAvancar(n) }) { v -> aoMudar(campo.gravar(ficha, v ?: 0)) }
                 }
             }
         }
@@ -381,7 +410,7 @@ private fun LinhaJogador(p: PaginaSW, nome: String, ficha: FichaSeteWonders, aoM
 
 /** Campo numérico no formato do símbolo, preenchido na cor da categoria. Mostra vazio para 0, para digitar direto. */
 @Composable
-private fun CampoForma(valor: Int, forma: Shape, f: OdFamilia, negativo: Boolean, descricao: String, aoMudar: (Int?) -> Unit) {
+private fun CampoForma(valor: Int, forma: Shape, f: OdFamilia, negativo: Boolean, descricao: String, modifier: Modifier, aoAvancar: () -> Unit, aoMudar: (Int?) -> Unit) {
     var texto by remember(valor) { mutableStateOf(if (valor == 0) "" else valor.toString()) }
     BasicTextField(
         value = texto,
@@ -391,10 +420,11 @@ private fun CampoForma(valor: Int, forma: Shape, f: OdFamilia, negativo: Boolean
             aoMudar(limpo.toIntOrNull())
         },
         singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = if (negativo) KeyboardType.Phone else KeyboardType.Number),
+        keyboardOptions = KeyboardOptions(keyboardType = if (negativo) KeyboardType.Phone else KeyboardType.Number, imeAction = ImeAction.Next),
+        keyboardActions = KeyboardActions(onNext = { aoAvancar() }),
         textStyle = OdTema.tipografia.uiTitulo.copy(color = f.sobre, textAlign = TextAlign.Center, fontWeight = FontWeight.Bold),
         cursorBrush = SolidColor(f.sobre),
-        modifier = Modifier.size(TAM_CAMPO).background(f.cor, forma).semantics { contentDescription = descricao },
+        modifier = modifier.size(TAM_CAMPO).background(f.cor, forma).semantics { contentDescription = descricao },
         decorationBox = { campo ->
             // No triângulo o meio visual fica mais embaixo.
             Box(Modifier.fillMaxSize().padding(top = if (forma === TRIANGULO) 12.dp else 0.dp, start = 4.dp, end = 4.dp), contentAlignment = Alignment.Center) {

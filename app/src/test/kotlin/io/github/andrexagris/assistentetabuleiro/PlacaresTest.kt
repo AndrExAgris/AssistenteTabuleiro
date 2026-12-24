@@ -69,4 +69,17 @@ class PlacaresTest {
         assertEquals(listOf(1), d.opcoesPara(0))
         assertEquals(0, d.vezDe)
     }
+
+    @Test fun trocarParticipantesMantemOsPontosDeQuemFica() {
+        val p = PlacarRodadas(participantes = listOf("Ana", "Bia", "Caio")).lancar(listOf(10, 20, 30)).lancar(listOf(1, 2, 3))
+        val q = p.comParticipantes(listOf("Caio", "Davi", "Ana"))
+        assertEquals(listOf(33, 0, 11), q.totais())
+        assertEquals(q, q.desfazer()) // as rodadas antigas têm outras colunas: não dá para voltar a elas
+        assertEquals(p, p.comParticipantes(p.participantes))
+    }
+
+    @Test fun novaPartidaDaParaDesfazer() {
+        val p = PlacarRodadas(participantes = listOf("Ana", "Bia")).lancar(listOf(10, 20))
+        assertEquals(p.rodadas, p.novaPartida().desfazer().rodadas)
+    }
 }

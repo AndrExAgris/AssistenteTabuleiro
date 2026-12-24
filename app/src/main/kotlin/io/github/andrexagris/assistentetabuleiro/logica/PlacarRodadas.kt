@@ -59,7 +59,17 @@ data class PlacarRodadas(
         if (k !in rodadas.indices) this else copy(rodadas = rodadas.mapIndexed { i, r -> if (i == k) List(n) { rodada.getOrElse(it) { 0 } } else r }, anteriores = guardar())
     fun apagar(k: Int) = if (k !in rodadas.indices) this else copy(rodadas = rodadas.filterIndexed { i, _ -> i != k }, anteriores = guardar())
     fun desfazer() = anteriores.lastOrNull()?.let { copy(rodadas = it, anteriores = anteriores.dropLast(1)) } ?: this
-    fun novaPartida() = copy(rodadas = emptyList(), anteriores = emptyList())
+
+    /** Rodadas apagadas, mesmos jogadores e regras. O Desfazer ainda traz a partida de volta. */
+    fun novaPartida() = if (rodadas.isEmpty()) this else copy(rodadas = emptyList(), anteriores = guardar())
+
+    /** Troca os participantes no meio do jogo: quem continua leva os seus pontos, quem entra começa com 0. */
+    fun comParticipantes(novos: List<String>): PlacarRodadas {
+        if (novos == participantes) return this
+        val origem = novos.map { participantes.indexOf(it) }
+        fun remontar(r: List<Int>) = origem.map { k -> r.getOrElse(k) { 0 } }
+        return copy(participantes = novos, rodadas = rodadas.map(::remontar), anteriores = emptyList())
+    }
 
     private fun guardar() = (anteriores + listOf(rodadas)).takeLast(50)
 }

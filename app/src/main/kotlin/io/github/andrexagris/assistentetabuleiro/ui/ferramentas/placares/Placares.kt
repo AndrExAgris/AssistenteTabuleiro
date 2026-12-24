@@ -1,5 +1,26 @@
 package io.github.andrexagris.assistentetabuleiro.ui.ferramentas.placares
 
+import androidx.compose.ui.text.TextStyle
+import io.github.andrexagris.assistentetabuleiro.ui.kit.acimaDoTeclado
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.runtime.snapshots.SnapshotStateList
+import androidx.compose.runtime.toMutableStateList
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.ui.text.style.TextOverflow
+import io.github.andrexagris.assistentetabuleiro.logica.VarianteTruco
+import io.github.andrexagris.opendesign.odClicavel
+import androidx.compose.ui.draw.clip
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.background
@@ -93,10 +114,8 @@ private fun ConfigRodadas(padding: PaddingValues, atual: PlacarRodadas, aoComeca
     var editandoLista by remember { mutableStateOf(false) }
     var confirmarApagar by remember { mutableStateOf(false) }
     val mesmos = nomes.toList() == atual.participantes
-    fun comecar() = aoComecar(
-        PlacarRodadas(
-            participantes = nomes.toList(),
-            rodadas = if (mesmos) atual.rodadas else emptyList(),
+    fun comecar(manterPontos: Boolean) = aoComecar(
+        (if (manterPontos) atual.comParticipantes(nomes.toList()) else PlacarRodadas(participantes = nomes.toList())).copy(
             meta = if (!modoVidas && temMeta) meta else null,
             venceMaior = venceMaior,
             vidas = if (modoVidas) maxOf(1, vidas) else null,
@@ -112,6 +131,7 @@ private fun ConfigRodadas(padding: PaddingValues, atual: PlacarRodadas, aoComeca
             }
             val fora = lista.jogadores.filter { it.nome !in nomes }
             if (fora.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
+                if (fora.size > 1) AtChip("Todos (${fora.size})", false, { nomes.addAll(fora.map { it.nome }) })
                 fora.forEach { j -> AtChip(j.nome, false, { nomes.add(j.nome) }) }
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
@@ -135,118 +155,190 @@ private fun ConfigRodadas(padding: PaddingValues, atual: PlacarRodadas, aoComeca
             }
         }
         OdBotao("Começar", {
-            if (!mesmos && atual.rodadas.isNotEmpty()) confirmarApagar = true else comecar()
+            if (!mesmos && atual.rodadas.isNotEmpty()) confirmarApagar = true else comecar(manterPontos = true)
         }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Primario, habilitado = nomes.size >= 1, navega = true)
     }
     if (editandoLista) FolhaJogadores { editandoLista = false }
     if (confirmarApagar) OdDialogo(
-        "Apagar as rodadas?",
-        "Os participantes mudaram, então as ${atual.rodadas.size} rodadas já lançadas são apagadas. Para mantê-las, volte os participantes como estavam.",
-        "Apagar e começar", { confirmarApagar = false; comecar() }, { confirmarApagar = false }, destrutivo = true,
-    )
+        "Manter os pontos já lançados?",
+        "Os participantes mudaram. Quem continua fica com os pontos das ${atual.rodadas.size} rodadas e quem entrou começa com 0.",
+        "Manter os pontos", { confirmarApagar = false; comecar(manterPontos = true) }, { confirmarApagar = false },
+    ) {
+        OdBotao("Apagar as rodadas", { confirmarApagar = false; comecar(manterPontos = false) }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Destrutivo, icone = OdIcones.Lixeira)
+    }
 }
 
-private val COL_RODADA: Dp = 44.dp
+private val COL_RODADA: Dp = 30.dp
 private val COL_PONTO: Dp = 84.dp
-private const val COLUNAS_SEM_ROLAR = 4
+private const val COLUNAS_SEM_ROLAR = 6
 
+/** "−50" com o sinal de menos de verdade, da largura do algarismo. */
+private fun pontos(v: Int) = v.toString().replace('-', '−')
+
+private val SalvarLancamento = listSaver<SnapshotStateList<TextFieldValue>, String>(
+    save = { l -> l.map { it.text } },
+    restore = { l -> l.map { TextFieldValue(it, TextRange(it.length)) }.toMutableStateList() },
+)
+
+/**
+ * A tabela da partida: nomes e totais presos em cima, a linha de lançamento e o botão presos embaixo, e só as rodadas
+ * rolam no meio. Com muitas rodadas ou com o teclado aberto, o total e o campo continuam à vista.
+ */
 @Composable
 private fun JogoRodadas(padding: PaddingValues, p: PlacarRodadas, mudar: (PlacarRodadas) -> Unit, aoConfigurar: () -> Unit) {
     val c = OdTema.cores
     var editando by remember { mutableStateOf<Int?>(null) }
     var confirmarNova by remember { mutableStateOf(false) }
-    val lancamento = remember(p.n, p.rodadas.size) { mutableStateListOf<Int?>().apply { repeat(p.n) { add(null) } } }
+    // O que foi digitado e ainda não lançado continua lá ao voltar da calculadora ou das notas.
+    val lancamento = rememberSaveable(p.n, p.rodadas.size, saver = SalvarLancamento) { List(p.n) { TextFieldValue("") }.toMutableStateList() }
     val rolagem = rememberScrollState()
+    val rolagemRodadas = rememberScrollState()
+    val focos = remember(p.n) { List(p.n) { FocusRequester() } }
+    var emFoco by remember { mutableStateOf<Int?>(null) }
     val totais = p.totais()
     val vidas = p.vidasRestantes()
     val eliminados = p.eliminados()
     val lideres = p.lideres()
     val vencedores = p.vencedores()
-    AtColuna(padding) {
-        if (vencedores != null) {
-            Row(Modifier.fillMaxWidth().background(c.primaria.fundo, RoundedCornerShape(OdRaios.painel)).padding(OdEspacos.e4), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(OdEspacos.e3)) {
-                Icon(AtIcones.Trophy, null, tint = c.primaria.texto)
-                Text(vencedores.joinToString(" e ") { p.participantes[it] } + if (vencedores.size > 1) " empataram" else " venceu", style = OdTema.tipografia.uiSubtitulo, color = c.texto)
-            }
-        }
-        // Até 4 participantes, as colunas dividem a largura da tela; com mais, têm largura fixa e a tabela rola de lado.
-        BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val colPonto = if (p.n <= COLUNAS_SEM_ROLAR) (maxWidth - COL_RODADA) / maxOf(1, p.n) else COL_PONTO
-        Column(if (p.n <= COLUNAS_SEM_ROLAR) Modifier else Modifier.horizontalScroll(rolagem)) {
-            // Cabeçalho com nomes e totais (sempre visível no topo da tabela).
-            Row(verticalAlignment = Alignment.Bottom) {
+    LaunchedEffect(p.rodadas.size) { rolagemRodadas.scrollTo(rolagemRodadas.maxValue) }
+    fun valor(j: Int) = lancamento[j].text.toIntOrNull()
+    val podeLancar = lancamento.indices.any { valor(it) != null }
+    fun lancar() { if (podeLancar) mudar(p.lancar(List(p.n) { valor(it) ?: 0 })) }
+
+    BoxWithConstraints(Modifier.fillMaxSize().acimaDoTeclado(padding).padding(padding)) {
+        // Deitado com o teclado aberto não sobra altura para prender nada: aí a tela inteira rola.
+        val rolarTudo = maxHeight < 280.dp
+        val apertado = maxHeight < 460.dp
+        val largura = maxWidth - OdMedidas.gradeMargemCompacta * 2
+        // Até 6 participantes, as colunas dividem a largura da tela; com mais, têm largura fixa e a tabela rola de lado.
+        val cabe = p.n <= COLUNAS_SEM_ROLAR
+        val colPonto = if (cabe) (largura - COL_RODADA) / maxOf(1, p.n) else COL_PONTO
+        val deLado = if (cabe) Modifier else Modifier.horizontalScroll(rolagem)
+        // Todos os números da tabela diminuem juntos quando algum não cabe na coluna.
+        val maisLongo = (totais + p.rodadas.flatten()).maxOfOrNull { pontos(it).length }?.coerceAtLeast(4) ?: 4
+        val base = OdTema.tipografia.leitura
+        val estilo = base.copy(fontSize = minOf(base.fontSize.value, (colPonto - OdEspacos.e2).value / (0.62f * maisLongo)).sp, textAlign = TextAlign.Center)
+        Column(
+            Modifier.fillMaxSize().then(if (rolarTudo) Modifier.verticalScroll(rememberScrollState()) else Modifier)
+                .padding(horizontal = OdMedidas.gradeMargemCompacta, vertical = OdEspacos.e3),
+            verticalArrangement = Arrangement.spacedBy(OdEspacos.e2),
+        ) {
+            if (vencedores != null) {
+                Row(Modifier.fillMaxWidth().background(c.primaria.fundo, RoundedCornerShape(OdRaios.painel)).padding(OdEspacos.e3), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(OdEspacos.e3)) {
+                    Icon(AtIcones.Trophy, null, tint = c.primaria.texto)
+                    Text(vencedores.joinToString(" e ") { p.participantes[it] } + if (vencedores.size > 1) " empataram" else " venceu", style = OdTema.tipografia.uiSubtitulo, color = c.texto)
+                }
+            } else if (!apertado) AtAjuda(
+                when {
+                    p.vidas != null -> "Cada um começou com ${p.vidas} vidas."
+                    p.meta != null -> "Até ${p.meta} pontos. " + if (p.venceMaior) "Vence quem tem mais." else "Vence quem tem menos."
+                    else -> if (p.venceMaior) "Vence quem tem mais pontos." else "Vence quem tem menos pontos."
+                },
+            )
+            Row(deLado, verticalAlignment = Alignment.Bottom) {
                 Text("#", style = OdTema.tipografia.uiPequeno, color = c.texto2, modifier = Modifier.width(COL_RODADA))
                 p.participantes.forEachIndexed { j, n ->
-                    Column(Modifier.width(colPonto).padding(end = OdEspacos.e1)) {
-                        Text(n, style = OdTema.tipografia.uiPequeno.copy(fontWeight = FontWeight.SemiBold), color = if (j in eliminados) c.textoDesabilitado else c.texto, maxLines = 2)
-                        val total = if (vidas != null) "${vidas[j]} vidas" else totais[j].toString()
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(total, style = OdTema.tipografia.leitura, color = if (j in lideres) c.primaria.texto else c.texto)
-                            if (j in eliminados) Text(" fora", style = OdTema.tipografia.uiPequeno, color = c.erro.texto)
-                        }
+                    Column(Modifier.width(colPonto), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                            n, style = OdTema.tipografia.uiMedio.copy(fontWeight = FontWeight.SemiBold), color = if (j in eliminados) c.textoDesabilitado else c.texto,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 2.dp),
+                        )
+                        Text(pontos(vidas?.get(j) ?: totais[j]), style = estilo.copy(fontWeight = FontWeight.Bold), color = if (j in lideres) c.primaria.texto else c.texto, maxLines = 1)
+                        if (vidas != null) Text(
+                            if (j in eliminados) "fora" else if (vidas[j] == 1) "vida" else "vidas",
+                            style = OdTema.tipografia.uiPequeno, color = if (j in eliminados) c.erro.texto else c.texto2,
+                        )
                     }
                 }
             }
-            p.rodadas.forEachIndexed { k, r ->
-                Row(
-                    Modifier.height(OdMedidas.alvoToque).clickable(role = Role.Button, onClickLabel = "Editar rodada ${k + 1}") { editando = k },
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text("${k + 1}", style = OdTema.tipografia.uiPequeno, color = c.texto2, modifier = Modifier.width(COL_RODADA))
-                    r.forEach { v -> Text(v.toString(), style = OdTema.tipografia.leitura, color = c.texto, modifier = Modifier.width(colPonto)) }
+            HorizontalDivider(thickness = OdMedidas.bordaFina, color = c.borda)
+            Column(if (rolarTudo) deLado else Modifier.weight(1f, fill = false).verticalScroll(rolagemRodadas).then(deLado)) {
+                if (p.rodadas.isEmpty()) AtAjuda("Digite os pontos da primeira rodada e toque em lançar.")
+                p.rodadas.forEachIndexed { k, r ->
+                    Row(
+                        Modifier.height(OdMedidas.alvoToque).clickable(role = Role.Button, onClickLabel = "Editar rodada ${k + 1}") { editando = k },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text("${k + 1}", style = OdTema.tipografia.uiPequeno, color = c.texto2, modifier = Modifier.width(COL_RODADA))
+                        r.forEach { v -> Text(pontos(v), style = estilo, color = c.texto, maxLines = 1, modifier = Modifier.width(colPonto)) }
+                    }
                 }
             }
-            // Linha de lançamento.
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = OdEspacos.e2)) {
+            // Linha de lançamento: o Próximo do teclado passa para o jogador seguinte e, no último, lança a rodada.
+            Row(deLado, verticalAlignment = Alignment.CenterVertically) {
                 Text("${p.rodadas.size + 1}", style = OdTema.tipografia.uiPequeno, color = c.texto2, modifier = Modifier.width(COL_RODADA))
                 repeat(p.n) { j ->
-                    CampoPonto(lancamento[j], j !in eliminados, "Pontos de ${p.participantes[j]} na rodada", colPonto) { lancamento[j] = it }
+                    val proximo = (j + 1 until p.n).firstOrNull { it !in eliminados }
+                    CampoPonto(
+                        lancamento[j], estilo, j !in eliminados, "${if (vidas != null) "Vidas perdidas" else "Pontos"} de ${p.participantes[j]} na rodada", colPonto,
+                        Modifier.focusRequester(focos[j]).onFocusChanged { if (it.isFocused) emFoco = j else if (emFoco == j) emFoco = null },
+                        ultimo = proximo == null,
+                        aoAvancar = {
+                            if (proximo != null) focos[proximo].requestFocus()
+                            else if (podeLancar) { lancar(); (0 until p.n).firstOrNull { it !in eliminados }?.let { focos[it].requestFocus() } }
+                        },
+                    ) { lancamento[j] = it }
                 }
             }
-        }
-        }
-        OdBotao(
-            if (vidas != null) "Lançar vidas perdidas" else "Lançar rodada",
-            { mudar(p.lancar(lancamento.map { it ?: 0 })) }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Primario, icone = AtIcones.Plus,
-            habilitado = lancamento.any { it != null },
-        )
-        AtAjuda("Toque numa rodada lançada para editar. Campo vazio conta como 0.")
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
-            OdBotao("Desfazer", { mudar(p.desfazer()) }, icone = AtIcones.ArrowBackUp, habilitado = p.anteriores.isNotEmpty())
-            OdBotao("Regras e jogadores", aoConfigurar, icone = OdIcones.Configuracoes, navega = true)
-            OdBotao("Nova partida", { confirmarNova = true }, icone = OdIcones.Restaurar)
+            Row(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
+                // Os teclados numéricos escondem o sinal de menos: este botão troca o sinal do campo em uso.
+                if (vidas == null) OdBotao("+/−", {
+                    val j = emFoco ?: return@OdBotao
+                    val t = lancamento[j].text.let { if (it.startsWith("-")) it.drop(1) else "-$it" }
+                    lancamento[j] = TextFieldValue(t, TextRange(t.length))
+                }, Modifier.semantics { contentDescription = "Trocar o sinal" }, habilitado = emFoco != null)
+                OdBotao(
+                    if (vidas != null) "Lançar vidas perdidas" else "Lançar rodada", { lancar() }, Modifier.weight(1f),
+                    tipo = OdTipoBotao.Primario, icone = AtIcones.Plus, habilitado = podeLancar,
+                )
+            }
+            if (!apertado) {
+                AtAjuda("Toque numa rodada lançada para editar. Campo vazio conta como 0.")
+                Row(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e1)) {
+                    OdBotao("Desfazer", { mudar(p.desfazer()) }, icone = AtIcones.ArrowBackUp, tipo = OdTipoBotao.Terciario, habilitado = p.anteriores.isNotEmpty())
+                    OdBotao("Regras", aoConfigurar, icone = OdIcones.Configuracoes, tipo = OdTipoBotao.Terciario, navega = true)
+                    OdBotao("Nova", { confirmarNova = true }, icone = OdIcones.Restaurar, tipo = OdTipoBotao.Terciario, habilitado = p.rodadas.isNotEmpty())
+                }
+            }
         }
     }
     editando?.let { k ->
         val valores = remember(k) { mutableStateListOf<Int?>().apply { addAll(p.rodadas[k]) } }
-        OdDialogo("Editar a rodada ${k + 1}?", null, "Salvar", { mudar(p.editar(k, valores.map { it ?: 0 })); editando = null }, { editando = null }) {
+        OdDialogo("Editar a rodada ${k + 1}", null, "Salvar", { mudar(p.editar(k, valores.map { it ?: 0 })); editando = null }, { editando = null }) {
+            Column(Modifier.heightIn(max = 300.dp).verticalScroll(rememberScrollState())) {
             p.participantes.forEachIndexed { j, n -> AtCampoNumero(valores[j], { valores[j] = it }, n, Modifier.fillMaxWidth().padding(bottom = OdEspacos.e1), negativo = true) }
+            }
             OdBotao("Apagar a rodada", { mudar(p.apagar(k)); editando = null }, tipo = OdTipoBotao.Destrutivo, icone = OdIcones.Lixeira)
         }
     }
     if (confirmarNova) OdDialogo(
-        "Começar uma nova partida?", "As rodadas são apagadas. Jogadores e regras continuam.", "Nova partida",
+        "Começar uma nova partida?", "As rodadas são apagadas; jogadores e regras continuam. O Desfazer traz a partida de volta.", "Nova partida",
         { mudar(p.novaPartida()); confirmarNova = false }, { confirmarNova = false }, icone = OdIcones.Restaurar,
     )
 }
 
 @Composable
-private fun CampoPonto(valor: Int?, habilitado: Boolean, descricao: String, largura: Dp, aoMudar: (Int?) -> Unit) {
+private fun CampoPonto(
+    valor: TextFieldValue, estilo: TextStyle, habilitado: Boolean, descricao: String, largura: Dp, modifier: Modifier, ultimo: Boolean,
+    aoAvancar: () -> Unit, aoMudar: (TextFieldValue) -> Unit,
+) {
     val c = OdTema.cores
-    var texto by remember(valor == null) { mutableStateOf(valor?.toString() ?: "") }
     val forma = RoundedCornerShape(OdRaios.controle)
+    var foco by remember { mutableStateOf(false) }
     BasicTextField(
-        value = texto,
+        value = valor,
         onValueChange = { n ->
-            val limpo = n.replace('−', '-').filterIndexed { i, ch -> ch.isDigit() || (ch == '-' && i == 0) }.take(6)
-            texto = limpo; aoMudar(limpo.toIntOrNull())
+            val limpo = n.text.replace('−', '-').filterIndexed { i, ch -> ch.isDigit() || (ch == '-' && i == 0) }.take(6)
+            aoMudar(if (limpo == n.text) n else TextFieldValue(limpo, TextRange(minOf(n.selection.end, limpo.length))))
         },
         enabled = habilitado, singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-        textStyle = OdTema.tipografia.leitura.copy(color = if (habilitado) c.texto else c.textoDesabilitado, textAlign = TextAlign.Center),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone, imeAction = if (ultimo) ImeAction.Done else ImeAction.Next),
+        keyboardActions = KeyboardActions(onNext = { aoAvancar() }, onDone = { aoAvancar() }),
+        textStyle = estilo.copy(color = if (habilitado) c.texto else c.textoDesabilitado, textAlign = TextAlign.Center),
         cursorBrush = SolidColor(c.primaria.cor),
-        modifier = Modifier.padding(end = OdEspacos.e1).width(largura - OdEspacos.e1).height(52.dp)
-            .background(c.superficieSutil, forma).border(OdMedidas.bordaFina, c.bordaControle, forma).semantics { contentDescription = descricao },
+        modifier = modifier.onFocusChanged { foco = it.isFocused }.padding(horizontal = 2.dp).width(largura - 4.dp).height(52.dp)
+            .background(c.superficieSutil, forma).border(if (foco) 2.dp else OdMedidas.bordaFina, if (foco) c.primaria.cor else c.bordaControle, forma)
+            .semantics { contentDescription = descricao },
         decorationBox = { campo -> Box(contentAlignment = Alignment.Center) { campo() } },
     )
 }
@@ -271,12 +363,23 @@ fun TelaPlacarTruco(padding: PaddingValues) {
             OdBotao("Nova melhor de 3", { p = p.novaDisputa() }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Primario, icone = OdIcones.Restaurar)
         }
         if (p.campeao == null) p.ultimaPartida?.let { d ->
-            AtAjuda("${p.nomes[d]} fez 12 e ganhou a partida. Placar zerado para a próxima.")
+            AtAjuda("${p.nomes[d]} fez 12 e ganhou a partida. Placar zerado para a próxima. Se foi engano, toque em Desfazer.")
+        }
+        p.maoEspecial()?.let { aviso ->
+            Row(Modifier.fillMaxWidth().background(c.aviso.fundo, RoundedCornerShape(OdRaios.painel)).padding(OdEspacos.e3), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(OdEspacos.e3)) {
+                Icon(OdIcones.Aviso, null, tint = c.aviso.texto)
+                Text(aviso, style = OdTema.tipografia.uiMedio, color = c.texto)
+            }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(OdEspacos.e3)) {
-            repeat(2) { d -> LadoTruco(p, d, Modifier.weight(1f)) { pts -> p = p.marcar(d, pts) } }
+            repeat(2) { d -> LadoTruco(p, d, Modifier.weight(1f)) { a -> p = p.marcar(d, a) } }
         }
-        AtPainel {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
+            OdBotao("Desfazer", { p = p.desfazer() }, icone = AtIcones.ArrowBackUp, habilitado = p.anteriores.isNotEmpty())
+            OdBotao("Ajustes", { editandoNomes = true }, icone = AtIcones.Pencil)
+            OdBotao("Zerar", { confirmarZerar = true }, icone = OdIcones.Restaurar)
+        }
+        AtPainel(Modifier.clip(RoundedCornerShape(OdRaios.painel)).odClicavel({ p = p.passarCartas() }, rotulo = "Passar para o próximo")) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(OdEspacos.e3)) {
                 Icon(AtIcones.PlayCard, null, tint = c.secundaria.texto)
                 Column(Modifier.weight(1f)) {
@@ -284,28 +387,27 @@ fun TelaPlacarTruco(padding: PaddingValues) {
                     Text("${p.lugares[p.quemDa]} (${p.nomes[p.dupla]})", style = OdTema.tipografia.uiMedio, color = c.texto)
                 }
             }
-            AtAjuda("Avança a cada mão marcada.")
-        }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
-            OdBotao("Desfazer", { p = p.desfazer() }, icone = AtIcones.ArrowBackUp, habilitado = p.anteriores.isNotEmpty())
-            OdBotao("Nomes", { editandoNomes = true }, icone = AtIcones.Pencil)
-            OdBotao("Zerar", { confirmarZerar = true }, icone = OdIcones.Restaurar)
+            AtAjuda("Avança a cada mão marcada. Toque para acertar.")
         }
     }
     if (confirmarZerar) OdDialogo(
-        "Zerar o placar?", "Os pontos e as partidas vencidas voltam a zero, sem como desfazer.", "Zerar",
-        { p = p.novaDisputa(); confirmarZerar = false }, { confirmarZerar = false }, destrutivo = true, icone = OdIcones.Restaurar,
+        "Zerar o placar?", "Os pontos e as partidas vencidas voltam a zero. O Desfazer traz de volta.", "Zerar",
+        { p = p.novaDisputa(); confirmarZerar = false }, { confirmarZerar = false }, icone = OdIcones.Restaurar,
     )
     if (editandoNomes) {
         val nomes = remember { mutableStateListOf<String>().apply { addAll(p.nomes) } }
         val lugares = remember { mutableStateListOf<String>().apply { addAll(p.lugares) } }
-        OdDialogo("Quais os nomes das duplas?", "Os lugares seguem a ordem da mesa: um de cada dupla, alternando.", "Salvar", {
-            p = p.copy(nomes = nomes.map { it.ifBlank { "Dupla" } }, lugares = lugares.map { it.ifBlank { "Jogador" } }); editandoNomes = false
+        var variante by remember { mutableStateOf(p.variante) }
+        OdDialogo("Nomes e regras", null, "Salvar", {
+            p = p.copy(variante = variante, nomes = nomes.map { it.ifBlank { "Dupla" } }, lugares = lugares.map { it.ifBlank { "Jogador" } }); editandoNomes = false
         }, { editandoNomes = false }) {
             Column(Modifier.height(360.dp).fillMaxWidth().padding(bottom = OdEspacos.e2)) {
                 Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(OdEspacos.e1)) {
+                    OdSegmentado(VarianteTruco.entries.map { it to it.nome }, variante, { variante = it }, Modifier.fillMaxWidth())
+                    AtAjuda("A mão vale " + ApostaTruco.entries.joinToString(", ") { variante.pontos(it).toString() } + ". A partida vai até 12.")
                     AtCampoTexto(nomes[0], { nomes[0] = it }, "Primeira dupla")
                     AtCampoTexto(nomes[1], { nomes[1] = it }, "Segunda dupla")
+                    AtAjuda("Os lugares seguem a ordem da mesa: um de cada dupla, alternando.", Modifier.padding(top = OdEspacos.e2))
                     lugares.indices.forEach { k -> AtCampoTexto(lugares[k], { lugares[k] = it }, "Lugar ${k + 1} (${if (k % 2 == 0) "primeira" else "segunda"} dupla)") }
                 }
             }
@@ -314,15 +416,23 @@ fun TelaPlacarTruco(padding: PaddingValues) {
 }
 
 @Composable
-private fun LadoTruco(p: PlacarTruco, d: Int, modifier: Modifier, aoMarcar: (Int) -> Unit) {
+private fun LadoTruco(p: PlacarTruco, d: Int, modifier: Modifier, aoMarcar: (ApostaTruco) -> Unit) {
     val c = OdTema.cores
     val forma = RoundedCornerShape(OdRaios.painel)
     Column(
         modifier.background(c.superficie, forma).padding(OdEspacos.e3),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(OdEspacos.e2),
     ) {
-        Text(p.nomes[d], style = OdTema.tipografia.uiSubtitulo, color = c.texto, maxLines = 1)
-        Text(p.pontos[d].toString(), style = OdTema.tipografia.leituraDestaque.copy(fontSize = OdTema.tipografia.leituraDestaque.fontSize * 1.6f), color = c.texto)
+        // O número inteiro também marca a mão simples: é o alvo maior e o lance mais comum.
+        Column(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(OdRaios.controle))
+                .odClicavel({ aoMarcar(ApostaTruco.Normal) }, habilitado = p.campeao == null, rotulo = "Mais ${p.variante.pontos(ApostaTruco.Normal)} para ${p.nomes[d]}"),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(p.nomes[d], style = OdTema.tipografia.uiTitulo, color = c.texto, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            val tamanho = OdTema.tipografia.leituraDestaque.fontSize * 2.2f
+            Text(p.pontos[d].toString(), style = OdTema.tipografia.leituraDestaque.copy(fontSize = tamanho, lineHeight = tamanho * 1.1f), color = c.texto)
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e1), verticalAlignment = Alignment.CenterVertically) {
             Text("Partidas", style = OdTema.tipografia.uiPequeno, color = c.texto2)
             repeat(PlacarTruco.PARTIDAS_PARA_VENCER) { k ->
@@ -332,8 +442,9 @@ private fun LadoTruco(p: PlacarTruco, d: Int, modifier: Modifier, aoMarcar: (Int
             Text("${p.partidas[d]}", style = OdTema.tipografia.uiPequeno, color = c.texto2, modifier = Modifier.semantics { contentDescription = "${p.partidas[d]} partidas vencidas" })
         }
         ApostaTruco.entries.forEach { a ->
+            val vale = p.variante.pontos(a)
             OdBotao(
-                if (a == ApostaTruco.Normal) "+1" else "${a.nome} (${a.pontos})", { aoMarcar(a.pontos) }, Modifier.fillMaxWidth(),
+                if (a == ApostaTruco.Normal) "+$vale" else "${a.nome} ($vale)", { aoMarcar(a) }, Modifier.fillMaxWidth(),
                 tipo = if (a == ApostaTruco.Normal) OdTipoBotao.Primario else OdTipoBotao.Secundario, habilitado = p.campeao == null,
             )
         }

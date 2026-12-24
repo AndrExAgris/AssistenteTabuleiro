@@ -12,6 +12,10 @@ import io.github.andrexagris.assistentetabuleiro.logica.PlacarTruco
 import io.github.andrexagris.assistentetabuleiro.ui.App
 import io.github.andrexagris.assistentetabuleiro.ui.ferramentas.magic.CHAVE_MAGIC
 import io.github.andrexagris.assistentetabuleiro.ui.ferramentas.placares.EstadoRodadas
+import io.github.andrexagris.assistentetabuleiro.logica.FichaSeteWonders
+import io.github.andrexagris.assistentetabuleiro.logica.JogadorSeteWonders
+import io.github.andrexagris.assistentetabuleiro.ui.ferramentas.calculadoras.EstadoSeteWonders
+import io.github.andrexagris.assistentetabuleiro.ui.ferramentas.calculadoras.EtapaSeteWonders
 import org.junit.Test
 
 /** Abre cada ferramenta de verdade, no tamanho do A24, no estado em que ela aparece na primeira vez e no meio do uso. */
@@ -56,5 +60,29 @@ class FotosTest : BaseTelas() {
     @Test fun trucoNoMeio() {
         Armazem.estado("placar.truco") { PlacarTruco().marcar(0, 12).marcar(1, 3).marcar(0, 6).marcar(0, 3).marcar(1, 6) }
         ferramenta("placar.truco", "-meio")
+    }
+
+    @Test fun trucoMaoDeOnze() {
+        Armazem.estado("placar.truco") { PlacarTruco().marcar(0, 11).marcar(1, 3) }
+        ferramenta("placar.truco", "-onze")
+    }
+
+    @Test fun rodadasMuitas() {
+        val nomes = listOf("Ana", "Bernardo", "Caio", "Davi", "Eva", "Fábio")
+        Armazem.estado("placar.rodadas") {
+            EstadoRodadas((1..14).fold(PlacarRodadas(nomes, vidas = 40)) { p, k -> p.lancar(listOf(k % 3, 1, 2, 0, 3, 1)) }, configurando = false)
+        }
+        ferramenta("placar.rodadas", "-muitas")
+    }
+
+    @Test fun seteWondersMilitar() {
+        val fichas = listOf(FichaSeteWonders(militar = 18, moedas = 7, maravilha = 10, civis = 14, tabuas = 3, curingas = 1), FichaSeteWonders(militar = -6, moedas = 22, guildas = 9, compassos = 2), FichaSeteWonders(militar = 1, comercio = 5))
+        val base = EstadoSeteWonders(jogadores = listOf("Ana", "Bernardo", "Caio").mapIndexed { i, n -> JogadorSeteWonders(n, ficha = fichas[i]) }, etapa = EtapaSeteWonders.Tabela)
+        val estado = Armazem.estado("calc.7wonders") { base }
+        ferramenta("calc.7wonders", "-militar")
+        tela.runOnIdle { estado.value = base.copy(etapa = EtapaSeteWonders.Resultado) }
+        foto("calc.7wonders-resultado")
+        tela.runOnIdle { estado.value = base.copy(etapa = EtapaSeteWonders.Tabela, pagina = 6) }
+        foto("calc.7wonders-ciencia")
     }
 }

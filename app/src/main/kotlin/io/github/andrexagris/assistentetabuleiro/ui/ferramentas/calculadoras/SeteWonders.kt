@@ -119,6 +119,7 @@ private fun EtapaJogadores(padding: androidx.compose.foundation.layout.PaddingVa
         if (fora.isNotEmpty()) {
             AtAjuda("Da lista de jogadores da partida:")
             FlowRow(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
+                if (fora.size > 1 && e.jogadores.size + fora.size <= 7) AtChip("Todos (${fora.size})", false, { mudar(e.copy(jogadores = e.jogadores + fora.map { JogadorSeteWonders(it.nome) })) })
                 fora.forEach { lj -> AtChip(lj.nome, false, { if (e.jogadores.size < 7) mudar(e.copy(jogadores = e.jogadores + JogadorSeteWonders(lj.nome))) }) }
             }
         }
@@ -170,6 +171,7 @@ private fun EtapaResultado(padding: androidx.compose.foundation.layout.PaddingVa
     val ranking = SeteWonders.ranking(fichas)
     val porCategoria = SeteWonders.vencedoresPorCategoria(fichas)
     var explicando by remember { mutableStateOf<Pair<Int, Categoria>?>(null) }
+    var confirmarNova by remember { mutableStateOf(false) }
     AtColuna(padding) {
         val vencedores = ranking.filter { it.vencedor }
         val titulo = if (vencedores.size > 1) "Vitória dividida: " + vencedores.joinToString(" e ") { e.jogadores[it.indice].nome }
@@ -227,11 +229,16 @@ private fun EtapaResultado(padding: androidx.compose.foundation.layout.PaddingVa
         AtAjuda("Toque num número para ver como foi calculado. A estrela marca quem ganhou a categoria.")
         Row(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
             OdBotao("Editar valores", { mudar(e.copy(etapa = EtapaSeteWonders.Tabela)) }, icone = AtIcones.Pencil)
-            OdBotao("Nova partida", {
-                mudar(e.copy(jogadores = e.jogadores.map { it.copy(ficha = FichaSeteWonders(), maravilha = null, lado = null) }, etapa = EtapaSeteWonders.Jogadores))
-            }, Modifier.weight(1f), tipo = OdTipoBotao.Primario, icone = OdIcones.Restaurar)
+            OdBotao("Nova partida", { confirmarNova = true }, Modifier.weight(1f), tipo = OdTipoBotao.Primario, icone = OdIcones.Restaurar)
         }
     }
+    if (confirmarNova) OdDialogo(
+        "Começar uma nova partida?", "Os pontos e as maravilhas desta partida são apagados. Os jogadores continuam.", "Nova partida",
+        {
+            confirmarNova = false
+            mudar(e.copy(jogadores = e.jogadores.map { it.copy(ficha = FichaSeteWonders(), maravilha = null, lado = null) }, etapa = EtapaSeteWonders.Jogadores, pagina = 0))
+        }, { confirmarNova = false }, icone = OdIcones.Restaurar,
+    )
 }
 
 /** Pílula de uma categoria: nome, pontos e estrela se ganhou. Tocar mostra a explicação. */
