@@ -348,23 +348,26 @@ private fun BlocoJogador(
         }
         // Nome centralizado no topo. Se o botão central cai no meio da borda de cima deste bloco, o nome desce.
         TextoContornado(
-            j.nome, OdTema.tipografia.uiMedio.copy(fontWeight = FontWeight.SemiBold), texto, contorno,
+            // Bloco estreito (mesas de 5 e 6): letra menor, para "Jogador 1" não virar "Joga…".
+            j.nome, (if (maxWidth < 260.dp) OdTema.tipografia.uiPequeno else OdTema.tipografia.uiMedio).copy(fontWeight = FontWeight.SemiBold), texto, contorno,
             maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
             modifier = Modifier.align(Alignment.TopCenter)
                 .padding(top = if (botaoNoTopo) TAMANHO_BOTAO_CENTRAL / 2 + 2.dp else OdEspacos.e1)
-                .widthIn(max = maxWidth - 120.dp)
+                .widthIn(max = maxWidth - LARGURA_LADO * 2)
                 .clickable(role = Role.Button, onClickLabel = "Editar perfil de ${j.nome}") { aoAbrirPainel(PainelBloco.Perfil) }
-                .padding(vertical = 4.dp, horizontal = OdEspacos.e2),
+                .padding(vertical = 4.dp, horizontal = if (maxWidth < 260.dp) 0.dp else OdEspacos.e2),
         )
         // Lado esquerdo, no meio da altura: taxa e dano de comandante (só no Commander), compactos.
         if (partida.formato.comandante) {
+            // Bloco baixo (celular menor que o A24): sem afastamento e com número menor, para o dano não sair pela borda.
+            val baixo = maxHeight < 145.dp
             Column(
                 Modifier.align(Alignment.CenterStart).padding(start = 2.dp).width(LARGURA_LADO),
-                verticalArrangement = Arrangement.spacedBy(AFASTAMENTO_LADO),
+                verticalArrangement = Arrangement.spacedBy(if (baixo) 0.dp else AFASTAMENTO_LADO),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 BotaoLado(
-                    AtIcones.ReceiptTax, if (j.taxa > 0) "+${j.taxa}" else "0", texto, contorno, tamanhoIcone = ICONE_TAXA, valorEmCima = true, valorGrande = true, modifier =
+                    AtIcones.ReceiptTax, if (j.taxa > 0) "+${j.taxa}" else "0", texto, contorno, tamanhoIcone = ICONE_TAXA, valorEmCima = true, valorGrande = !baixo, modifier =
                     Modifier.toqueSegurar(
                         "Taxa de comandante: ${j.taxa}. Tocar registra um lançamento; segurar desfaz um.",
                         aoTocar = { mudar { it.mudarLancamentos(i, 1) } },
@@ -373,7 +376,7 @@ private fun BlocoJogador(
                 )
                 val maior = j.dano.values.maxOfOrNull { it.maior } ?: 0
                 BotaoLado(
-                    AtIcones.Sword, maior.toString(), texto, contorno, tamanhoIcone = ICONE_DANO, valorGrande = true,
+                    AtIcones.Sword, maior.toString(), texto, contorno, tamanhoIcone = ICONE_DANO, valorGrande = !baixo,
                     modifier = Modifier.clickable(role = Role.Button, onClickLabel = "Dano de comandante") { aoAbrirPainel(PainelBloco.Dano) },
                     descricao = "Dano de comandante em ${j.nome}: maior $maior",
                 )

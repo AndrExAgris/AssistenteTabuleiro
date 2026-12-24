@@ -165,7 +165,7 @@ fun EscolhaMoeda(atual: TipoMoeda, aoEscolher: (TipoMoeda) -> Unit) {
                     .background(if (escolhida) c.primaria.fundo else c.superficieSutil, forma)
                     .border(if (escolhida) 2.dp else OdMedidas.bordaFina, if (escolhida) c.primaria.cor else c.bordaControle, forma)
                     .selectable(escolhida, role = Role.RadioButton, onClick = { aoEscolher(t) })
-                    .padding(OdEspacos.e2),
+                    .padding(vertical = OdEspacos.e2, horizontal = 2.dp),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(OdEspacos.e1),
             ) {
                 FaceMoeda(t, true, Modifier.size(52.dp))

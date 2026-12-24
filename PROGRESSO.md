@@ -68,6 +68,12 @@ Como ver as telas: `./gradlew testDebugUnitTest --tests '*FotosTest*' -Pfotos=/p
 - Busca ao acaso com 6 sementes em todas as ferramentas: achou mais um, no 7 Wonders (escolher a maravilha de quem
   acabou de ser removido). Corrigido.
 
+**Ciclo 10 (auditoria automática de textos cortados e alvos de toque, `AuditoriaTest` e `EstadosTest`)**
+- Magic com 5 e 6 jogadores: o nome virava "Joga…"; em bloco estreito usa letra menor e aparece inteiro. Vida e ícones iguais.
+- Magic em celular menor que o A24: o dano de comandante saía pela borda do bloco.
+- Textos cortados com letra grande em 7 Wonders, Catan, Detetive, Moeda, Dados e WoD; "=" da calculadora; Mínimo/Máximo dos contadores.
+- Alvos de toque: nenhum menor que 48 dp na tela inicial de cada ferramenta nem nas telas em jogo testadas.
+
 ## Tentado e desfeito
 
 - Chip "Todos" na votação: já existia "Todos da lista"; saiu. Teclas de 36 dp na calculadora deitada: abaixo do mínimo de

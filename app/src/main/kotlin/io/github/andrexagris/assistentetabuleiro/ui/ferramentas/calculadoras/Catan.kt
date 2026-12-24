@@ -107,7 +107,7 @@ fun TelaCatan(padding: PaddingValues) {
                 { v -> gerar(estado.copy(versao = v)) }, Modifier.fillMaxWidth(),
             )
             OdSegmentado(
-                listOf(true to "Deserto no centro", false to "Em qualquer lugar"), estado.desertoNoCentro,
+                listOf(true to "Deserto no centro", false to "Sorteado"), estado.desertoNoCentro,
                 { c -> gerar(estado.copy(desertoNoCentro = c)) }, Modifier.fillMaxWidth(),
             )
             estado.tabuleiro?.let { DesenhoTabuleiro(it, imagens) }

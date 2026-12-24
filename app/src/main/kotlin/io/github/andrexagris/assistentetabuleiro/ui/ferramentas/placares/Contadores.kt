@@ -180,8 +180,8 @@ private fun CamposContador(c: ContadorLivre, mostrarCor: Boolean, mudar: (Contad
         }
         AtCampoNumero(c.inicial, { mudar(c.copy(inicial = it ?: 0)) }, "Valor inicial", Modifier.fillMaxWidth(), negativo = true)
         Row(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
-            AtCampoNumero(c.min, { mudar(c.copy(min = it)) }, "Mínimo (opcional)", Modifier.weight(1f), negativo = true)
-            AtCampoNumero(c.max, { mudar(c.copy(max = it)) }, "Máximo (opcional)", Modifier.weight(1f), negativo = true)
+            AtCampoNumero(c.min, { mudar(c.copy(min = it)) }, "Mínimo", Modifier.weight(1f), negativo = true)
+            AtCampoNumero(c.max, { mudar(c.copy(max = it)) }, "Máximo", Modifier.weight(1f), negativo = true)
         }
     }
 }

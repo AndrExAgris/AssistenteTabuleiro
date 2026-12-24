@@ -91,7 +91,7 @@ fun TelaDetetive(padding: PaddingValues) {
         }
         Row(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
             OdBotao(if (editandoNomes) "Pronto" else "Editar nomes", { editandoNomes = !editandoNomes }, icone = if (editandoNomes) OdIcones.Marca else AtIcones.Pencil)
-            OdBotao("Limpar ficha", { limpando = true }, Modifier.weight(1f), tipo = OdTipoBotao.Primario, icone = OdIcones.Restaurar)
+            OdBotao("Limpar", { limpando = true }, Modifier.weight(1f), tipo = OdTipoBotao.Primario, icone = OdIcones.Restaurar)
         }
     }
     if (limpando) {

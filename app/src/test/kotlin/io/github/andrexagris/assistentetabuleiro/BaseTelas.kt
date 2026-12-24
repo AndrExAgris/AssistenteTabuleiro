@@ -3,6 +3,12 @@ package io.github.andrexagris.assistentetabuleiro
 import android.app.Application
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureScreenRoboImage
@@ -44,8 +50,37 @@ abstract class BaseTelas {
         tela.setContent { OpenDesignTema(PREFERENCIAS_PADRAO) { conteudo() } }
     }
 
+    private fun nome(n: SemanticsNode) = (n.config.getOrNull(SemanticsProperties.ContentDescription) ?: n.config.getOrNull(SemanticsProperties.Text)?.map { it.text }).toString().take(50)
+
+    /** `hasVisualOverflow` acusa diferenças de arredondamento; aqui, só o que falta de verdade. */
+    private fun cortado(t: TextLayoutResult): Boolean {
+        val p = t.multiParagraph
+        return p.didExceedMaxLines || p.height > t.size.height + 2 || (0 until p.lineCount).any { t.isLineEllipsized(it) || p.getLineRight(it) - p.getLineLeft(it) > t.size.width + 2 }
+    }
+
+    /** Textos cortados e alvos de toque menores que 48 dp na tela como está agora. */
+    fun problemasDeLayout(): List<String> {
+        val r = mutableListOf<String>()
+        val d = tela.density.density
+        val textos = tela.onAllNodes(SemanticsMatcher("texto") { SemanticsActions.GetTextLayoutResult in it.config }, useUnmergedTree = true).fetchSemanticsNodes(false)
+        val alvos = tela.onAllNodes(SemanticsMatcher("toque") { SemanticsActions.OnClick in it.config && SemanticsActions.SetText !in it.config }).fetchSemanticsNodes(false)
+        tela.runOnUiThread {
+            textos.forEach { n ->
+                val l = mutableListOf<TextLayoutResult>(); n.config[SemanticsActions.GetTextLayoutResult].action?.invoke(l)
+                l.firstOrNull()?.let { if (cortado(it)) r += "texto cortado ${nome(n)}" }
+            }
+            alvos.forEach { n ->
+                val b = n.touchBoundsInRoot
+                // Só o que está inteiro na tela: item de lista pela metade mede menos.
+                val inteiro = b.top > 0 && b.left > 0 && b.right < tela.activity.window.decorView.width && b.bottom < tela.activity.window.decorView.height - 80 * d
+                if (inteiro && (b.width / d < 47f || b.height / d < 47f)) r += "alvo ${(b.width / d).toInt()}x${(b.height / d).toInt()} ${nome(n)}"
+            }
+        }
+        return r.distinct()
+    }
+
     /** Grava a tela em -Pfotos=<pasta>; sem a opção, só confere que a tela desenha. */
-    fun foto(nome: String) {
+    open fun foto(nome: String) {
         if (tela.mainClock.autoAdvance) tela.waitForIdle()
         fotoSemEsperar(nome)
     }

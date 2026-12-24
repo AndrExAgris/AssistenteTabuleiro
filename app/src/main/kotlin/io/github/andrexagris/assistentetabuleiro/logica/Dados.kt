@@ -8,7 +8,7 @@ import kotlin.random.Random
 data class TermoDados(val qtd: Int, val faces: Int, val sinal: Int = 1)
 
 /** Descartar os menores ou os maiores da rolagem (ex.: 4d6 tirando o menor). */
-enum class Descarte(val nome: String) { Nenhum("Nenhum"), Menor("Tirar o menor"), Maior("Tirar o maior") }
+enum class Descarte(val nome: String) { Nenhum("Nenhum"), Menor("O menor"), Maior("O maior") }
 
 @Serializable
 data class DadoRolado(val faces: Int, val valor: Int, val sinal: Int = 1, val descartado: Boolean = false)
@@ -108,7 +108,7 @@ object ExpressaoDados {
 /** Tipo de rolagem: cada um traz o seu padrão para o 10 e para o 1. */
 enum class RolagemWod(val nome: String, val dezRolaDeNovo: Boolean, val umTiraSucesso: Boolean) {
     Acao("Ação", dezRolaDeNovo = true, umTiraSucesso = true),
-    Dano("Dano ou absorção", dezRolaDeNovo = false, umTiraSucesso = false),
+    Dano("Dano", dezRolaDeNovo = false, umTiraSucesso = false),
 }
 
 enum class TipoWod(val nome: String) {

@@ -28,6 +28,7 @@ import io.github.andrexagris.assistentetabuleiro.ui.ferramentas.sorteios.TipoSor
 import io.github.andrexagris.assistentetabuleiro.logica.FichaSeteWonders
 import io.github.andrexagris.assistentetabuleiro.logica.JogadorSeteWonders
 import io.github.andrexagris.assistentetabuleiro.ui.ferramentas.calculadoras.EstadoSeteWonders
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.robolectric.annotation.Config
@@ -36,6 +37,13 @@ import org.robolectric.annotation.Config
 @Config(qualifiers = "w360dp-h640dp-xhdpi")
 class EstadosTest : BaseTelas() {
     private fun app(id: String?) = abrir { App(PREFERENCIAS_PADRAO, {}, abrirFerramenta = id) }
+
+    private val achados = mutableListOf<String>()
+
+    /** Cada foto também passa pela auditoria de textos e alvos. */
+    override fun foto(nome: String) { super.foto(nome); achados += problemasDeLayout().map { "$nome: $it" } }
+
+    @After fun nadaCortado() = assertEquals("", achados.joinToString("\n"))
 
     @Test fun contadores() {
         jogadores("Ana", "Bernardo")
@@ -125,5 +133,12 @@ class EstadosTest : BaseTelas() {
         tela.onAllNodesWithText("Escolher maravilha")[1].performScrollTo().performClick()
         tela.runOnIdle { e.value = e.value.copy(jogadores = e.value.jogadores.take(1)) }
         tela.onNodeWithText("Ir para a pontuação").assertExists()
+    }
+
+    @Config(qualifiers = TELA_A24)
+    @Test fun magicCheioNoA24() {
+        val p = Armazem.estado(CHAVE_MAGIC) { PartidaMagic.nova(FormatoMagic.Commander, 6) }
+        app("magic.vida"); foto("a24-magic-6")
+        tela.runOnIdle { p.value = PartidaMagic.nova(FormatoMagic.Commander, 5) }; foto("a24-magic-5")
     }
 }

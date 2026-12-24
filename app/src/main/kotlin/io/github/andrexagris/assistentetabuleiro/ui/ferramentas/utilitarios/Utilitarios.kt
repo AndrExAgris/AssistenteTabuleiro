@@ -280,7 +280,7 @@ fun TelaCalculadora(padding: PaddingValues) {
                 Modifier.weight(1f).height(56.dp).background(c.primaria.cor, RoundedCornerShape(OdRaios.controle))
                     .clickable(role = Role.Button, onClickLabel = "Calcular", onClick = { calcular() }).semantics { contentDescription = "Igual" },
                 contentAlignment = Alignment.Center,
-            ) { Text("=", style = OdTema.tipografia.leituraDestaque, color = c.primaria.sobre) }
+            ) { Text("=", style = OdTema.tipografia.leitura, color = c.primaria.sobre) }
         }
     }
     BoxWithConstraints(Modifier.fillMaxSize().acimaDoTeclado(padding).padding(padding).padding(OdEspacos.e3)) {

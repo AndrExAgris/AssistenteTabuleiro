@@ -132,7 +132,7 @@ private fun EtapaJogadores(padding: androidx.compose.foundation.layout.PaddingVa
         AtPainel(titulo = "Sortear maravilhas") {
             AtAjuda("Sorteia para quem ainda não tem, sem repetir. O lado pode ser sorteado ou fixo:")
             OdSegmentado(listOf<Pair<Lado?, String>>(null to "Sortear", Lado.A to "Lado A", Lado.B to "Lado B"), e.ladoFixo, { mudar(e.copy(ladoFixo = it)) }, Modifier.fillMaxWidth())
-            Row(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
                 OdBotao("Sortear", { mudar(e.copy(jogadores = SeteWonders.sortearMaravilhas(e.jogadores, e.ladoFixo, Random.Default))) }, icone = AtIcones.ArrowsShuffle, habilitado = e.jogadores.isNotEmpty())
                 OdBotao("Limpar maravilhas", { mudar(e.copy(jogadores = e.jogadores.map { it.copy(maravilha = null, lado = null) })) }, tipo = OdTipoBotao.Terciario)
             }
