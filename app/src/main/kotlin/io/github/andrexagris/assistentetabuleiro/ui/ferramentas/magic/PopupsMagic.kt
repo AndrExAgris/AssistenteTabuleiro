@@ -75,7 +75,7 @@ fun PopupMesa(titulo: String, aoFechar: () -> Unit, graus: Int = 0, rolar: Boole
             val paisagem = maxWidth > maxHeight
             // Compacto (dano, mana): uns 60% da tela, para a mesa continuar aparecendo em volta.
             val tamanho = when {
-                paisagem && compacto -> Modifier.width(minOf(maxWidth * 0.66f, 640.dp)).height(maxHeight * 0.86f)
+                paisagem && compacto -> Modifier.width(minOf(maxOf(maxWidth * 0.66f, 460.dp), maxWidth * 0.94f, 640.dp)).height(maxHeight * 0.86f)
                 paisagem -> Modifier.width(minOf(maxWidth * 0.94f, 820.dp)).height(maxHeight * 0.92f)
                 compacto -> Modifier.width(minOf(maxWidth * 0.92f, 480.dp)).heightIn(max = maxHeight * 0.6f)
                 else -> Modifier.width(minOf(maxWidth * 0.94f, 560.dp)).heightIn(min = maxHeight * 0.5f, max = maxHeight * 0.78f)
@@ -195,7 +195,7 @@ private fun CelulaDano(i: Int, k: Int, partida: PartidaMagic, mudar: Atualizar) 
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center, modifier = Modifier.padding(2.dp)) {
             // O próprio lugar também conta: alguém pode roubar o comandante do jogador e atacar com ele.
             TextoContornado(
-                if (k == i) "${o.nome} (o próprio)" else o.nome, OdTema.tipografia.uiPequeno.copy(fontWeight = FontWeight.SemiBold), texto, contorno,
+                if (k == i) "O próprio" else o.nome, OdTema.tipografia.uiPequeno.copy(fontWeight = FontWeight.SemiBold), texto, contorno,
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
             FlowRow(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e1, Alignment.CenterHorizontally), verticalArrangement = Arrangement.Center) {
@@ -250,7 +250,7 @@ fun PopupMana(i: Int, partida: PartidaMagic, mudar: Atualizar, aoFechar: () -> U
                     Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                         SimboloMana(cor, true) {}
                         val v = j.mana.getOrElse(k) { 0 }
-                        AtLinhaContador(cor.nome, v, { novo -> mudar { it.mudarMana(i, k, novo - v) } }, Modifier.weight(1f), min = 0)
+                        AtLinhaContador(cor.nome, v, { novo -> mudar { it.mudarMana(i, k, novo - v) } }, Modifier.weight(1f), min = 0, mostrarTitulo = porLinha == 1)
                     }
                 }
                 if (linha.size < porLinha) Box(Modifier.weight(1f)) {}

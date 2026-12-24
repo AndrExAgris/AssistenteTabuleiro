@@ -1,5 +1,6 @@
 package io.github.andrexagris.assistentetabuleiro.ui.ferramentas.calculadoras
 
+import androidx.compose.runtime.key
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
@@ -82,7 +83,11 @@ fun TelaDetetive(padding: PaddingValues) {
                 )
                 ficha.edicao.listas.getValue(g).indices.forEach { linha ->
                     if (editandoNomes) {
-                        AtCampoTexto(ficha.nome(g, linha), { ficha = ficha.renomear(g, linha, it) }, "${g.nome}: ${ficha.edicao.listas.getValue(g)[linha]}", Modifier.fillMaxWidth().padding(vertical = 2.dp))
+                        // O texto fica aqui enquanto se edita: apagar tudo para escrever outro nome não traz o original de volta.
+                        key(ficha.edicao, linha) {
+                            var texto by remember { mutableStateOf(ficha.nome(g, linha)) }
+                            AtCampoTexto(texto, { texto = it; ficha = ficha.renomear(g, linha, it) }, "${g.nome}: ${ficha.edicao.listas.getValue(g)[linha]}", Modifier.fillMaxWidth().padding(vertical = 2.dp))
+                        }
                     } else {
                         LinhaFicha(ficha, g, linha) { m -> ficha = ficha.marcar(g, linha, m) }
                     }

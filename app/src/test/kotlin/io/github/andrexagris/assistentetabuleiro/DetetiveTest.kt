@@ -43,4 +43,10 @@ class DetetiveTest {
         val texto = Armazem.json.encodeToString(FichaDetetive.serializer(), f)
         assertEquals(f, Armazem.json.decodeFromString(FichaDetetive.serializer(), texto))
     }
+
+    /** Achado pelo MacacoTest: o campo da 7ª arma ainda escrevia depois de trocar para uma edição com 6. */
+    @Test fun renomearCartaQueAEdicaoNaoTem() {
+        val f = FichaDetetive(edicao = io.github.andrexagris.assistentetabuleiro.logica.EdicaoDetetive.entries.first { it.listas.getValue(GrupoDetetive.Armas).size == 6 })
+        assertEquals(f, f.renomear(GrupoDetetive.Armas, 6, "Machado"))
+    }
 }

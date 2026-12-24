@@ -103,7 +103,8 @@ fun Modifier.toqueSegurar(descricao: String, aoTocar: () -> Unit, aoSegurar: () 
     // Uma vibração curta em cada passo do segurar: sem olhar, dá para sentir que mudou 10. Segue o ajuste do Android.
     val tato by rememberUpdatedState(LocalHapticFeedback.current)
     return this
-        .semantics {
+        // Nó próprio: dentro de um painel clicável, o leitor de tela via o painel inteiro como um botão só.
+        .semantics(mergeDescendants = true) {
             contentDescription = descricao
             role = Role.Button
             onClick { tocar(); true }
@@ -122,6 +123,8 @@ fun Modifier.toqueSegurar(descricao: String, aoTocar: () -> Unit, aoSegurar: () 
                             when {
                                 // [circulo]: só vale o toque dentro do círculo inscrito (os cantos do quadrado não contam).
                                 ch.changedToDownIgnoreConsumed() -> if (!circulo || dentroDoCirculo(ch.position, size)) {
+                                    // O toque é deste botão: quem está em volta (o fundo clicável de um painel) não o pega.
+                                    ch.consume()
                                     val novo = DedoSegurando()
                                     novo.repeticao = launch {
                                         delay(MS_SEGURAR)
@@ -152,7 +155,7 @@ fun Modifier.toqueSegurar(descricao: String, aoTocar: () -> Unit, aoSegurar: () 
                         }
                         // A rolagem de quem está em volta consome o movimento depois daqui: confere na última passagem.
                         if (dedos.isNotEmpty()) awaitPointerEvent(PointerEventPass.Final).changes.forEach { ch ->
-                            if (ch.isConsumed) dedos.remove(ch.id)?.repeticao?.cancel()
+                            if (ch.isConsumed && ch.previousPressed) dedos.remove(ch.id)?.repeticao?.cancel()
                         }
                     }
                 }
@@ -331,6 +334,8 @@ fun AtLinhaContador(
     icone: ImageVector? = null,
     corIcone: Color? = null,
     aoClicarTitulo: (() -> Unit)? = null,
+    /** Falso quando algo ao lado já diz o que é (o símbolo da mana): os botões continuam falando o título. */
+    mostrarTitulo: Boolean = true,
 ) {
     val c = OdTema.cores
     Row(modifier.fillMaxWidth().sizeIn(minHeight = OdMedidas.alvoToque), verticalAlignment = Alignment.CenterVertically) {
@@ -343,7 +348,7 @@ fun AtLinhaContador(
                 .then(if (aoClicarTitulo != null) Modifier.clickable(role = Role.Button, onClickLabel = "Editar $titulo", onClick = aoClicarTitulo) else Modifier),
             verticalArrangement = Arrangement.Center,
         ) {
-            Text(titulo, style = OdTema.tipografia.uiMedio, color = c.texto)
+            if (mostrarTitulo) Text(titulo, style = OdTema.tipografia.uiMedio, color = c.texto)
             if (descricao != null) Text(descricao, style = OdTema.tipografia.uiPequeno, color = c.texto2)
         }
         fun limitar(v: Int) = v.let { if (min != null) maxOf(min, it) else it }.let { if (max != null) minOf(max, it) else it }

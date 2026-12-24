@@ -141,4 +141,46 @@ class EstadosTest : BaseTelas() {
         app("magic.vida"); foto("a24-magic-6")
         tela.runOnIdle { p.value = PartidaMagic.nova(FormatoMagic.Commander, 5) }; foto("a24-magic-5")
     }
+
+    @Test fun paineisDoMagic() {
+        Armazem.estado(CHAVE_MAGIC) { PartidaMagic.nova(FormatoMagic.Commander, 4) }
+        app("magic.vida")
+        listOf("Mana de Jogador 1: vazia" to "mana", "Dano de comandante em Jogador 1: maior 0" to "dano", "Contadores de Jogador 1" to "marcadores").forEach { (botao, nome) ->
+            tela.onNodeWithContentDescription(botao).performClick(); foto("painel-$nome")
+            tela.onNodeWithText("Voltar ao jogo").performClick()
+        }
+        tela.onAllNodesWithText("Jogador 1").onFirst().performClick(); foto("painel-perfil")
+    }
+
+    /** Toques de verdade: o fundo dos painéis é clicável e já chegou a engolir os botões de dentro. */
+    @Config(qualifiers = TELA_A24)
+    @Test fun botoesDosPaineisRespondemAoDedo() {
+        val p = Armazem.estado(CHAVE_MAGIC) { PartidaMagic.nova(FormatoMagic.Commander, 4) }
+        app("magic.vida")
+        fun tocar(nome: String) = tela.onNodeWithContentDescription(nome).performClick()
+        fun voltar() = tela.onNodeWithText("Voltar ao jogo").performClick()
+        tocar("Mana de Jogador 1: vazia"); foto("a24-mana"); tocar("Aumentar Vermelho"); tocar("Aumentar Vermelho"); tocar("Diminuir Vermelho"); voltar()
+        tela.runOnIdle { assertEquals(listOf(0, 0, 0, 1, 0, 0), p.value.jogadores[0].mana) }
+        tocar("Contadores de Jogador 1"); tocar("Aumentar Veneno"); voltar()
+        tela.runOnIdle { assertEquals(1, p.value.jogadores[0].contadores.values.sum()) }
+        tocar("Dano de comandante em Jogador 1: maior 0")
+        tocar("Dar dano de Jogador 2"); voltar()
+        tela.runOnIdle { assertEquals(39, p.value.jogadores[0].vida) }
+    }
+
+    @Test fun roletaENotas() {
+        val id = androidx.compose.runtime.mutableStateOf("roleta")
+        jogadores("Ana", "Bernardo", "Caio")
+        abrir { androidx.compose.runtime.key(id.value) { App(PREFERENCIAS_PADRAO, {}, abrirFerramenta = id.value) } }
+        tela.onNodeWithText("Lista").performScrollTo().performClick(); foto("roleta-lista")
+        listOf("util.notas", "sorteio.stop", "util.quadro", "dados.comuns").forEach { x -> tela.runOnIdle { id.value = x }; foto("tela-$x") }
+    }
+
+    @Test fun aparenciaESobre() {
+        app(null)
+        tela.onNodeWithContentDescription("Configurações").performClick()
+        tela.onNodeWithText("Aparência").performClick(); super.foto("config-aparencia") // tela do Open Design: "Sem animação" não cabe em 360 dp; corrigir lá
+        tela.onNodeWithContentDescription("Voltar").performClick()
+        tela.onNodeWithText("Sobre o app").performScrollTo().performClick(); foto("config-sobre")
+    }
 }

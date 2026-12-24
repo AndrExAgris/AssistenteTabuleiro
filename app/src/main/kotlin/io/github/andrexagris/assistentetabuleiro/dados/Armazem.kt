@@ -12,10 +12,13 @@ import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStoreFile
 import java.io.File
+import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.channels.ReceiveChannel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -63,14 +66,8 @@ object Armazem {
             arquivo.data.first().asMap().entries.associate { (k, v) -> k.name to v.toString() }
         }
         escopo.launch {
-            for (primeira in fila) {
-                val ultimas = LinkedHashMap<String, Pendente>()
-                ultimas[primeira.chave] = primeira
-                while (true) {
-                    val p = fila.tryReceive().getOrNull() ?: break
-                    ultimas[p.chave] = p
-                }
-                val valores = ultimas.values.map { it.chave to it.json() }
+            gravarFila(fila, { it.chave }) { pendentes ->
+                val valores = pendentes.map { it.chave to it.json() }
                 arquivo.edit { p -> valores.forEach { (chave, valor) -> p[stringPreferencesKey(chave)] = valor } }
             }
         }
@@ -99,6 +96,27 @@ object Armazem {
 
         override fun component1(): T = value
         override fun component2(): (T) -> Unit = { value = it }
+    }
+}
+
+/**
+ * Grava o que chega na [fila], só o último valor de cada chave. Se não der (memória do celular cheia, por exemplo), o
+ * que faltou fica guardado e é tentado de novo, junto com o que mudar nesse meio-tempo: o app não fecha nem perde nada.
+ */
+internal suspend fun <P> gravarFila(fila: ReceiveChannel<P>, chave: (P) -> String, espera: Long = 2_000, gravar: suspend (List<P>) -> Unit) {
+    val faltam = LinkedHashMap<String, P>()
+    while (true) {
+        if (faltam.isEmpty()) fila.receiveCatching().getOrNull()?.let { faltam[chave(it)] = it } ?: return
+        while (true) {
+            val p = fila.tryReceive().getOrNull() ?: break
+            faltam[chave(p)] = p
+        }
+        try {
+            gravar(faltam.values.toList())
+            faltam.clear()
+        } catch (_: IOException) {
+            delay(espera)
+        }
     }
 }
 

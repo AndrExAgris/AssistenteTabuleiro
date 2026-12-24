@@ -1,5 +1,8 @@
 package io.github.andrexagris.assistentetabuleiro
 
+import io.github.andrexagris.assistentetabuleiro.ui.App
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextClearance
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -64,5 +67,14 @@ class DigitacaoTest : BaseTelas() {
         }
         tela.onNodeWithText("Começar").performClick()
         tela.runOnIdle { assertEquals(listOf("Ana", "Bia"), estado.value.placar.participantes) }
+    }
+
+    @Test fun apagarONomeDaCartaParaEscreverOutro() {
+        abrir { App(PREFERENCIAS_PADRAO, {}, abrirFerramenta = "jogo.detetive") }
+        tela.onNodeWithText("Editar nomes").performScrollTo().performClick()
+        val campo = tela.onNodeWithText("Armas: Pá").performScrollTo()
+        campo.performTextClearance(); campo.performTextInput("Machado")
+        tela.onNodeWithText("Pronto").performScrollTo().performClick()
+        tela.onNodeWithText("Machado").assertExists()
     }
 }

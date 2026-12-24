@@ -70,7 +70,7 @@ data class FichaDetetive(
 
     fun renomear(g: GrupoDetetive, linha: Int, novo: String): FichaDetetive {
         val chave = "${edicao.name}:${g.name}:$linha"
-        val original = edicao.listas.getValue(g)[linha]
+        val original = edicao.listas.getValue(g).getOrNull(linha) ?: return this // campo da edição anterior, que ainda escrevia
         return copy(nomes = if (novo.isBlank() || novo == original) nomes - chave else nomes + (chave to novo))
     }
 

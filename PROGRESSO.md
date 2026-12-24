@@ -74,6 +74,19 @@ Como ver as telas: `./gradlew testDebugUnitTest --tests '*FotosTest*' -Pfotos=/p
 - Textos cortados com letra grande em 7 Wonders, Catan, Detetive, Moeda, Dados e WoD; "=" da calculadora; Mínimo/Máximo dos contadores.
 - Alvos de toque: nenhum menor que 48 dp na tela inicial de cada ferramenta nem nas telas em jogo testadas.
 
+**Ciclo 11 (gravação e painéis do Magic)**
+- Regressão minha do ciclo 1, nunca lançada: nos painéis do Magic (mana, marcadores, dano) os botões não respondiam ao
+  dedo, porque o fundo clicável do painel consumia o toque. Corrigida, com teste de toque de verdade em cada painel.
+- Leitor de tela: os botões dentro dos painéis apareciam como um bloco só.
+- Gravação: se falhar (memória cheia), tenta de novo com o último valor, em vez de fechar o app (`GravarFilaTest`).
+- Painel de mana em tela pequena: nomes das cores viravam letras empilhadas; ficam os símbolos e as seis cores à vista.
+- Conferidos sem mudança: Stop, roleta com lista, notas, quadro, aparência, sobre.
+- Travamento antigo no Detetive: trocar de edição editando nomes. E apagar um nome para escrever outro não traz mais o original.
+- Lição: `MacacoTest` chama as ações direto e não vê toque engolido. Para isso existe o `BotoesRespondemTest`.
+
+**Ciclo 12 (toque de verdade em todos os botões de todas as ferramentas)**
+- Nenhum botão morto. Nada a corrigir.
+
 ## Tentado e desfeito
 
 - Chip "Todos" na votação: já existia "Todos da lista"; saiu. Teclas de 36 dp na calculadora deitada: abaixo do mínimo de

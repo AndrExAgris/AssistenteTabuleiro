@@ -1,5 +1,9 @@
 package io.github.andrexagris.assistentetabuleiro
 
+import org.junit.Assert.assertTrue
+import androidx.compose.ui.test.swipeUp
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
@@ -55,5 +59,21 @@ class ToqueTest : BaseTelas() {
         botao(circulo = true)
         tela.onNodeWithContentDescription("botão").performTouchInput { down(Offset(4f, 4f)); up() }
         tela.runOnIdle { assertEquals(0, toques) }
+    }
+
+    /** Arrastar começando em cima do botão rola a lista, e não conta como toque nem como segurar. */
+    @Test fun rolarAPartirDoBotaoNaoConta() {
+        var n = 0
+        lateinit var rolagem: androidx.compose.foundation.ScrollState
+        abrir {
+            rolagem = androidx.compose.foundation.rememberScrollState()
+            androidx.compose.foundation.layout.Column(Modifier.fillMaxSize().verticalScroll(rolagem)) {
+                repeat(30) { k -> Box(Modifier.size(80.dp).toqueSegurar("b$k", { n++ }, { n += 10 })) }
+            }
+        }
+        tela.onNodeWithContentDescription("b6").performTouchInput { swipeUp(startY = centerY, endY = centerY - 500f, durationMillis = 300) }
+        tela.runOnIdle { assertEquals(0, n); assertTrue(rolagem.value > 100) }
+        tela.mainClock.advanceTimeBy(3_000)
+        tela.runOnIdle { assertEquals(0, n) }
     }
 }
