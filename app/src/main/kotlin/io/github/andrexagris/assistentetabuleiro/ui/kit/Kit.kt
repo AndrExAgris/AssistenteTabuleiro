@@ -1,14 +1,21 @@
 package io.github.andrexagris.assistentetabuleiro.ui.kit
 
+import kotlinx.coroutines.Job
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.input.pointer.isOutOfBounds
+import androidx.compose.ui.input.pointer.changedToUp
+import androidx.compose.ui.input.pointer.changedToDownIgnoreConsumed
+import androidx.compose.ui.input.pointer.PointerId
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -92,33 +99,65 @@ fun Modifier.toqueSegurar(descricao: String, aoTocar: () -> Unit, aoSegurar: () 
         }
         .pointerInput(Unit) {
             coroutineScope {
-                awaitEachGesture {
-                    val toque = awaitFirstDown(requireUnconsumed = false)
-                    // [circulo]: só vale o toque dentro do círculo inscrito (os cantos do quadrado não contam).
-                    if (circulo) {
-                        val raio = minOf(size.width, size.height) / 2f
-                        val dx = toque.position.x - size.width / 2f
-                        val dy = toque.position.y - size.height / 2f
-                        if (dx * dx + dy * dy > raio * raio) return@awaitEachGesture
-                    }
-                    var segurou = false
-                    val repeticao = launch {
-                        delay(MS_SEGURAR)
-                        segurou = true
-                        while (true) {
-                            segurar()
-                            delay(MS_SEGURAR)
+                // Cada dedo é acompanhado sozinho: com dois polegares alternando, o segundo desce antes de o primeiro
+                // subir, e os dois toques contam.
+                val dedos = HashMap<PointerId, DedoSegurando>()
+                awaitPointerEventScope {
+                    while (true) {
+                        val evento = awaitPointerEvent()
+                        evento.changes.forEach { ch ->
+                            val dedo = dedos[ch.id]
+                            when {
+                                // [circulo]: só vale o toque dentro do círculo inscrito (os cantos do quadrado não contam).
+                                ch.changedToDownIgnoreConsumed() -> if (!circulo || dentroDoCirculo(ch.position, size)) {
+                                    val novo = DedoSegurando()
+                                    novo.repeticao = launch {
+                                        delay(MS_SEGURAR)
+                                        novo.segurou = true
+                                        while (true) {
+                                            segurar()
+                                            delay(MS_SEGURAR)
+                                        }
+                                    }
+                                    dedos[ch.id] = novo
+                                }
+                                dedo == null -> {}
+                                ch.changedToUp() -> {
+                                    dedo.repeticao?.cancel()
+                                    dedos.remove(ch.id)
+                                    if (!dedo.segurou) {
+                                        ch.consume()
+                                        tocar()
+                                    }
+                                }
+                                // Saiu do botão, ou a tela começou a rolar: não é toque.
+                                !ch.pressed || ch.isConsumed || ch.isOutOfBounds(size, extendedTouchPadding) -> {
+                                    dedo.repeticao?.cancel()
+                                    dedos.remove(ch.id)
+                                }
+                            }
                         }
-                    }
-                    val fim = waitForUpOrCancellation()
-                    repeticao.cancel()
-                    if (fim != null && !segurou) {
-                        fim.consume()
-                        tocar()
+                        // A rolagem de quem está em volta consome o movimento depois daqui: confere na última passagem.
+                        if (dedos.isNotEmpty()) awaitPointerEvent(PointerEventPass.Final).changes.forEach { ch ->
+                            if (ch.isConsumed) dedos.remove(ch.id)?.repeticao?.cancel()
+                        }
                     }
                 }
             }
         }
+}
+
+/** Um dedo no botão: a repetição do segurar e se ela já começou (aí soltar não conta como toque). */
+private class DedoSegurando {
+    var repeticao: Job? = null
+    var segurou = false
+}
+
+private fun dentroDoCirculo(p: Offset, tamanho: IntSize): Boolean {
+    val raio = minOf(tamanho.width, tamanho.height) / 2f
+    val dx = p.x - tamanho.width / 2f
+    val dy = p.y - tamanho.height / 2f
+    return dx * dx + dy * dy <= raio * raio
 }
 
 /**
@@ -167,11 +206,17 @@ fun corJogador(indice: Int): Color = odCorCategoria(CORES_JOGADOR[((indice % COR
 /** Texto legível sobre uma cor qualquer (jogadores, decks): escuro sobre cores claras, claro sobre escuras. */
 fun textoSobre(fundo: Color): Color = if (fundo.luminance() > 0.40f) Color(0xFF14181C) else Color(0xFFFFFFFF)
 
+/**
+ * Encolhe a área com o teclado aberto, para o campo em uso rolar para cima dele. O conteúdo vai de borda a borda, então
+ * o Android não encolhe a janela sozinho e o teclado cobria os campos de baixo. [padding]: o que o `OdTelaApp` já reservou.
+ */
+fun Modifier.acimaDoTeclado(padding: PaddingValues): Modifier = consumeWindowInsets(padding).imePadding()
+
 /** Coluna rolável com as margens das telas de ferramenta. */
 @Composable
 fun AtColuna(padding: PaddingValues, modifier: Modifier = Modifier, conteudo: @Composable ColumnScope.() -> Unit) {
     Column(
-        modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding)
+        modifier.fillMaxSize().acimaDoTeclado(padding).verticalScroll(rememberScrollState()).padding(padding)
             .padding(horizontal = OdMedidas.gradeMargemCompacta, vertical = OdEspacos.e4),
         verticalArrangement = Arrangement.spacedBy(OdEspacos.e4),
         content = conteudo,

@@ -1,5 +1,6 @@
 package io.github.andrexagris.assistentetabuleiro.ui.ferramentas.utilitarios
 
+import io.github.andrexagris.assistentetabuleiro.ui.kit.acimaDoTeclado
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -70,7 +71,7 @@ fun TelaNotas(padding: PaddingValues) {
     var texto by remember { Armazem.estado("util.notas") { "" } }
     var limpar by remember { mutableStateOf(false) }
     val c = OdTema.cores
-    Column(Modifier.fillMaxSize().padding(padding).padding(OdEspacos.e4), verticalArrangement = Arrangement.spacedBy(OdEspacos.e3)) {
+    Column(Modifier.fillMaxSize().acimaDoTeclado(padding).padding(padding).padding(OdEspacos.e4), verticalArrangement = Arrangement.spacedBy(OdEspacos.e3)) {
         BasicTextField(
             value = texto, onValueChange = { texto = it },
             textStyle = OdTema.tipografia.ui.copy(color = c.texto, fontSize = OdTema.tipografia.uiSubtitulo.fontSize),
@@ -227,7 +228,7 @@ fun TelaCalculadora(padding: PaddingValues) {
             erro = x.message
         }
     }
-    Column(Modifier.fillMaxSize().padding(padding).padding(OdEspacos.e3), verticalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
+    Column(Modifier.fillMaxSize().acimaDoTeclado(padding).padding(padding).padding(OdEspacos.e3), verticalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
         // Histórico da sessão (toque reaproveita o resultado).
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState(), reverseScrolling = true), verticalArrangement = Arrangement.Bottom) {
             if (e.historico.isEmpty()) AtAjuda("As contas feitas aparecem aqui. Toque numa para usar o resultado.")
