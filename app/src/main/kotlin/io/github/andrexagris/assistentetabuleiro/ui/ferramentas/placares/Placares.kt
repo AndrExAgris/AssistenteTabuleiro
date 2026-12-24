@@ -1,9 +1,9 @@
 package io.github.andrexagris.assistentetabuleiro.ui.ferramentas.placares
 
+import io.github.andrexagris.assistentetabuleiro.ui.kit.AtDialogo
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import io.github.andrexagris.assistentetabuleiro.ui.kit.acimaDoTeclado
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.focus.onFocusChanged
@@ -135,9 +135,10 @@ private fun ConfigRodadas(padding: PaddingValues, atual: PlacarRodadas, aoComeca
                 if (fora.size > 1) AtChip("Todos (${fora.size})", false, { nomes.addAll(fora.map { it.nome }) })
                 fora.forEach { j -> AtChip(j.nome, false, { nomes.add(j.nome) }) }
             }
+            val adicionar = { if (novo.isNotBlank()) { nomes.add(novo.trim()); novo = "" } }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
-                AtCampoTexto(novo, { novo = it }, "Nome ou dupla (ex.: Ana e Bia)", Modifier.weight(1f))
-                OdBotao("Adicionar", { if (novo.isNotBlank()) { nomes.add(novo.trim()); novo = "" } }, habilitado = novo.isNotBlank())
+                AtCampoTexto(novo, { novo = it }, "Nome ou dupla (ex.: Ana e Bia)", Modifier.weight(1f), aoConcluir = adicionar)
+                OdBotao("Adicionar", adicionar, habilitado = novo.isNotBlank())
             }
             OdBotao("Editar a lista da partida", { editandoLista = true }, icone = AtIcones.Users, tipo = OdTipoBotao.Terciario)
         }
@@ -147,7 +148,7 @@ private fun ConfigRodadas(padding: PaddingValues, atual: PlacarRodadas, aoComeca
                 AtAjuda("Cada um começa com estas vidas; cada rodada lança as vidas perdidas. Quem zera é eliminado.")
                 AtCampoNumero(vidas, { vidas = it ?: 1 }, "Vidas de cada um")
             } else {
-                OdSegmentado(listOf(true to "Vence quem tem mais", false to "Vence quem tem menos"), venceMaior, { venceMaior = it }, Modifier.fillMaxWidth())
+                OdSegmentado(listOf(true to "Maior vence", false to "Menor vence"), venceMaior, { venceMaior = it }, Modifier.fillMaxWidth())
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Meta de pontos", style = OdTema.tipografia.uiMedio, color = OdTema.cores.texto, modifier = Modifier.weight(1f))
                     OdInterruptor(temMeta, { temMeta = it })
@@ -155,7 +156,7 @@ private fun ConfigRodadas(padding: PaddingValues, atual: PlacarRodadas, aoComeca
                 if (temMeta) AtCampoNumero(meta, { meta = it }, "A partida acaba quando alguém chegar a")
             }
         }
-        OdBotao("Começar", {
+        OdBotao(if (atual.rodadas.isEmpty()) "Começar" else "Continuar a partida", {
             if (!mesmos && atual.rodadas.isNotEmpty()) confirmarApagar = true else comecar(manterPontos = true)
         }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Primario, habilitado = nomes.size >= 1, navega = true)
     }
@@ -305,10 +306,8 @@ private fun JogoRodadas(padding: PaddingValues, p: PlacarRodadas, mudar: (Placar
     }
     editando?.let { k ->
         val valores = remember(k) { mutableStateListOf<Int?>().apply { addAll(p.rodadas[k]) } }
-        OdDialogo("Editar a rodada ${k + 1}", null, "Salvar", { mudar(p.editar(k, valores.map { it ?: 0 })); editando = null }, { editando = null }) {
-            Column(Modifier.heightIn(max = 300.dp).verticalScroll(rememberScrollState())) {
+        AtDialogo("Editar a rodada ${k + 1}", null, "Salvar", { mudar(p.editar(k, valores.map { it ?: 0 })); editando = null }, { editando = null }) {
             p.participantes.forEachIndexed { j, n -> AtCampoNumero(valores[j], { valores[j] = it }, n, Modifier.fillMaxWidth().padding(bottom = OdEspacos.e1), negativo = true) }
-            }
             OdBotao("Apagar a rodada", { mudar(p.apagar(k)); editando = null }, tipo = OdTipoBotao.Destrutivo, icone = OdIcones.Lixeira)
         }
     }
@@ -399,11 +398,11 @@ fun TelaPlacarTruco(padding: PaddingValues) {
         val nomes = remember { mutableStateListOf<String>().apply { addAll(p.nomes) } }
         val lugares = remember { mutableStateListOf<String>().apply { addAll(p.lugares) } }
         var variante by remember { mutableStateOf(p.variante) }
-        OdDialogo("Nomes e regras", null, "Salvar", {
+        AtDialogo("Nomes e regras", null, "Salvar", {
             p = p.copy(variante = variante, nomes = nomes.map { it.ifBlank { "Dupla" } }, lugares = lugares.map { it.ifBlank { "Jogador" } }); editandoNomes = false
         }, { editandoNomes = false }) {
-            Column(Modifier.height(360.dp).fillMaxWidth().padding(bottom = OdEspacos.e2)) {
-                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(OdEspacos.e1)) {
+            Column(Modifier.fillMaxWidth().padding(bottom = OdEspacos.e2)) {
+                Column(verticalArrangement = Arrangement.spacedBy(OdEspacos.e1)) {
                     OdSegmentado(VarianteTruco.entries.map { it to it.nome }, variante, { variante = it }, Modifier.fillMaxWidth())
                     AtAjuda("A mão vale " + ApostaTruco.entries.joinToString(", ") { variante.pontos(it).toString() } + ". A partida vai até 12.")
                     AtCampoTexto(nomes[0], { nomes[0] = it }, "Primeira dupla")

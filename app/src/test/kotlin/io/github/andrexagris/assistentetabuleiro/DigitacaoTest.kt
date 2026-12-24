@@ -54,4 +54,15 @@ class DigitacaoTest : BaseTelas() {
             assertEquals(1, estado.value.pagina)
         }
     }
+
+    @Test fun nomesSeguidosPeloTeclado() {
+        val estado = Armazem.estado("placar.rodadas") { EstadoRodadas() }
+        abrir { TelaPlacarRodadas(PaddingValues()) }
+        listOf("Ana", "Bia").forEach { n ->
+            val campo = tela.onNodeWithText("Nome ou dupla (ex.: Ana e Bia)")
+            campo.performTextInput(n); campo.performImeAction()
+        }
+        tela.onNodeWithText("Começar").performClick()
+        tela.runOnIdle { assertEquals(listOf("Ana", "Bia"), estado.value.placar.participantes) }
+    }
 }

@@ -1,5 +1,13 @@
 package io.github.andrexagris.assistentetabuleiro.ui.kit
 
+import io.github.andrexagris.opendesign.OdDialogo
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import kotlinx.coroutines.Job
@@ -247,6 +255,27 @@ fun AtColunaComAcao(padding: PaddingValues, acao: @Composable ColumnScope.() -> 
     }
 }
 
+/**
+ * [OdDialogo] com conteúdo que rola quando não cabe. O do Open Design não rola sozinho: num celular pequeno, um
+ * formulário comprido empurrava Salvar e Cancelar para fora da tela.
+ */
+@Composable
+fun AtDialogo(
+    titulo: String,
+    texto: String?,
+    confirmar: String,
+    aoConfirmar: () -> Unit,
+    aoFechar: () -> Unit,
+    cancelar: String? = "Cancelar",
+    conteudo: @Composable ColumnScope.() -> Unit,
+) = OdDialogo(titulo, texto, confirmar, aoConfirmar, aoFechar, cancelar) {
+    // O que sobra da tela depois do título, das margens e dos dois botões empilhados.
+    val densidade = LocalDensity.current
+    val janela = with(densidade) { (LocalWindowInfo.current.containerSize.height - WindowInsets.ime.getBottom(densidade)).toDp() }
+    val reservado = if (texto == null) 270.dp else 330.dp
+    Column(Modifier.heightIn(max = maxOf(140.dp, janela - reservado)).verticalScroll(rememberScrollState()), content = conteudo)
+}
+
 /** Painel: agrupa um bloco com função (superfície container, sem contorno, como o painel do Open Design 2.0). */
 @Composable
 fun AtPainel(modifier: Modifier = Modifier, titulo: String? = null, conteudo: @Composable ColumnScope.() -> Unit) {
@@ -320,8 +349,8 @@ fun AtLinhaContador(
         fun limitar(v: Int) = v.let { if (min != null) maxOf(min, it) else it }.let { if (max != null) minOf(max, it) else it }
         AtBotaoPasso(AtIcones.Minus, "Diminuir $titulo", { aoMudar(limitar(valor - 1)) }, aoSegurar = { aoMudar(limitar(valor - passoSegurar)) }, habilitado = min == null || valor > min)
         Text(
-            valor.toString(), style = OdTema.tipografia.leitura, color = c.texto, textAlign = TextAlign.Center,
-            modifier = Modifier.sizeIn(minWidth = 56.dp),
+            valor.toString().replace('-', '−'), style = OdTema.tipografia.leitura, color = c.texto, maxLines = 1, textAlign = TextAlign.Center,
+            modifier = Modifier.sizeIn(minWidth = 56.dp).padding(horizontal = OdEspacos.e1),
         )
         AtBotaoPasso(AtIcones.Plus, "Aumentar $titulo", { aoMudar(limitar(valor + 1)) }, aoSegurar = { aoMudar(limitar(valor + passoSegurar)) }, habilitado = max == null || valor < max)
     }
@@ -358,9 +387,12 @@ fun AtCampoNumero(
 
 /** Campo de texto simples de uma linha. */
 @Composable
-fun AtCampoTexto(valor: String, aoMudar: (String) -> Unit, rotulo: String, modifier: Modifier = Modifier) {
+fun AtCampoTexto(valor: String, aoMudar: (String) -> Unit, rotulo: String, modifier: Modifier = Modifier, aoConcluir: (() -> Unit)? = null) {
     OutlinedTextField(
         value = valor, onValueChange = aoMudar, label = { Text(rotulo) }, singleLine = true,
+        // Com [aoConcluir], o teclado continua aberto: dá para digitar vários nomes seguidos.
+        keyboardOptions = if (aoConcluir != null) KeyboardOptions(imeAction = ImeAction.Done) else KeyboardOptions.Default,
+        keyboardActions = if (aoConcluir != null) KeyboardActions(onDone = { aoConcluir() }) else KeyboardActions.Default,
         textStyle = OdTema.tipografia.ui, modifier = modifier.fillMaxWidth(),
     )
 }

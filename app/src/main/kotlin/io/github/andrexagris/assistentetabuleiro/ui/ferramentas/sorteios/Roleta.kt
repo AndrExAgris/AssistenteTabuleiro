@@ -1,5 +1,6 @@
 package io.github.andrexagris.assistentetabuleiro.ui.ferramentas.sorteios
 
+import io.github.andrexagris.assistentetabuleiro.ui.kit.AtDialogo
 import android.content.Context
 import android.media.AudioAttributes
 import android.media.SoundPool
@@ -17,7 +18,6 @@ import androidx.compose.ui.graphics.drawscope.translate
 import io.github.andrexagris.assistentetabuleiro.logica.comNovo
 import io.github.andrexagris.assistentetabuleiro.ui.kit.AtCampoTexto
 import io.github.andrexagris.assistentetabuleiro.ui.kit.AtColuna
-import io.github.andrexagris.opendesign.OdDialogo
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -237,7 +237,7 @@ private fun SorteioRoleta(r: EstadoRoleta, mudar: (EstadoRoleta) -> Unit, aoSort
             val l = salvas.listas.getOrNull(i) ?: return@let
             var nome by remember(i) { mutableStateOf(l.nome) }
             var itensTexto by remember(i) { mutableStateOf(l.itens.joinToString("\n")) }
-            OdDialogo("Editar a lista", "Um item por linha.", "Salvar", {
+            AtDialogo("Editar a lista", "Um item por linha.", "Salvar", {
                 val nova = ListaSalva(nome.ifBlank { l.nome }, itensTexto.lines().map { it.trim() }.filter { it.isNotEmpty() })
                 salvas = salvas.copy(listas = salvas.listas.mapIndexed { k, x -> if (k == i) nova else x })
                 mudar(r.copy(resultado = null)); editando = null

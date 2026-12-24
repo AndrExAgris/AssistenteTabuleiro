@@ -1,5 +1,6 @@
 package io.github.andrexagris.assistentetabuleiro.ui.ferramentas.mesa
 
+import io.github.andrexagris.assistentetabuleiro.ui.kit.AtDialogo
 import io.github.andrexagris.assistentetabuleiro.ui.telas.LocalToasts
 import kotlin.random.Random
 import androidx.compose.runtime.getValue
@@ -47,7 +48,6 @@ import io.github.andrexagris.assistentetabuleiro.ui.kit.FolhaJogadores
 import io.github.andrexagris.assistentetabuleiro.ui.kit.corJogador
 import io.github.andrexagris.assistentetabuleiro.ui.kit.textoSobre
 import io.github.andrexagris.opendesign.OdBotao
-import io.github.andrexagris.opendesign.OdDialogo
 import io.github.andrexagris.opendesign.OdEspacos
 import io.github.andrexagris.opendesign.OdIcones
 import io.github.andrexagris.opendesign.OdInterruptor
@@ -182,7 +182,7 @@ fun TelaTurnos(padding: PaddingValues) {
             if (listaMudou && !e.soRodada) AtAjuda("A lista de jogadores mudou. Em Opções, toque em Recomeçar para usar a nova.", Modifier.padding(horizontal = OdEspacos.e3, vertical = OdEspacos.e2))
         }
     }
-    if (opcoes) OdDialogo("Opções do contador", null, "Pronto", { opcoes = false }, { opcoes = false }, cancelar = null) {
+    if (opcoes) AtDialogo("Opções do contador", null, "Pronto", { opcoes = false }, { opcoes = false }, cancelar = null) {
         Column(verticalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
             OdSegmentado(listOf(false to "Jogadores em círculo", true to "Só rodada"), e.soRodada, { e = e.copy(soRodada = it) }, Modifier.fillMaxWidth())
             if (!e.soRodada && jogadores.isNotEmpty()) {

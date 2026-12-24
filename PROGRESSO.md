@@ -55,6 +55,12 @@ Como ver as telas: `./gradlew testDebugUnitTest --tests '*FotosTest*' -Pfotos=/p
 - Deitado: a calculadora perdia as teclas de baixo; na roda dos turnos os nomes cobriam o meio; dados gigantes.
 - Sorteios: apagar uma lista pede um segundo toque; país e cor com espaço reservado. Conta comprida na calculadora.
 
+**Ciclo 8 (terceira rodada, telas com o jogo andando em celular pequeno, `EstadosTest`)**
+- Diálogos compridos escondiam Salvar e Cancelar em tela pequena: `AtDialogo` rola o conteúdo.
+- "Segue no jogo" cortado com 5 e 6 jogadores; "Vence quem tem mais/menos" cortado igual nas duas opções.
+- Nomes pelo teclado (Concluir adiciona) em rodadas, 7 Wonders e votação; nomes repetidos não dobram pontos.
+- "+1" nos dados não apaga uma expressão incompleta; contador de 4 dígitos não encosta nos botões.
+
 ## Tentado e desfeito
 
 - Chip "Todos" na votação: já existia "Todos da lista"; saiu. Teclas de 36 dp na calculadora deitada: abaixo do mínimo de
@@ -64,6 +70,7 @@ Como ver as telas: `./gradlew testDebugUnitTest --tests '*FotosTest*' -Pfotos=/p
 ## Sugestões grandes (não feitas)
 
 - Histórico escrito da partida de Magic. Expansões do 7 Wonders (Leaders, Cities, Armada). Portos sorteados no Catan.
+- Levar para o `OdDialogo` do Open Design a rolagem que o `AtDialogo` faz aqui.
 - Truco gaúcho. Placares em "modo mesa", com cada metade virada para um lado. Esconder a ficha do Detetive com um toque.
 
 ## Decisões conservadoras

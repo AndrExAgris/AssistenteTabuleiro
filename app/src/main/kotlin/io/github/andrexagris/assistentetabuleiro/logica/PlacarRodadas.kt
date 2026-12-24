@@ -66,7 +66,9 @@ data class PlacarRodadas(
     /** Troca os participantes no meio do jogo: quem continua leva os seus pontos, quem entra começa com 0. */
     fun comParticipantes(novos: List<String>): PlacarRodadas {
         if (novos == participantes) return this
-        val origem = novos.map { participantes.indexOf(it) }
+        // Dois participantes podem ter o mesmo nome: cada lugar antigo só vale uma vez, senão os pontos dobrariam.
+        val livres = participantes.indices.toMutableList()
+        val origem = novos.map { nome -> livres.firstOrNull { participantes[it] == nome }?.also { livres.remove(it) } ?: -1 }
         fun remontar(r: List<Int>) = origem.map { k -> r.getOrElse(k) { 0 } }
         return copy(participantes = novos, rodadas = rodadas.map(::remontar), anteriores = emptyList())
     }

@@ -106,6 +106,7 @@ ferramentas/               gerar_fundos.py (mapas dos fundos; numpy, scipy e Pil
 - Release com R8 (`isMinifyEnabled`). As classes salvas são `@Serializable`, e o plugin traz as regras do R8.
 - Testes de tela sem emulador (Robolectric e Roborazzi): herdam de `BaseTelas`. Para ver as telas: `./gradlew testDebugUnitTest --tests '*FotosTest*' -Pfotos=/pasta`. `ApertadasTest` cobre tela pequena com letra grande e celular deitado.
 - Tela com campo de texto usa `acimaDoTeclado(padding)` (`AtColuna` já usa). Ferramenta de sortear ou rolar usa `AtColunaComAcao`: o botão fica preso embaixo.
+- Diálogo com formulário usa `AtDialogo` (rola); `OdDialogo` direto só para perguntas curtas.
 - Ação que apaga a partida confirma ou entra no Desfazer.
 - Antes de commitar: `./gradlew assembleDebug testDebugUnitTest lintDebug` (o mesmo do CI).
 

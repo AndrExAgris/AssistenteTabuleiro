@@ -224,14 +224,15 @@ fun BoxScope.AvisoDerrota(motivo: String, aoDesfazer: () -> Unit, aoSeguir: () -
             .clickable(remember { MutableInteractionSource() }, indication = null, onClick = {}),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
     ) {
-        Box(Modifier.widthIn(max = 320.dp).background(c.superficieElevada, RoundedCornerShape(OdRaios.flutuante)).padding(OdEspacos.e3)) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
+        Box(Modifier.widthIn(max = 320.dp).background(c.superficieElevada, RoundedCornerShape(OdRaios.flutuante)).padding(OdEspacos.e2)) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(OdEspacos.e1)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
                     Icon(AtIcones.Skull, null, Modifier.size(22.dp), tint = c.erro.texto)
                     Text("Derrotado", style = OdTema.tipografia.uiTitulo, color = c.texto)
                 }
                 Text(motivo, style = OdTema.tipografia.ui, color = c.texto2, textAlign = TextAlign.Center)
-                Row(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e1)) {
+                // Nos blocos estreitos (5 e 6 jogadores) os botões ficam um embaixo do outro.
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e1, Alignment.CenterHorizontally)) {
                     OdBotao("Desfazer", aoDesfazer, icone = AtIcones.ArrowBackUp)
                     OdBotao("Segue no jogo", aoSeguir, tipo = OdTipoBotao.Terciario)
                 }

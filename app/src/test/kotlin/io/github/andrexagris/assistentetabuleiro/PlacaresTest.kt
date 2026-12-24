@@ -82,4 +82,9 @@ class PlacaresTest {
         val p = PlacarRodadas(participantes = listOf("Ana", "Bia")).lancar(listOf(10, 20))
         assertEquals(p.rodadas, p.novaPartida().desfazer().rodadas)
     }
+
+    @Test fun nomesRepetidosNaoDobramOsPontos() {
+        val p = PlacarRodadas(participantes = listOf("Ana", "Ana")).lancar(listOf(10, 20))
+        assertEquals(listOf(10, 20, 0), p.comParticipantes(listOf("Ana", "Ana", "Ana")).totais())
+    }
 }

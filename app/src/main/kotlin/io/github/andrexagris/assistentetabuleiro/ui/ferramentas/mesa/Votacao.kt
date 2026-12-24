@@ -87,9 +87,10 @@ private fun ConfigVotacao(padding: PaddingValues, v0: Votacao, aoIniciar: (Votac
                 OdBotao("Todos da lista", { nomes.addAll(fora.map { it.nome }) }, tipo = OdTipoBotao.Terciario)
                 fora.forEach { j -> AtChip(j.nome, false, { nomes.add(j.nome) }) }
             }
+            val adicionar = { if (novo.isNotBlank() && novo.trim() !in nomes) { nomes.add(novo.trim()); novo = "" } }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
-                AtCampoTexto(novo, { novo = it }, "Nome", Modifier.weight(1f))
-                OdBotao("Adicionar", { if (novo.isNotBlank() && novo.trim() !in nomes) { nomes.add(novo.trim()); novo = "" } }, habilitado = novo.isNotBlank() && novo.trim() !in nomes)
+                AtCampoTexto(novo, { novo = it }, "Nome", Modifier.weight(1f), aoConcluir = adicionar)
+                OdBotao("Adicionar", adicionar, habilitado = novo.isNotBlank() && novo.trim() !in nomes)
             }
         }
         AtPainel(titulo = "Tipo de votação") {
@@ -106,9 +107,10 @@ private fun ConfigVotacao(padding: PaddingValues, v0: Votacao, aoIniciar: (Votac
                             OdBotaoIcone(OdIcones.Lixeira, "Remover $o", { opcoes.removeAt(i) })
                         }
                     }
+                    val adicionarOpcao = { if (novaOpcao.isNotBlank() && novaOpcao.trim() !in opcoes) { opcoes.add(novaOpcao.trim()); novaOpcao = "" } }
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
-                        AtCampoTexto(novaOpcao, { novaOpcao = it }, "Nova opção", Modifier.weight(1f))
-                        OdBotao("Adicionar", { if (novaOpcao.isNotBlank() && novaOpcao.trim() !in opcoes) { opcoes.add(novaOpcao.trim()); novaOpcao = "" } }, habilitado = novaOpcao.isNotBlank() && novaOpcao.trim() !in opcoes)
+                        AtCampoTexto(novaOpcao, { novaOpcao = it }, "Nova opção", Modifier.weight(1f), aoConcluir = adicionarOpcao)
+                        OdBotao("Adicionar", adicionarOpcao, habilitado = novaOpcao.isNotBlank() && novaOpcao.trim() !in opcoes)
                     }
                 }
                 TipoVotacao.SimNao -> {}

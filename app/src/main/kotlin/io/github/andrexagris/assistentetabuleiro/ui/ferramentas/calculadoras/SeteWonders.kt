@@ -1,5 +1,6 @@
 package io.github.andrexagris.assistentetabuleiro.ui.ferramentas.calculadoras
 
+import io.github.andrexagris.assistentetabuleiro.ui.kit.AtDialogo
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.background
@@ -111,9 +112,10 @@ private fun EtapaJogadores(padding: androidx.compose.foundation.layout.PaddingVa
                 }
             }
         }
+        val adicionar = { if (novo.isNotBlank() && e.jogadores.size < 7) { mudar(e.copy(jogadores = e.jogadores + JogadorSeteWonders(novo.trim()))); novo = "" } }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
-            AtCampoTexto(novo, { novo = it }, "Nome do jogador", Modifier.weight(1f))
-            OdBotao("Adicionar", { if (novo.isNotBlank()) { mudar(e.copy(jogadores = e.jogadores + JogadorSeteWonders(novo.trim()))); novo = "" } }, tipo = OdTipoBotao.Primario, habilitado = novo.isNotBlank() && e.jogadores.size < 7)
+            AtCampoTexto(novo, { novo = it }, "Nome do jogador", Modifier.weight(1f), aoConcluir = adicionar)
+            OdBotao("Adicionar", adicionar, tipo = OdTipoBotao.Primario, habilitado = novo.isNotBlank() && e.jogadores.size < 7)
         }
         val fora = lista.jogadores.filter { lj -> e.jogadores.none { it.nome == lj.nome } }
         if (fora.isNotEmpty()) {
@@ -138,7 +140,7 @@ private fun EtapaJogadores(padding: androidx.compose.foundation.layout.PaddingVa
     if (editandoLista) FolhaJogadores { editandoLista = false }
     escolhendoMaravilha?.let { i ->
         val usadas = e.jogadores.filterIndexed { k, _ -> k != i }.mapNotNull { it.maravilha }.toSet()
-        OdDialogo("Qual a maravilha de ${e.jogadores[i].nome}?", null, "Sem maravilha", {
+        AtDialogo("Qual a maravilha de ${e.jogadores[i].nome}?", null, "Sem maravilha", {
             trocar(i, e.jogadores[i].copy(maravilha = null)); escolhendoMaravilha = null
         }, { escolhendoMaravilha = null }) {
             Maravilha.entries.forEach { m ->

@@ -94,6 +94,7 @@ class FerramentasTelaTest : BaseTelas() {
         assertEquals("2d6+1", ExpressaoDados.somarFixo("2d6", 1)); assertEquals("2d6+4", ExpressaoDados.somarFixo("2d6+3", 1))
         assertEquals("2d6", ExpressaoDados.somarFixo("2d6+1", -1)); assertEquals("2d6-1", ExpressaoDados.somarFixo("2d6", -1))
         assertEquals("1", ExpressaoDados.somarFixo("", 1))
+        assertEquals("2d6+", ExpressaoDados.somarFixo("2d6+", 1)); assertEquals("2dx", ExpressaoDados.somarFixo("2dx", 1))
     }
 
     @Test fun catanGuardaOTabuleiroAnterior() {

@@ -1,5 +1,6 @@
 package io.github.andrexagris.assistentetabuleiro.ui.ferramentas.dados
 
+import io.github.andrexagris.assistentetabuleiro.ui.kit.AtDialogo
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.height
 import androidx.compose.animation.core.Animatable
@@ -26,7 +27,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import io.github.andrexagris.opendesign.OdDialogo
 import io.github.andrexagris.assistentetabuleiro.ui.kit.AtCampoNumero
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -175,7 +175,7 @@ fun TelaDados(padding: PaddingValues) {
     if (escolhendoFaces) {
         var faces by remember { mutableStateOf<Int?>(null) }
         val valido = faces in 2..1000
-        OdDialogo("Quantas faces?", "De 2 a 1000.", "Acrescentar", {
+        AtDialogo("Quantas faces?", "De 2 a 1000.", "Acrescentar", {
             if (valido) { acrescentar(faces!!); escolhendoFaces = false }
         }, { escolhendoFaces = false }) {
             AtCampoNumero(faces, { faces = it }, "Faces", Modifier.fillMaxWidth())

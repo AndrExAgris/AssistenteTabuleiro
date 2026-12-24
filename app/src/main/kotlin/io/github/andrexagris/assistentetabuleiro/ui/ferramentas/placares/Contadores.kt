@@ -1,5 +1,6 @@
 package io.github.andrexagris.assistentetabuleiro.ui.ferramentas.placares
 
+import io.github.andrexagris.assistentetabuleiro.ui.kit.AtDialogo
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.clickable
@@ -139,7 +140,7 @@ private fun LinhaContador(c: ContadorLivre, trocar: (ContadorLivre) -> Unit, aoE
 private fun DialogoCriar(temJogadores: Boolean, aoFechar: () -> Unit, aoCriar: (ContadorLivre, Boolean) -> Unit) {
     var c by remember { mutableStateOf(ContadorLivre(0, "")) }
     var paraCada by remember { mutableStateOf(temJogadores) }
-    OdDialogo("Criar contador", null, "Criar", { aoCriar(c.copy(nome = c.nome.ifBlank { "Contador" }, valor = c.limitar(c.inicial)), paraCada) }, aoFechar) {
+    AtDialogo("Criar contador", null, "Criar", { aoCriar(c.copy(nome = c.nome.ifBlank { "Contador" }, valor = c.limitar(c.inicial)), paraCada) }, aoFechar) {
         if (temJogadores) OdSegmentado(listOf(true to "Um por jogador", false to "Da mesa"), paraCada, { paraCada = it }, Modifier.fillMaxWidth().padding(bottom = OdEspacos.e2))
         else AtAjuda("A lista de jogadores da partida está vazia: o contador será da mesa.")
         CamposContador(c, mostrarCor = !paraCada) { c = it }
@@ -149,7 +150,7 @@ private fun DialogoCriar(temJogadores: Boolean, aoFechar: () -> Unit, aoCriar: (
 @Composable
 private fun DialogoEditar(c0: ContadorLivre, aoFechar: () -> Unit, aoSalvar: (ContadorLivre) -> Unit, aoApagar: () -> Unit) {
     var c by remember { mutableStateOf(c0) }
-    OdDialogo("Editar ${c0.nome}", null, "Salvar", { aoSalvar(c.copy(nome = c.nome.ifBlank { c0.nome }, valor = c.limitar(c.valor))) }, aoFechar) {
+    AtDialogo("Editar ${c0.nome}", null, "Salvar", { aoSalvar(c.copy(nome = c.nome.ifBlank { c0.nome }, valor = c.limitar(c.valor))) }, aoFechar) {
         CamposContador(c, mostrarCor = true) { c = it }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2), modifier = Modifier.padding(top = OdEspacos.e2)) {
             OdBotao("Zerar", { c = c.copy(valor = c.inicial) }, icone = OdIcones.Restaurar)

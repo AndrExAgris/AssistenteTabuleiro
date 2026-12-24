@@ -1,5 +1,6 @@
 package io.github.andrexagris.assistentetabuleiro.ui.ferramentas.sorteios
 
+import io.github.andrexagris.assistentetabuleiro.ui.kit.AtDialogo
 import androidx.compose.ui.unit.Dp
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -57,7 +58,6 @@ import io.github.andrexagris.assistentetabuleiro.ui.kit.AtResultado
 import io.github.andrexagris.assistentetabuleiro.ui.kit.textoSobre
 import io.github.andrexagris.opendesign.OdBotao
 import io.github.andrexagris.opendesign.OdBotaoIcone
-import io.github.andrexagris.opendesign.OdDialogo
 import io.github.andrexagris.opendesign.OdEspacos
 import io.github.andrexagris.opendesign.OdIcones
 import io.github.andrexagris.opendesign.OdInterruptor
@@ -297,7 +297,7 @@ private fun SorteioLista(e: EstadoGenerico, mudar: (EstadoGenerico) -> Unit) {
         var nome by remember(i) { mutableStateOf(l.nome) }
         var apagar by remember(i) { mutableStateOf(false) }
         var itens by remember(i) { mutableStateOf(l.itens.joinToString("\n")) }
-        OdDialogo("Editar a lista", "Um item por linha.", "Salvar", {
+        AtDialogo("Editar a lista", "Um item por linha.", "Salvar", {
             val nova = ListaSalva(nome.ifBlank { l.nome }, itens.lines().map { it.trim() }.filter { it.isNotEmpty() })
             salvas = salvas.copy(listas = salvas.listas.mapIndexed { k, x -> if (k == i) nova else x })
             mudar(e.copy(montesLista = e.montesLista - i, resultadoLista = emptyList())); editando = null
@@ -369,8 +369,8 @@ private fun SorteioData(e: EstadoGenerico, mudar: (EstadoGenerico) -> Unit) {
     }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Primario, icone = AtIcones.Calendar, habilitado = valido)
     AtPainel(titulo = "Intervalo") {
         Row(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
-            AtCampoTexto(e.dataDe.ifEmpty { "" }, { mudar(e.copy(dataDe = it)) }, "De (dd/mm/aaaa)", Modifier.weight(1f))
-            AtCampoTexto(e.dataAte, { mudar(e.copy(dataAte = it)) }, "Até (dd/mm/aaaa)", Modifier.weight(1f))
+            AtCampoTexto(e.dataDe.ifEmpty { "" }, { mudar(e.copy(dataDe = it)) }, "De", Modifier.weight(1f))
+            AtCampoTexto(e.dataAte, { mudar(e.copy(dataAte = it)) }, "Até", Modifier.weight(1f))
         }
         if (e.dataDe.isEmpty() && e.dataAte.isEmpty()) OdBotao("Usar os próximos 30 dias", {
             mudar(e.copy(dataDe = FORMATO_DATA.format(hoje), dataAte = FORMATO_DATA.format(hoje.plusDays(30))))
@@ -380,8 +380,8 @@ private fun SorteioData(e: EstadoGenerico, mudar: (EstadoGenerico) -> Unit) {
             OdInterruptor(e.comHorario, { mudar(e.copy(comHorario = it)) })
         }
         if (e.comHorario) Row(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
-            AtCampoTexto(e.horaDe, { mudar(e.copy(horaDe = it)) }, "Das (hh:mm)", Modifier.weight(1f))
-            AtCampoTexto(e.horaAte, { mudar(e.copy(horaAte = it)) }, "Até (hh:mm)", Modifier.weight(1f))
+            AtCampoTexto(e.horaDe, { mudar(e.copy(horaDe = it)) }, "Das", Modifier.weight(1f))
+            AtCampoTexto(e.horaAte, { mudar(e.copy(horaAte = it)) }, "Até", Modifier.weight(1f))
         }
         if (!valido) AtAjuda("Preencha as datas no formato dd/mm/aaaa (e os horários em hh:mm), com o fim depois do começo.")
     }

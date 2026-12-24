@@ -1,5 +1,6 @@
 package io.github.andrexagris.assistentetabuleiro.ui.ferramentas.mesa
 
+import io.github.andrexagris.assistentetabuleiro.ui.kit.AtDialogo
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.semantics.onClick
@@ -9,9 +10,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.layout.heightIn
 import io.github.andrexagris.assistentetabuleiro.ui.kit.AtChip
 import io.github.andrexagris.assistentetabuleiro.dados.rememberJogadores
 import androidx.compose.ui.text.style.TextOverflow
@@ -139,14 +137,14 @@ fun TelaXadrez() {
         var seg by remember { mutableStateOf<Int?>(((e.inicialMs % 60_000) / 1000).toInt()) }
         var acr by remember { mutableStateOf<Int?>((e.acrescimoMs / 1000).toInt()) }
         val escolhidos = remember { mutableStateListOf<Long?>().apply { addAll(e.jogadores) } }
-        OdDialogo("Tempo de cada jogador", "Mudar o tempo reinicia o relógio; trocar só os nomes, não.", "Salvar", {
+        AtDialogo("Tempo de cada jogador", "Mudar o tempo reinicia o relógio; trocar só os nomes, não.", "Salvar", {
             val ini = ((min ?: 0) * 60_000L + (seg ?: 0) * 1000L).coerceAtLeast(1000L)
             val acrescimo = (acr ?: 0) * 1000L
             if (ini == e.inicialMs && acrescimo == e.acrescimoMs) e = e.copy(jogadores = escolhidos.toList())
             else { e = EstadoXadrez(ini, acrescimo, listOf(ini, ini), jogadores = escolhidos.toList()); avisou = false }
             config = false
         }, { config = false }) {
-            Column(Modifier.heightIn(max = 440.dp).verticalScroll(rememberScrollState())) {
+            Column {
                 Row(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
                     AtCampoNumero(min, { min = it }, "Minutos", Modifier.weight(1f))
                     AtCampoNumero(seg, { seg = it }, "Segundos", Modifier.weight(1f))
