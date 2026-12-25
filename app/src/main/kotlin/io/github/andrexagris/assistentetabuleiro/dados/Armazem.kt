@@ -47,7 +47,11 @@ object Armazem {
     private val fila = Channel<Pendente>(Channel.UNLIMITED)
 
     /** Mudança à espera de gravar: o JSON só é montado na hora de gravar. */
-    private class Pendente(val chave: String, val json: () -> String)
+    private class Pendente(val chave: String, val json: () -> String?)
+
+    /** Quantas vezes os dados foram trocados por um arquivo importado: quem guarda algo só na memória recomeça. */
+    var importacoes = 0
+        private set
 
     fun iniciar(c: Context) {
         val app = c.applicationContext
@@ -68,7 +72,7 @@ object Armazem {
         escopo.launch {
             gravarFila(fila, { it.chave }) { pendentes ->
                 val valores = pendentes.map { it.chave to it.json() }
-                arquivo.edit { p -> valores.forEach { (chave, valor) -> p[stringPreferencesKey(chave)] = valor } }
+                arquivo.edit { p -> valores.forEach { (chave, valor) -> stringPreferencesKey(chave).let { if (valor == null) p.remove(it) else p[it] = valor } } }
             }
         }
     }
@@ -78,13 +82,29 @@ object Armazem {
     fun <T> estado(chave: String, serializador: KSerializer<T>, padrao: () -> T): MutableState<T> = synchronized(estados) {
         estados.getOrPut(chave) {
             val inicial = lido[chave]?.let { runCatching { json.decodeFromString(serializador, it) }.getOrNull() } ?: padrao()
-            EstadoSalvo(chave, serializador, inicial)
+            EstadoSalvo(chave, serializador, inicial, padrao)
         } as MutableState<T>
     }
 
     inline fun <reified T> estado(chave: String, noinline padrao: () -> T): MutableState<T> = estado(chave, serializer<T>(), padrao)
 
-    private class EstadoSalvo<T>(val chave: String, val serializador: KSerializer<T>, inicial: T) : MutableState<T> {
+    /** Tudo o que está salvo, com o valor mais novo de cada chave (chave → JSON). */
+    fun tudo(): Map<String, String> = synchronized(estados) { lido + estados.mapValues { it.value.emJson() } }
+
+    /**
+     * Troca tudo pelos [valores] de um arquivo importado. O que está aberto muda na hora; chave que não veio volta ao
+     * padrão, e valor que não dá para ler também (um valor estranho não derruba os outros).
+     */
+    fun substituir(valores: Map<String, String>) = synchronized(estados) {
+        val sairam = lido.keys - valores.keys
+        lido = valores
+        importacoes++
+        estados.values.forEach { it.receber(valores[it.chave]) }
+        (sairam - estados.keys).forEach { fila.trySend(Pendente(it) { null }) }
+        (valores - estados.keys).forEach { (chave, v) -> fila.trySend(Pendente(chave) { v }) }
+    }
+
+    private class EstadoSalvo<T>(val chave: String, val serializador: KSerializer<T>, inicial: T, val padrao: () -> T) : MutableState<T> {
         private val interno = mutableStateOf(inicial)
         override var value: T
             get() = interno.value
@@ -93,6 +113,11 @@ object Armazem {
                 interno.value = v
                 fila.trySend(Pendente(chave) { json.encodeToString(serializador, v) })
             }
+
+        fun emJson() = json.encodeToString(serializador, interno.value)
+        fun receber(valor: String?) {
+            value = valor?.let { runCatching { json.decodeFromString(serializador, it) }.getOrNull() } ?: padrao()
+        }
 
         override fun component1(): T = value
         override fun component2(): (T) -> Unit = { value = it }
@@ -123,5 +148,6 @@ internal suspend fun <P> gravarFila(fila: ReceiveChannel<P>, chave: (P) -> Strin
 /** Chaves do armazém, uma por ferramenta (e as compartilhadas). */
 object Chaves {
     const val JOGADORES = "jogadores"
+    const val GRUPOS = "grupos-jogadores"
     const val LISTAS_SALVAS = "listas-salvas"
 }

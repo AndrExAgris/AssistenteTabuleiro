@@ -1,5 +1,6 @@
 package io.github.andrexagris.assistentetabuleiro.ui.ferramentas.mesa
 
+import io.github.andrexagris.assistentetabuleiro.ui.kit.SeletorGrupo
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.background
@@ -76,6 +77,7 @@ private fun ConfigVotacao(padding: PaddingValues, v0: Votacao, aoIniciar: (Votac
     var novaOpcao by remember { mutableStateOf("") }
     AtColuna(padding) {
         AtPainel(titulo = "Participantes") {
+            SeletorGrupo { g -> nomes.clear(); nomes.addAll(g.jogadores.map { it.nome }.distinct()) }
             nomes.forEachIndexed { i, n ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(n, style = OdTema.tipografia.uiMedio, color = OdTema.cores.texto, modifier = Modifier.weight(1f))

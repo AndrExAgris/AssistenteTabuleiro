@@ -73,7 +73,7 @@ fun TelaInicio(aoAbrirGrupo: (Grupo) -> Unit, aoAbrirConfiguracoes: () -> Unit) 
     ) { padding ->
         AtColuna(padding) {
             AvisoErro()
-            val usadas = recentes.ids.mapNotNull { Catalogo.ferramenta(it) }
+            val usadas = recentes.atualizados(Catalogo::idAtual).ids.mapNotNull { Catalogo.ferramenta(it) }
             if (usadas.isNotEmpty()) {
                 Text("Usadas por último", style = OdTema.tipografia.uiMedio, color = OdTema.cores.texto2)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(OdEspacos.e1)) {

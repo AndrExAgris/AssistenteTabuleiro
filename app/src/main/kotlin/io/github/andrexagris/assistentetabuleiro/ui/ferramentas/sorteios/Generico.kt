@@ -75,6 +75,7 @@ import kotlin.random.Random
 enum class TipoSorteio(val nome: String, val icone: ImageVector) {
     Numero("Número", AtIcones.Numbers), Cor("Cor", AtIcones.Palette), Letra("Letra", AtIcones.Abc),
     Lista("Lista", AtIcones.List), Pais("País", AtIcones.World), Data("Data e horário", AtIcones.Calendar),
+    Roleta("Roleta", AtIcones.ChartPie),
 }
 
 @Serializable
@@ -123,12 +124,11 @@ private val RARAS = setOf("K", "W", "Y", "X", "Q")
 fun TelaSorteiosGenericos(padding: PaddingValues) {
     var e by remember { Armazem.estado("sorteio.generico") { EstadoGenerico() } }
     AtColuna(padding) {
-        // Todos os tipos à vista: grade de 3 colunas.
+        // Todos os tipos à vista: grade de 3 colunas, com a roleta (que tem tela própria) numa linha só dela.
         Column(verticalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
             TipoSorteio.entries.chunked(3).forEach { linha ->
                 Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
                     linha.forEach { t -> BlocoTipo(t, e.tipo == t, Modifier.weight(1f).fillMaxHeight()) { e = e.copy(tipo = t) } }
-                    repeat(3 - linha.size) { Box(Modifier.weight(1f)) }
                 }
             }
         }
@@ -139,6 +139,7 @@ fun TelaSorteiosGenericos(padding: PaddingValues) {
             TipoSorteio.Lista -> SorteioLista(e) { e = it }
             TipoSorteio.Pais -> SorteioPais(e) { e = it }
             TipoSorteio.Data -> SorteioData(e) { e = it }
+            TipoSorteio.Roleta -> PainelRoleta()
         }
         val h = e.historicos[e.tipo].orEmpty()
         if (h.size > 1) AtPainel(titulo = "Anteriores") {

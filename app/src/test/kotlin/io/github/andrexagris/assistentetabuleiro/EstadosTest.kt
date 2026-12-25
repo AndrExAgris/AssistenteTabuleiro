@@ -1,5 +1,6 @@
 package io.github.andrexagris.assistentetabuleiro
 
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
@@ -172,7 +173,7 @@ class EstadosTest : BaseTelas() {
         val id = androidx.compose.runtime.mutableStateOf("roleta")
         jogadores("Ana", "Bernardo", "Caio")
         abrir { androidx.compose.runtime.key(id.value) { App(PREFERENCIAS_PADRAO, {}, abrirFerramenta = id.value) } }
-        tela.onNodeWithText("Lista").performScrollTo().performClick(); foto("roleta-lista")
+        tela.onAllNodesWithText("Lista").onLast().performScrollTo().performClick(); foto("roleta-lista")
         listOf("util.notas", "sorteio.stop", "util.quadro", "dados.comuns").forEach { x -> tela.runOnIdle { id.value = x }; foto("tela-$x") }
     }
 

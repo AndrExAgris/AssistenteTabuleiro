@@ -1,5 +1,6 @@
 package io.github.andrexagris.assistentetabuleiro.ui.ferramentas.mesa
 
+import io.github.andrexagris.assistentetabuleiro.ui.kit.SeletorGrupo
 import androidx.compose.foundation.layout.BoxWithConstraints
 import io.github.andrexagris.assistentetabuleiro.ui.kit.AtDialogo
 import androidx.compose.ui.text.style.TextAlign
@@ -152,10 +153,12 @@ fun TelaXadrez() {
                 }
                 AtCampoNumero(acr, { acr = it }, "Acréscimo por jogada (segundos)", Modifier.fillMaxWidth().padding(top = OdEspacos.e2))
                 AtAjuda("Use 0 para jogar sem acréscimo.")
+                // Trocou de grupo: quem não está nele sai da metade.
+                SeletorGrupo { g -> escolhidos.indices.forEach { k -> if (g.jogadores.none { it.id == escolhidos[k] }) escolhidos[k] = null } }
                 if (lista.jogadores.isNotEmpty()) listOf(0 to "Nome embaixo", 1 to "Nome em cima").forEach { (j, rotulo) ->
                     Text(rotulo, style = OdTema.tipografia.uiMedio, color = OdTema.cores.texto, modifier = Modifier.padding(top = OdEspacos.e2))
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e1)) {
-                        AtChip("Sem nome", escolhidos[j] == null, { escolhidos[j] = null })
+                        AtChip("Sem nome", lista.jogadores.none { it.id == escolhidos[j] }, { escolhidos[j] = null })
                         lista.jogadores.forEach { lj -> AtChip(lj.nome, escolhidos[j] == lj.id, { escolhidos[j] = lj.id }) }
                     }
                 }

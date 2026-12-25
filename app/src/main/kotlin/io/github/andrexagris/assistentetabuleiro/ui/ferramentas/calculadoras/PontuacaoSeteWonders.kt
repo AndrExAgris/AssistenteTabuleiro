@@ -60,6 +60,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import io.github.andrexagris.assistentetabuleiro.logica.Categoria
+import io.github.andrexagris.assistentetabuleiro.logica.ExpansaoSW
 import io.github.andrexagris.assistentetabuleiro.logica.FichaSeteWonders
 import io.github.andrexagris.assistentetabuleiro.logica.SeteWonders
 import io.github.andrexagris.assistentetabuleiro.ui.AtIcones
@@ -138,6 +139,8 @@ private class CampoSW(
     val negativo: Boolean,
     val ler: (FichaSeteWonders) -> Int,
     val gravar: (FichaSeteWonders, Int) -> FichaSeteWonders,
+    /** Campo que só existe com esta expansão ligada, numa página do jogo base. */
+    val expansao: ExpansaoSW? = null,
 )
 
 /** Uma página da pontuação: uma categoria da folha (ou o total, sem [categoria]). */
@@ -147,8 +150,16 @@ private class PaginaSW(
     val icone: ImageVector,
     val selo: Shape,
     val regra: String,
-    val campos: List<CampoSW>,
-)
+    val todosOsCampos: List<CampoSW>,
+    /** O que cada expansão muda nesta página. */
+    val extras: Map<ExpansaoSW, String> = emptyMap(),
+) {
+    fun campos(ex: Set<ExpansaoSW>) = todosOsCampos.filter { it.expansao == null || it.expansao in ex }
+    fun regraCom(ex: Set<ExpansaoSW>) = (listOf(regra) + extras.filterKeys { it in ex }.values).joinToString("\n\n")
+}
+
+/** As páginas desta partida: as do jogo base, as das expansões ligadas e o total. */
+private fun paginasDe(ex: Set<ExpansaoSW>) = paginas.filter { it.categoria?.expansao.let { x -> x == null || x in ex } }
 
 private val paginas = listOf(
     PaginaSW(
@@ -159,7 +170,8 @@ private val paginas = listOf(
     PaginaSW(
         "Tesouro", Categoria.Moedas, AtIcones.Coin, CircleShape,
         "Cada 3 moedas valem 1 ponto, arredondando para baixo. Digite quantas moedas você tem; o app faz a conta. Em empate no total, vence quem tem mais moedas.",
-        listOf(CampoSW("Moedas", AtIcones.Coin, CircleShape, false, { it.moedas }, { f, v -> f.copy(moedas = v) })),
+        listOf(CampoSW("Moedas", AtIcones.Coin, CircleShape, false, { it.moedas }, { f, v -> f.copy(moedas = v) }), CampoSW("Pontos de dívida", AtIcones.ReceiptTax, QUADRADO, false, { it.dividas }, { f, v -> f.copy(dividas = v) }, ExpansaoSW.Cities)),
+        mapOf(ExpansaoSW.Cities to "Cities: no segundo campo, some o valor das suas fichas de dívida (1 ou 5 cada). O app tira esses pontos aqui, como na folha do jogo."),
     ),
     PaginaSW(
         "Maravilha", Categoria.Maravilha, AtIcones.BuildingMonument, TRIANGULO,
@@ -169,7 +181,8 @@ private val paginas = listOf(
     PaginaSW(
         "Civil", Categoria.Civis, AtIcones.BuildingBank, QUADRADO,
         "Some os pontos de vitória das cartas azuis (estruturas civis).",
-        listOf(CampoSW("Pontos das cartas azuis", AtIcones.BuildingBank, QUADRADO, false, { it.civis }, { f, v -> f.copy(civis = v) })),
+        listOf(CampoSW("Pontos das cartas azuis", AtIcones.BuildingBank, QUADRADO, false, { it.civis }, { f, v -> f.copy(civis = v) }), CampoSW("Pontos da frota azul", AtIcones.Ship, ESCUDO, false, { it.frotaAzul }, { f, v -> f.copy(frotaAzul = v) }, ExpansaoSW.Armada)),
+        mapOf(ExpansaoSW.Armada to "Armada: no segundo campo, digite os pontos da casa em que está a sua frota azul."),
     ),
     PaginaSW(
         "Comércio", Categoria.Comercio, AtIcones.BuildingStore, HEXAGONO,
@@ -180,6 +193,7 @@ private val paginas = listOf(
         "Guildas", Categoria.Guildas, AtIcones.UsersGroup, LOSANGO,
         "Some os pontos das cartas roxas. Cada guilda diz como pontua, quase sempre contando cartas das cidades vizinhas. A Guilda dos Cientistas não dá pontos aqui: ela vira um curinga na ciência.",
         listOf(CampoSW("Pontos das guildas", AtIcones.UsersGroup, LOSANGO, false, { it.guildas }, { f, v -> f.copy(guildas = v) })),
+        mapOf(ExpansaoSW.Armada to "Armada: cada carta roxa vale no máximo 10 pontos."),
     ),
     PaginaSW(
         "Ciência", Categoria.Ciencia, AtIcones.Flask, ENGRENAGEM,
@@ -191,6 +205,31 @@ private val paginas = listOf(
             CampoSW("Compassos", AtIcones.Geometry, TRIANGULO, false, { it.compassos }, { f, v -> f.copy(compassos = v) }),
             CampoSW("Coringas", AtIcones.Sparkles, CircleShape, false, { it.curingas }, { f, v -> f.copy(curingas = v) }),
         ),
+    ),
+    PaginaSW(
+        "Líderes", Categoria.Lideres, AtIcones.Crown, QUADRADO,
+        "Leaders: some os pontos de vitória dos líderes que você recrutou. Os líderes com símbolo de ciência ou escudo contam nas outras páginas.",
+        listOf(CampoSW("Pontos dos líderes", AtIcones.Crown, QUADRADO, false, { it.lideres }, { f, v -> f.copy(lideres = v) })),
+    ),
+    PaginaSW(
+        "Cidades", Categoria.Cidades, AtIcones.BuildingSkyscraper, LOSANGO,
+        "Cities: some os pontos de vitória das cartas pretas. As dívidas vão na página Tesouro.",
+        listOf(CampoSW("Pontos das cartas pretas", AtIcones.BuildingSkyscraper, LOSANGO, false, { it.cidades }, { f, v -> f.copy(cidades = v) })),
+    ),
+    PaginaSW(
+        "Naval", Categoria.Naval, AtIcones.Anchor, ESCUDO,
+        "Armada: some as fichas de conflito naval. As vitórias valem 3 ou 1 na era I, 5 ou 3 na II e 7 ou 5 na III, e as derrotas −1, −2 e −3. Digite o total (pode ser negativo).",
+        listOf(CampoSW("Fichas navais", AtIcones.Anchor, ESCUDO, true, { it.naval }, { f, v -> f.copy(naval = v) })),
+    ),
+    PaginaSW(
+        "Ilhas", Categoria.Ilhas, AtIcones.Beach, CircleShape,
+        "Armada: some os pontos de vitória das suas cartas de ilha.",
+        listOf(CampoSW("Pontos das ilhas", AtIcones.Beach, CircleShape, false, { it.ilhas }, { f, v -> f.copy(ilhas = v) })),
+    ),
+    PaginaSW(
+        "Edifícios", Categoria.Edificio, AtIcones.BuildingArch, HEXAGONO,
+        "Edifice: some os pontos das suas peças de participação e tire as fichas de dívida (2, 3 ou 5 cada). Digite o total (pode ser negativo).",
+        listOf(CampoSW("Pontos dos edifícios", AtIcones.BuildingArch, HEXAGONO, true, { it.edificio }, { f, v -> f.copy(edificio = v) })),
     ),
     PaginaSW(
         "Total", null, AtIcones.Trophy, CircleShape,
@@ -211,6 +250,11 @@ private fun familia(c: Categoria?): OdFamilia {
         Categoria.Comercio -> t.familias[OdCor.Laranja.ordinal]
         Categoria.Guildas -> t.familias[OdCor.Violeta.ordinal]
         Categoria.Ciencia -> t.sucesso
+        Categoria.Lideres -> t.familias[OdCor.Dourado.ordinal]
+        Categoria.Cidades -> t.familias[OdCor.Grafite.ordinal]
+        Categoria.Naval -> t.familias[OdCor.AzulAbissal.ordinal]
+        Categoria.Ilhas -> t.familias[OdCor.VerdePetroleo.ordinal]
+        Categoria.Edificio -> t.familias[OdCor.Ameixa.ordinal]
         null -> t.primaria
     }
 }
@@ -225,6 +269,7 @@ private val ESPACO_CAMPO: Dp = 6.dp
 @Composable
 fun PontuacaoSeteWonders(padding: PaddingValues, e: EstadoSeteWonders, mudar: (EstadoSeteWonders) -> Unit) {
     val c = OdTema.cores
+    val paginas = remember(e.expansoes) { paginasDe(e.expansoes) }
     val pager = rememberPagerState(initialPage = e.pagina.coerceIn(0, paginas.lastIndex)) { paginas.size }
     val escopo = rememberCoroutineScope()
     val selos = rememberLazyListState()
@@ -259,22 +304,23 @@ fun PontuacaoSeteWonders(padding: PaddingValues, e: EstadoSeteWonders, mudar: (E
         HorizontalPager(pager, Modifier.weight(1f).fillMaxWidth(), verticalAlignment = Alignment.Top) { k ->
             val p = paginas[k]
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = OdMedidas.gradeMargemCompacta)) {
-                CabecalhoPagina(p) { explicando = p }
-                val focos = remember(e.jogadores.size, k) { List(e.jogadores.size * p.campos.size) { FocusRequester() } }
+                val campos = p.campos(e.expansoes)
+                CabecalhoPagina(p, campos) { explicando = p }
+                val focos = remember(e.jogadores.size, k) { List(e.jogadores.size * campos.size) { FocusRequester() } }
                 // Chegou aqui pelo "próximo" do teclado: continua digitando no primeiro jogador.
                 LaunchedEffect(focarPagina, pager.settledPage) {
                     if (focarPagina == k && pager.settledPage == k) { focos.firstOrNull()?.requestFocus(); focarPagina = null }
                 }
                 e.jogadores.forEachIndexed { i, j ->
                     LinhaJogador(
-                        p, j.nome, j.ficha, focos.drop(i * p.campos.size).take(p.campos.size),
+                        p, campos, e.expansoes, j.nome, j.ficha, focos.drop(i * campos.size).take(campos.size),
                         // Próximo: o mesmo campo do jogador de baixo; no último, a próxima coluna e depois a próxima página.
                         aoAvancar = { n ->
-                            val coluna = p.campos.size
+                            val coluna = campos.size
                             val alvo = if (i < e.jogadores.lastIndex) (i + 1) * coluna + n else if (n < coluna - 1) n + 1 else -1
                             if (alvo >= 0) focos[alvo].requestFocus()
                             else {
-                                if (paginas[k + 1].campos.isEmpty()) foco.clearFocus() else focarPagina = k + 1
+                                if (paginas[k + 1].todosOsCampos.isEmpty()) foco.clearFocus() else focarPagina = k + 1
                                 escopo.launch { pager.animateScrollToPage(k + 1) }
                             }
                         },
@@ -294,7 +340,7 @@ fun PontuacaoSeteWonders(padding: PaddingValues, e: EstadoSeteWonders, mudar: (E
         }
     }
     explicando?.let { p ->
-        OdDialogo("Como pontuar: ${p.nome.lowercase()}", p.regra, "Entendi", { explicando = null }, { explicando = null }, cancelar = null)
+        OdDialogo("Como pontuar: ${p.nome.lowercase()}", p.regraCom(e.expansoes), "Entendi", { explicando = null }, { explicando = null }, cancelar = null)
     }
 }
 
@@ -335,7 +381,7 @@ private fun Selo(p: PaginaSW, ativo: Boolean, aoClicar: () -> Unit) {
  * ícones vão para uma linha própria, para o botão não quebrar.
  */
 @Composable
-private fun CabecalhoPagina(p: PaginaSW, aoExplicar: () -> Unit) {
+private fun CabecalhoPagina(p: PaginaSW, campos: List<CampoSW>, aoExplicar: () -> Unit) {
     val c = OdTema.cores
     val forma = RoundedCornerShape(OdRaios.total)
     val icones: @Composable () -> Unit = {
@@ -343,13 +389,13 @@ private fun CabecalhoPagina(p: PaginaSW, aoExplicar: () -> Unit) {
             Icon(AtIcones.Trophy, "Total", Modifier.size(22.dp), tint = c.texto2)
         } else {
             Row(Modifier.padding(horizontal = ESPACO_CAMPO), horizontalArrangement = Arrangement.spacedBy(ESPACO_CAMPO)) {
-                p.campos.forEach { campo ->
+                campos.forEach { campo ->
                     Box(Modifier.width(TAM_CAMPO), contentAlignment = Alignment.Center) { Icon(campo.icone, campo.nome, Modifier.size(22.dp), tint = c.texto2) }
                 }
             }
         }
     }
-    val emDuas = p.campos.size > 2
+    val emDuas = campos.size > 2
     Column(Modifier.fillMaxWidth().padding(vertical = OdEspacos.e2)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text("JOGADOR", style = OdTema.tipografia.uiPequeno.copy(letterSpacing = 0.15.em, fontWeight = FontWeight.SemiBold), color = c.texto2)
@@ -373,18 +419,14 @@ private fun CabecalhoPagina(p: PaginaSW, aoExplicar: () -> Unit) {
 
 /** Nome à esquerda e, à direita, a pílula com os campos da categoria (ou o total, na última página). */
 @Composable
-private fun LinhaJogador(p: PaginaSW, nome: String, ficha: FichaSeteWonders, focos: List<FocusRequester>, aoAvancar: (Int) -> Unit, aoMudar: (FichaSeteWonders) -> Unit) {
+private fun LinhaJogador(p: PaginaSW, campos: List<CampoSW>, expansoes: Set<ExpansaoSW>, nome: String, ficha: FichaSeteWonders, focos: List<FocusRequester>, aoAvancar: (Int) -> Unit, aoMudar: (FichaSeteWonders) -> Unit) {
     val c = OdTema.cores
-    val pts = SeteWonders.pontuar(ficha)
+    val pts = SeteWonders.pontuar(ficha, expansoes)
     Row(Modifier.fillMaxWidth().heightIn(min = 76.dp).padding(vertical = OdEspacos.e2), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(nome, style = OdTema.tipografia.uiSubtitulo, color = c.texto, maxLines = 1)
-            val nota = when (p.categoria) {
-                null -> null
-                Categoria.Moedas -> "${pts[Categoria.Moedas]} ponto${if (pts[Categoria.Moedas] == 1) "" else "s"}"
-                Categoria.Ciencia -> "${pts[Categoria.Ciencia]} ponto${if (pts[Categoria.Ciencia] == 1) "" else "s"}"
-                else -> null
-            }
+            // Onde o digitado não é o próprio resultado, mostra quantos pontos deu.
+            val nota = p.categoria?.takeIf { it == Categoria.Moedas || campos.size > 1 }?.let { "${pts[it]} ponto${if (pts[it] == 1) "" else "s"}".replace('-', '−') }
             if (nota != null) Text(nota, style = OdTema.tipografia.uiPequeno, color = c.texto2)
             Text("Total ${pts.total}", style = OdTema.tipografia.uiPequeno.copy(fontWeight = FontWeight.SemiBold), color = c.primaria.texto)
         }
@@ -393,14 +435,14 @@ private fun LinhaJogador(p: PaginaSW, nome: String, ficha: FichaSeteWonders, foc
         } else {
             val f = familia(p.categoria)
             // Derrotas somam pontos negativos e os teclados numéricos escondem o menos.
-            p.campos.singleOrNull()?.takeIf { it.negativo }?.let { campo ->
+            campos.singleOrNull()?.takeIf { it.negativo }?.let { campo ->
                 OdBotao("+/−", { aoMudar(campo.gravar(ficha, -campo.ler(ficha))) }, Modifier.padding(end = OdEspacos.e2).semantics { contentDescription = "Trocar o sinal de $nome" }, tipo = OdTipoBotao.Terciario, habilitado = campo.ler(ficha) != 0)
             }
             Row(
                 Modifier.background(c.superficieSutil, RoundedCornerShape(OdRaios.total)).padding(ESPACO_CAMPO),
                 horizontalArrangement = Arrangement.spacedBy(ESPACO_CAMPO),
             ) {
-                p.campos.forEachIndexed { n, campo ->
+                campos.forEachIndexed { n, campo ->
                     CampoForma(campo.ler(ficha), campo.forma, f, campo.negativo, "${campo.nome} de $nome", Modifier.focusRequester(focos[n]), { aoAvancar(n) }) { v -> aoMudar(campo.gravar(ficha, v ?: 0)) }
                 }
             }

@@ -1,5 +1,7 @@
 package io.github.andrexagris.assistentetabuleiro
 
+import io.github.andrexagris.assistentetabuleiro.logica.PortosCatan
+import io.github.andrexagris.assistentetabuleiro.logica.TabuleiroCatan
 import io.github.andrexagris.assistentetabuleiro.logica.Catan
 import io.github.andrexagris.assistentetabuleiro.logica.Terreno
 import io.github.andrexagris.assistentetabuleiro.logica.VersaoCatan
@@ -53,5 +55,47 @@ class CatanTest {
                 }
             }
         }
+    }
+
+    @Test fun portosDaCaixa() {
+        // Regras de 2020: um 2:1 por recurso e quatro 3:1; a expansão soma um 2:1 de lã e um 3:1.
+        val base = PortosCatan.pecas(VersaoCatan.Base)
+        assertEquals(9, base.size)
+        assertEquals(4, base.count { it == null })
+        assertEquals(Terreno.entries.filter { it.recurso != null }.toSet(), base.filterNotNull().toSet())
+        val maior = PortosCatan.pecas(VersaoCatan.CincoSeis)
+        assertEquals(11, maior.size)
+        assertEquals(5, maior.count { it == null })
+        assertEquals(2, maior.count { it == Terreno.Pasto })
+    }
+
+    @Test fun portosFicamNoMarENaoDividemCruzamento() {
+        VersaoCatan.entries.forEach { v ->
+            val dentro = Catan.posicoes(v).toSet()
+            repeat(20) { semente ->
+                val portos = PortosCatan.sortear(v, Random(semente))
+                assertEquals(PortosCatan.pecas(v).groupingBy { it }.eachCount(), portos.groupingBy { it.recurso }.eachCount())
+                portos.forEach { p ->
+                    assertTrue("$p", (p.linha to p.x) in dentro)
+                    assertTrue("$p", PortosCatan.vizinho(p) !in dentro)
+                }
+                // Cada porto usa dois cruzamentos só dele: os cruzamentos que tocam o hexágono e o mar ao lado.
+                val pontas = portos.flatMap { p ->
+                    val a = p.linha to p.x; val b = PortosCatan.vizinho(p)
+                    val comuns = (-1..v.linhas.size).flatMap { l -> (-3..20).map { l to it } }.filter { Catan.vizinhos(it, a) && Catan.vizinhos(it, b) }
+                    assertEquals(2, comuns.size)
+                    comuns.map { setOf(a, b, it) }
+                }
+                assertEquals(pontas.size, pontas.toSet().size)
+            }
+        }
+        assertTrue((0..9).map { PortosCatan.sortear(VersaoCatan.Base, Random(it)) }.toSet().size > 5)
+    }
+
+    @Test fun tabuleiroSalvoSemPortosContinuaAbrindo() {
+        val t = io.github.andrexagris.assistentetabuleiro.dados.Armazem.json.decodeFromString(
+            TabuleiroCatan.serializer(), """{"versao":"Base","hexagonos":[{"linha":0,"x":2,"terreno":"Campo","numero":6}]}""",
+        )
+        assertTrue(t.portos.isEmpty())
     }
 }

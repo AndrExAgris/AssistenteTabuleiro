@@ -115,7 +115,21 @@ fun PopupContadores(i: Int, partida: PartidaMagic, mudar: Atualizar, aoFechar: (
     // Em paisagem, duas colunas: os marcadores cabem sem rolar.
     val porLinha = if (graus % 180 != 0) 2 else 1
     PopupMesa("Marcadores de ${j.nome}", aoFechar, graus) {
-        ContadorMagic.ativos.chunked(porLinha).forEach { linha ->
+        if (partida.extras.monarca || partida.extras.iniciativa) {
+            // Um só na mesa: ligar aqui tira de quem tinha.
+            fun deQuem(k: Int?) = when (k) { null -> "Com ninguém."; i -> "Com este jogador."; else -> "Com ${partida.jogadores.getOrNull(k)?.nome}." }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e4)) {
+                if (partida.extras.monarca) Column {
+                    AtChip("Monarca", partida.ehMonarca(i), { mudar { it.passarMonarca(i) } })
+                    AtAjuda(deQuem(partida.monarca))
+                }
+                if (partida.extras.iniciativa) Column {
+                    AtChip("Iniciativa", partida.temIniciativa(i), { mudar { it.passarIniciativa(i) } })
+                    AtAjuda(deQuem(partida.iniciativa))
+                }
+            }
+        }
+        partida.marcadoresEmUso.chunked(porLinha).forEach { linha ->
             Row(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e4)) {
                 linha.forEach { c -> Box(Modifier.weight(1f)) { LinhaMarcador(i, c, partida, mudar) } }
                 if (linha.size < porLinha) Box(Modifier.weight(1f)) {}

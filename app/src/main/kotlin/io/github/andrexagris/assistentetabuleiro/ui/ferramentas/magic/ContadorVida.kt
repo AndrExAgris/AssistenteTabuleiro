@@ -1,5 +1,6 @@
 package io.github.andrexagris.assistentetabuleiro.ui.ferramentas.magic
 
+import io.github.andrexagris.assistentetabuleiro.logica.RelogioMagic
 import io.github.andrexagris.assistentetabuleiro.logica.descreverMudanca
 import kotlin.math.roundToInt
 import androidx.compose.foundation.layout.offset
@@ -134,6 +135,7 @@ fun lugares(n: Int): List<Lugar> = when (n) {
 }
 
 const val CHAVE_MAGIC = "magic.partida"
+const val CHAVE_RELOGIO_MAGIC = "magic.relogio"
 
 /** Aplica uma mudança à partida a partir do estado mais novo. */
 typealias Atualizar = ((PartidaMagic) -> PartidaMagic) -> Unit
@@ -144,10 +146,12 @@ enum class PainelBloco { Dano, Contadores, Perfil, Mana }
 /** O histórico do Desfazer vive enquanto o app está aberto: abrir um utilitário e voltar para a partida não o perde. */
 private object HistoricoMagic {
     private var dono: Any? = null
+    private var importacoes = 0
     private var fila = ArrayDeque<PartidaMagic>()
 
     fun de(estado: Any): ArrayDeque<PartidaMagic> {
-        if (dono !== estado) { dono = estado; fila = ArrayDeque() }
+        // Depois de importar um arquivo, desfazer não pode trazer a partida de antes.
+        if (dono !== estado || importacoes != Armazem.importacoes) { dono = estado; importacoes = Armazem.importacoes; fila = ArrayDeque() }
         return fila
     }
 }
@@ -193,9 +197,19 @@ fun TelaContadorVida() {
         val anterior = historico.lastOrNull { it.n == estado.value.n && !it.derrotado(i) }
         mudar { if (anterior != null) it.restaurarJogador(i, anterior) else it.ignorarDerrota(i) }
     }
+    // O relógio só existe com um dos tempos ligado (senão nada é criado, lido nem gravado).
+    val relogio = if (partida.extras.relogio) remember { Armazem.estado(CHAVE_RELOGIO_MAGIC) { RelogioMagic() } } else null
+    // O relógio da partida que acabou de ser trocada, para o Desfazer trazer os dois de volta.
+    var relogioTrocado by remember { mutableStateOf<Pair<PartidaMagic, RelogioMagic>?>(null) }
+    fun novaPartida(nova: PartidaMagic) {
+        relogioTrocado = relogio?.let { partida to it.value }
+        mudar { nova }
+        if (nova.extras.relogio) Armazem.estado(CHAVE_RELOGIO_MAGIC) { RelogioMagic() }.value = RelogioMagic.novo(System.currentTimeMillis())
+    }
     fun desfazerUltima() {
         if (historico.isEmpty()) return
         estado.value = historico.removeLast()
+        relogioTrocado?.let { (p, r) -> if (p === estado.value) { Armazem.estado(CHAVE_RELOGIO_MAGIC) { RelogioMagic() }.value = r; relogioTrocado = null } }
         desfazeres = historico.size
     }
     var menu by remember { mutableStateOf(false) }
@@ -224,6 +238,7 @@ fun TelaContadorVida() {
                 }
             }
             BotaoCentral(Modifier.align(Alignment.Center)) { menu = true }
+            if (relogio != null) RelogiosDaMesa(relogio, partida.extras, partida.n)
         }
         popup?.let { (i, p) ->
             val fechar = { popup = null }
@@ -234,7 +249,7 @@ fun TelaContadorVida() {
                 PainelBloco.Mana -> PopupMana(i, partida, mudar, fechar)
             }
         }
-        if (menu) MenuCentral(partida, mudar, aoFechar = { menu = false }, aoNovaPartida = { nova -> mudar { nova } },
+        if (menu) MenuCentral(partida, mudar, aoFechar = { menu = false }, aoNovaPartida = ::novaPartida, relogio = relogio,
             aoDesfazer = if (desfazeres > 0) ::desfazerUltima else null, ultimaMudanca = historico.lastOrNull()?.let { descreverMudanca(it, partida) })
     }
 }
@@ -252,7 +267,7 @@ private fun BotaoCentral(modifier: Modifier, aoClicar: () -> Unit) {
     }
 }
 
-private val TAMANHO_BOTAO_CENTRAL = 56.dp
+internal val TAMANHO_BOTAO_CENTRAL = 56.dp
 
 /** Largura das colunas de botões dos dois lados do bloco. */
 private val LARGURA_LADO = 58.dp
@@ -394,7 +409,7 @@ private fun BlocoJogador(
                 Modifier.clickable(role = Role.Button, onClickLabel = "Mana de ${j.nome}") { aoAbrirPainel(PainelBloco.Mana) },
                 "Mana de ${j.nome}: " + if (mana == 0) "vazia" else "$mana",
             )
-            BotaoLado(
+            if (partida.marcadoresEmUso.isNotEmpty() || partida.extras.monarca || partida.extras.iniciativa) BotaoLado(
                 AtIcones.Plus, "", texto, contorno,
                 Modifier.clickable(role = Role.Button, onClickLabel = "Contadores de ${j.nome}") { aoAbrirPainel(PainelBloco.Contadores) },
                 "Contadores de ${j.nome}",
@@ -402,11 +417,15 @@ private fun BlocoJogador(
         }
         // Marcadores com valor: numa linha centralizada embaixo da vida, um ao lado do outro.
         val marcadores = partida.contadoresVisiveis(i)
-        if (marcadores.isNotEmpty()) {
+        val daMesa = listOfNotNull((AtIcones.Crown to "Monarca").takeIf { partida.ehMonarca(i) }, (AtIcones.BuildingCastle to "Iniciativa").takeIf { partida.temIniciativa(i) })
+        if (marcadores.isNotEmpty() || daMesa.isNotEmpty()) {
             Row(
                 Modifier.align(Alignment.BottomCenter).padding(bottom = 1.dp).widthIn(max = larguraCentro).horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically,
             ) {
+                daMesa.forEach { (icone, nome) ->
+                    Marcador(icone, "", texto, contorno, Modifier.clickable(role = Role.Button, onClickLabel = nome) { aoAbrirPainel(PainelBloco.Contadores) }, "${j.nome}: $nome")
+                }
                 marcadores.forEach { (c, v) ->
                     Marcador(
                         iconeContador(c), v.toString(), texto, contorno,
@@ -484,7 +503,7 @@ private fun Marcador(icone: ImageVector, valor: String, cor: Color, contorno: Co
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterHorizontally),
     ) {
         IconeContornado(icone, cor, contorno, Modifier.size(26.dp))
-        TextoContornado(valor, OdTema.tipografia.uiTitulo.copy(fontWeight = FontWeight.SemiBold), cor, contorno, maxLines = 1)
+        if (valor.isNotEmpty()) TextoContornado(valor, OdTema.tipografia.uiTitulo.copy(fontWeight = FontWeight.SemiBold), cor, contorno, maxLines = 1)
     }
 }
 

@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import io.github.andrexagris.assistentetabuleiro.dados.Armazem
 import io.github.andrexagris.assistentetabuleiro.dados.rememberJogadores
 import io.github.andrexagris.assistentetabuleiro.logica.Categoria
+import io.github.andrexagris.assistentetabuleiro.logica.ExpansaoSW
 import io.github.andrexagris.assistentetabuleiro.logica.FichaSeteWonders
 import io.github.andrexagris.assistentetabuleiro.logica.JogadorSeteWonders
 import io.github.andrexagris.assistentetabuleiro.logica.Lado
@@ -76,9 +77,19 @@ data class EstadoSeteWonders(
     val etapa: EtapaSeteWonders = EtapaSeteWonders.Jogadores,
     /** Página aberta da pontuação (uma por categoria, na ordem da folha; a última é o total). */
     val pagina: Int = 0,
-)
+    val expansoes: Set<ExpansaoSW> = emptySet(),
+) {
+    /** Liga ou desliga uma expansão. Desligar devolve as maravilhas dela; os pontos digitados ficam guardados, sem contar. */
+    fun alternar(ex: ExpansaoSW): EstadoSeteWonders {
+        val novas = if (ex in expansoes) expansoes - ex else expansoes + ex
+        return copy(
+            expansoes = novas, pagina = 0,
+            jogadores = jogadores.map { j -> if (j.maravilha?.expansao.let { it == null || it in novas }) j else j.copy(maravilha = null) },
+        )
+    }
+}
 
-/** Calculadora de fim de jogo do 7 Wonders base. */
+/** Calculadora de fim de jogo do 7 Wonders, com as expansões que a mesa usa. */
 @Composable
 fun TelaSeteWonders(padding: androidx.compose.foundation.layout.PaddingValues) {
     var estado by remember { Armazem.estado("calc.7wonders") { EstadoSeteWonders() } }
@@ -129,11 +140,17 @@ private fun EtapaJogadores(padding: androidx.compose.foundation.layout.PaddingVa
         }
         OdBotao("Editar a lista da partida", { editandoLista = true }, icone = AtIcones.Users, tipo = OdTipoBotao.Terciario)
 
+        AtPainel(titulo = "Expansões") {
+            AtAjuda("Ligue as que estão na mesa: cada uma acrescenta as suas maravilhas e as suas linhas na pontuação.")
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
+                ExpansaoSW.entries.forEach { x -> AtChip(x.nome, x in e.expansoes, { mudar(e.alternar(x)) }) }
+            }
+        }
         AtPainel(titulo = "Sortear maravilhas") {
             AtAjuda("Sorteia para quem ainda não tem, sem repetir. O lado pode ser sorteado ou fixo:")
             OdSegmentado(listOf<Pair<Lado?, String>>(null to "Sortear", Lado.A to "Lado A", Lado.B to "Lado B"), e.ladoFixo, { mudar(e.copy(ladoFixo = it)) }, Modifier.fillMaxWidth())
             FlowRow(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
-                OdBotao("Sortear", { mudar(e.copy(jogadores = SeteWonders.sortearMaravilhas(e.jogadores, e.ladoFixo, Random.Default))) }, icone = AtIcones.ArrowsShuffle, habilitado = e.jogadores.isNotEmpty())
+                OdBotao("Sortear", { mudar(e.copy(jogadores = SeteWonders.sortearMaravilhas(e.jogadores, e.ladoFixo, Random.Default, e.expansoes))) }, icone = AtIcones.ArrowsShuffle, habilitado = e.jogadores.isNotEmpty())
                 OdBotao("Limpar maravilhas", { mudar(e.copy(jogadores = e.jogadores.map { it.copy(maravilha = null, lado = null) })) }, tipo = OdTipoBotao.Terciario)
             }
         }
@@ -150,7 +167,7 @@ private fun EtapaJogadores(padding: androidx.compose.foundation.layout.PaddingVa
         AtDialogo("Qual a maravilha de ${e.jogadores[i].nome}?", null, "Sem maravilha", {
             trocar(i, e.jogadores[i].copy(maravilha = null)); escolhendoMaravilha = null
         }, { escolhendoMaravilha = null }) {
-            Maravilha.entries.forEach { m ->
+            Maravilha.da(e.expansoes).forEach { m ->
                 val livre = m !in usadas
                 Row(
                     Modifier.fillMaxWidth().height(OdMedidas.alvoToque).clickable(enabled = livre, role = Role.RadioButton) {
@@ -177,8 +194,8 @@ private fun <T> mover(l: List<T>, de: Int, para: Int): List<T> {
 private fun EtapaResultado(padding: androidx.compose.foundation.layout.PaddingValues, e: EstadoSeteWonders, mudar: (EstadoSeteWonders) -> Unit) {
     val c = OdTema.cores
     val fichas = e.jogadores.map { it.ficha }
-    val ranking = SeteWonders.ranking(fichas)
-    val porCategoria = SeteWonders.vencedoresPorCategoria(fichas)
+    val ranking = SeteWonders.ranking(fichas, e.expansoes)
+    val porCategoria = SeteWonders.vencedoresPorCategoria(fichas, e.expansoes)
     var explicando by remember { mutableStateOf<Pair<Int, Categoria>?>(null) }
     var confirmarNova by remember { mutableStateOf(false) }
     AtColuna(padding) {
@@ -198,7 +215,7 @@ private fun EtapaResultado(padding: androidx.compose.foundation.layout.PaddingVa
             }
         }
         AtPainel(titulo = "Melhor em cada categoria") {
-            Categoria.entries.forEach { cat ->
+            Categoria.da(e.expansoes).forEach { cat ->
                 val quem = porCategoria[cat].orEmpty()
                 Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(OdEspacos.e3)) {
                     SeloCategoria(cat, ativo = quem.isNotEmpty(), tamanho = 36.dp)
@@ -225,13 +242,13 @@ private fun EtapaResultado(padding: androidx.compose.foundation.layout.PaddingVa
                     Text(col.pontuacao.total.toString(), style = OdTema.tipografia.leituraDestaque, color = c.texto)
                 }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2), verticalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
-                    Categoria.entries.forEach { cat ->
+                    Categoria.da(e.expansoes).forEach { cat ->
                         val ganhou = col.indice in (porCategoria[cat] ?: emptySet())
                         PontoCategoria(nomePagina(cat), col.pontuacao[cat], ganhou) { explicando = col.indice to cat }
                     }
                 }
                 explicando?.takeIf { it.first == col.indice }?.let { (_, cat) ->
-                    Text(SeteWonders.explicacao(cat, j.ficha), style = OdTema.tipografia.ui, color = c.texto, modifier = Modifier.fillMaxWidth().background(c.superficieSutil, RoundedCornerShape(OdRaios.controle)).padding(OdEspacos.e3))
+                    Text(SeteWonders.explicacao(cat, j.ficha, e.expansoes), style = OdTema.tipografia.ui, color = c.texto, modifier = Modifier.fillMaxWidth().background(c.superficieSutil, RoundedCornerShape(OdRaios.controle)).padding(OdEspacos.e3))
                 }
             }
         }

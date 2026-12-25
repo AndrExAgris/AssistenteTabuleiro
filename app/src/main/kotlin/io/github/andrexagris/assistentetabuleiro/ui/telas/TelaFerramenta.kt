@@ -41,7 +41,7 @@ fun TelaFerramenta(f: Ferramenta) {
     // Guarda nas usadas por último (o atalho da tela inicial).
     LaunchedEffect(f.id) {
         val recentes = Armazem.estado(Recentes.CHAVE) { Recentes() }
-        recentes.value = recentes.value.com(f.id)
+        recentes.value = recentes.value.atualizados(Catalogo::idAtual).com(f.id)
     }
     CompositionLocalProvider(LocalToasts provides toasts) {
         if (f.telaCheia) {

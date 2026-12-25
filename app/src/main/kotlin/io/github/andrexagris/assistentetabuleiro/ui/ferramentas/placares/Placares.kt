@@ -1,5 +1,6 @@
 package io.github.andrexagris.assistentetabuleiro.ui.ferramentas.placares
 
+import io.github.andrexagris.assistentetabuleiro.ui.kit.SeletorGrupo
 import io.github.andrexagris.assistentetabuleiro.ui.kit.AtDialogo
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
@@ -124,6 +125,7 @@ private fun ConfigRodadas(padding: PaddingValues, atual: PlacarRodadas, aoComeca
     )
     AtColuna(padding) {
         AtPainel(titulo = "Jogadores ou duplas") {
+            SeletorGrupo { g -> nomes.clear(); nomes.addAll(g.jogadores.map { it.nome }) }
             nomes.forEachIndexed { i, n ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(n, style = OdTema.tipografia.uiMedio, color = OdTema.cores.texto, modifier = Modifier.weight(1f))

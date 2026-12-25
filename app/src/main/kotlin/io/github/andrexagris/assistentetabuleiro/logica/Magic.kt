@@ -76,8 +76,8 @@ enum class AparenciaMagic(val nome: String) {
 }
 
 /**
- * Marcadores numéricos de cada jogador. Só os que têm valor aparecem no bloco, embaixo da vida. Monarca, iniciativa e
- * ascensão saíram na v0.12.0 (eram da mesa ou de sim/não); [Ascensao] fica só para ler partidas salvas antes (uma
+ * Marcadores numéricos de cada jogador. Só os que têm valor aparecem no bloco, embaixo da vida. Monarca e iniciativa não
+ * são daqui: são um só na mesa ([PartidaMagic.monarca]). A ascensão saiu na v0.12.0; [Ascensao] fica só para ler partidas salvas antes (uma
  * chave desconhecida no mapa estragaria a leitura da partida inteira) e nunca aparece.
  */
 enum class ContadorMagic(val nome: String, val removido: Boolean = false) {
@@ -150,12 +150,28 @@ enum class MotivoDerrota(val texto: String) {
     Comandante("21 de dano de um mesmo comandante"),
 }
 
+/** O que a mesa usa além da vida, escolhido na Nova partida. Os extras começam desligados; os marcadores, todos à vista. */
+@Serializable
+data class ExtrasMagic(
+    val tempoTurno: Boolean = false,
+    val tempoPartida: Boolean = false,
+    val monarca: Boolean = false,
+    val iniciativa: Boolean = false,
+    val marcadores: Set<ContadorMagic> = ContadorMagic.ativos.toSet(),
+) {
+    val relogio get() = tempoTurno || tempoPartida
+}
+
 @Serializable
 data class PartidaMagic(
     val formato: FormatoMagic = FormatoMagic.Commander,
     val jogadores: List<JogadorMagic> = List(4) { JogadorMagic("Jogador ${it + 1}", vida = 40) },
     /** Jogadores marcados como derrotados que alguém escolheu manter no jogo (desfazer a derrota). */
     val derrotaIgnorada: Set<Int> = emptySet(),
+    val extras: ExtrasMagic = ExtrasMagic(),
+    /** Quem é o monarca e quem tem a iniciativa: um só na mesa, ou ninguém. */
+    val monarca: Int? = null,
+    val iniciativa: Int? = null,
 ) {
     val n get() = jogadores.size
 
@@ -209,9 +225,18 @@ data class PartidaMagic(
 
     fun valorContador(i: Int, c: ContadorMagic): Int = if (c.removido) 0 else jogadores[i].contador(c)
 
+    /** Passa o monarca para o jogador [i] (sai de quem tinha); se já era dele, fica sem ninguém. */
+    fun passarMonarca(i: Int) = copy(monarca = i.takeIf { it != monarca })
+    fun passarIniciativa(i: Int) = copy(iniciativa = i.takeIf { it != iniciativa })
+    fun ehMonarca(i: Int) = extras.monarca && monarca == i
+    fun temIniciativa(i: Int) = extras.iniciativa && iniciativa == i
+
     /** Os marcadores com valor do jogador, na ordem da lista (é o que aparece no bloco). */
     fun contadoresVisiveis(i: Int): List<Pair<ContadorMagic, Int>> =
-        ContadorMagic.ativos.map { it to valorContador(i, it) }.filter { it.second > 0 }
+        marcadoresEmUso.map { it to valorContador(i, it) }.filter { it.second > 0 }
+
+    /** Os marcadores que esta mesa escolheu usar. */
+    val marcadoresEmUso get() = ContadorMagic.ativos.filter { it in extras.marcadores }
 
     /** O jogador [i] como estava em [anterior]; os outros ficam como estão (podem ter jogado depois). */
     fun restaurarJogador(i: Int, anterior: PartidaMagic) = copy(
@@ -250,28 +275,35 @@ data class PartidaMagic(
         jogadores = jogadores.mapIndexed { k, j -> if (k == i) j.copy(imagem = arquivo, aparencia = if (arquivo != null) AparenciaMagic.Imagem else j.aparencia) else j },
     )
 
-    /** Mesmos jogadores (nome, cores, aparência, cor do texto e símbolo) e formato, tudo zerado. */
+    /** Mesmos jogadores (nome, cores, aparência, cor do texto e símbolo), formato e extras, tudo zerado. */
     fun reiniciada() = nova(formato, n, this)
 
     companion object {
         const val MIN_JOGADORES = 2
         const val MAX_JOGADORES = 6
 
-        /** Partida nova. Reaproveita nome, cores e aparência de quem estava sentado em cada lugar, se houver. */
-        fun nova(formato: FormatoMagic, n: Int, anterior: PartidaMagic? = null): PartidaMagic {
+        /**
+         * Partida nova. Reaproveita nome, cores e aparência de quem estava sentado em cada lugar, se houver, e os extras.
+         * Com [nomes] (a lista de jogadores), cada nome conhecido leva o próprio perfil para o lugar novo.
+         */
+        fun nova(formato: FormatoMagic, n: Int, anterior: PartidaMagic? = null, extras: ExtrasMagic = anterior?.extras ?: ExtrasMagic(), nomes: List<String> = emptyList()): PartidaMagic {
             val q = n.coerceIn(MIN_JOGADORES, MAX_JOGADORES)
             return PartidaMagic(
                 formato = formato,
                 jogadores = List(q) { i ->
-                    val velho = anterior?.jogadores?.getOrNull(i)
+                    val nome = nomes.getOrNull(i)
+                    val doLugar = anterior?.jogadores?.getOrNull(i)
+                    // Quem é novo na mesa herda a aparência do lugar só se o dono dela não está sentado em outro.
+                    val velho = if (nome == null) doLugar else anterior?.jogadores?.firstOrNull { it.nome == nome } ?: doLugar?.takeIf { it.nome !in nomes }
                     JogadorMagic(
-                        velho?.nome ?: "Jogador ${i + 1}", velho?.cores ?: setOf(CorMagic.C), vida = formato.vidaInicial,
+                        nome ?: velho?.nome?.takeIf { it !in nomes } ?: "Jogador ${i + 1}", velho?.cores ?: setOf(CorMagic.C), vida = formato.vidaInicial,
                         aparencia = velho?.aparencia ?: AparenciaMagic.Fluida,
                         imagem = velho?.imagem,
                         textoPreto = velho?.textoPreto ?: false,
                         simbolo = velho?.simbolo,
                     )
                 },
+                extras = extras,
             )
         }
     }
@@ -281,7 +313,13 @@ data class PartidaMagic(
 fun descreverMudanca(antes: PartidaMagic, depois: PartidaMagic): String {
     if (antes.n != depois.n || antes.formato != depois.formato) return "Voltar à partida anterior"
     val mudaram = antes.jogadores.indices.filter { antes.jogadores[it] != depois.jogadores[it] }
-    if (mudaram.isEmpty()) return "Derrota ignorada"
+    fun dono(i: Int?) = i?.let { depois.jogadores.getOrNull(it)?.nome } ?: "ninguém"
+    if (mudaram.isEmpty()) return when {
+        antes.extras != depois.extras -> "Voltar à partida anterior"
+        antes.monarca != depois.monarca -> "Monarca: ${dono(antes.monarca)} → ${dono(depois.monarca)}"
+        antes.iniciativa != depois.iniciativa -> "Iniciativa: ${dono(antes.iniciativa)} → ${dono(depois.iniciativa)}"
+        else -> "Derrota ignorada"
+    }
     if (mudaram.size > 1) return "Voltar à partida anterior"
     val a = antes.jogadores[mudaram[0]]
     val d = depois.jogadores[mudaram[0]]

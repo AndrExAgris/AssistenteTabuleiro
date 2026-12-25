@@ -46,6 +46,6 @@ class BotoesRespondemTest : BaseTelas() {
         assertEquals(semEfeito.joinToString("\n"), mortos.joinToString("\n"))
     }
     // Os que já estão no estado que o botão pede (opção escolhida, conta vazia, cor branca).
-    @Test fun metadeDasFerramentas() = rodar(0, listOf("sorteio.cartas: [Padrão (52)]", "roleta: [Exemplo]", "util.calculadora: [Limpar]"))
+    @Test fun metadeDasFerramentas() = rodar(0, listOf("sorteio.cartas: [Padrão (52)]", "util.calculadora: [Limpar]"))
     @Test fun outraMetade() = rodar(1, listOf("jogo.detetive: [Detetive (Estrela, 8 suspeitos)]", "util.quadro: null"))
 }

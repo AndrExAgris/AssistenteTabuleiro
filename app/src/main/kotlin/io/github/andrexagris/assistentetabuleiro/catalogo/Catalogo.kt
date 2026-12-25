@@ -8,8 +8,8 @@ enum class Grupo(val id: String, val nome: String, val descricao: String, val ic
     Magic("magic", "Magic", "Contador de vida", AtIcones.Cards, abreDireto = true),
     Calculadoras("calculadoras", "Jogos", "7 Wonders, Catan e Detetive", AtIcones.Calculator),
     Placares("placares", "Placares", "Pontos, truco e contadores", AtIcones.Scoreboard),
-    Mesa("mesa", "Mesa", "Turnos, tempo, quem começa, equipes e votação", AtIcones.Users),
-    Sorteios("sorteios", "Sorteios", "Sorteios diversos, cartas, moeda, roleta e Stop", AtIcones.ArrowsShuffle),
+    Mesa("mesa", "Mesa", "Turnos, tempo, escolher pelo dedo e votação", AtIcones.Users),
+    Sorteios("sorteios", "Sorteios", "Sorteios diversos, roleta, cartas, moeda e Stop", AtIcones.ArrowsShuffle),
     Dados("dados", "Dados", "Dados comuns e World of Darkness", AtIcones.Dice5),
     Utilitarios("utilitarios", "Utilitários", "Notas, quadro branco e calculadora", AtIcones.Tool);
 
@@ -49,14 +49,12 @@ object Catalogo {
         Ferramenta("mesa.turnos", Grupo.Mesa, "Turno e rodada", "De quem é a vez e em que rodada estão", AtIcones.Refresh),
         Ferramenta("mesa.ampulheta", Grupo.Mesa, "Ampulheta", "Temporizador de decisão", AtIcones.Hourglass),
         Ferramenta("mesa.xadrez", Grupo.Mesa, "Relógio de xadrez", "Dois jogadores, com acréscimo opcional", AtIcones.Clock, telaCheia = true),
-        Ferramenta("mesa.dedo", Grupo.Mesa, "Escolher pelo dedo", "Todos encostam um dedo e o app sorteia quem começa", AtIcones.HandFinger, telaCheia = true),
-        Ferramenta("mesa.equipes", Grupo.Mesa, "Escolher equipes", "Todos encostam um dedo e cada um recebe a cor da sua equipe", AtIcones.Users, telaCheia = true),
+        Ferramenta("mesa.dedo", Grupo.Mesa, "Escolher pelo dedo", "Todos encostam um dedo e o app escolhe um ou divide em equipes", AtIcones.HandFinger, telaCheia = true),
         Ferramenta("mesa.votacao", Grupo.Mesa, "Votação anônima", "Passe o celular e revele no fim", AtIcones.Checkbox),
 
-        Ferramenta("sorteio.generico", Grupo.Sorteios, "Sorteios diversos", "Número, cor, letra, lista, país, data e horário", AtIcones.ArrowsShuffle),
+        Ferramenta("sorteio.generico", Grupo.Sorteios, "Sorteios diversos", "Número, cor, letra, lista, país, data e roleta", AtIcones.ArrowsShuffle),
         Ferramenta("sorteio.cartas", Grupo.Sorteios, "Cartas", "Baralho padrão, espanhol e tarô", AtIcones.Cards),
         Ferramenta("sorteio.moeda", Grupo.Sorteios, "Cara ou coroa", "Uma ou várias moedas", AtIcones.Coin),
-        Ferramenta("roleta", Grupo.Sorteios, "Roleta", "Uma fatia por item: números, letras ou uma lista", AtIcones.ChartPie),
         Ferramenta("sorteio.stop", Grupo.Sorteios, "Stop", "Categorias e sorteio de letra para a Adedanha", AtIcones.AlphabetLatin),
 
         Ferramenta("dados.comuns", Grupo.Dados, "Dados", "d4 a d100, expressões como 3d6+2 e descarte", AtIcones.Dice5),
@@ -70,6 +68,10 @@ object Catalogo {
     private val porId = ferramentas.associateBy { it.id }
     fun ferramenta(id: String?): Ferramenta? = porId[id]
     fun doGrupo(g: Grupo) = ferramentas.filter { it.grupo == g }
+
+    /** Ferramentas que passaram para dentro de outra (v0.17.0): o id antigo, salvo nos recentes ou num atalho, continua valendo. */
+    private val antigos = mapOf("mesa.equipes" to "mesa.dedo", "roleta" to "sorteio.generico")
+    fun idAtual(id: String): String = antigos[id] ?: id
 
     /** Os utilitários do atalho rápido dentro das ferramentas de partida. */
     val utilitarios = listOf("util.notas", "util.calculadora", "util.quadro")

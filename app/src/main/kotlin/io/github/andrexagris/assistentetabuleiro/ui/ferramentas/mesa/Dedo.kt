@@ -44,32 +44,27 @@ import kotlinx.coroutines.delay
 import kotlinx.serialization.Serializable
 import kotlin.random.Random
 
-/** Quantas equipes sortear (2, 3 ou 4: mais que isso não cabe dedo na tela). */
+/** O modo (escolher um ou dividir em equipes) e quantas equipes (2, 3 ou 4: mais que isso não cabe dedo na tela). */
 @Serializable
-data class AjustesEquipes(val equipes: Int = 2)
+data class AjustesEquipes(val equipes: Int = 2, val emEquipes: Boolean = false)
+
+const val CHAVE_DEDOS = "mesa.equipes"
 
 /** Tempo com os dedos parados (sem entrar nem sair dedo) até o sorteio. */
 private const val MS_ESPERA = 3000L
 
-/** Escolher quem começa: todo mundo encosta um dedo e, depois de uns segundos sem mudança, o app destaca um. */
-@Composable
-fun TelaDedo() = TelaDedos(equipes = false)
-
 /**
- * Escolher equipes: o mesmo sistema do dedo, mas no fim cada dedo recebe, todos ao mesmo tempo, a cor e o número da
- * sua equipe (equipes do mesmo tamanho, ou com um a mais).
+ * Escolher pelo dedo: todo mundo encosta um dedo (até 10) e, depois de uns segundos sem mudança, o app destaca um. No
+ * modo equipes, cada dedo recebe, todos ao mesmo tempo, a cor e o número da sua (do mesmo tamanho, ou com um a mais).
  */
 @Composable
-fun TelaEquipes() = TelaDedos(equipes = true)
-
-/** Até 10 dedos. [equipes]: divide os dedos em equipes em vez de escolher um. */
-@Composable
-private fun TelaDedos(equipes: Boolean) {
+fun TelaDedo() {
     SemBarrasDoSistema()
     TravarRetrato(true)
     val nav = LocalNavegacao.current
     val contexto = LocalContext.current
-    var ajustes by remember { Armazem.estado("mesa.equipes") { AjustesEquipes() } }
+    var ajustes by remember { Armazem.estado(CHAVE_DEDOS) { AjustesEquipes() } }
+    val equipes = ajustes.emEquipes
     val times = if (equipes) ajustes.equipes.coerceIn(2, 4) else 1
     val medidor = rememberTextMeasurer()
     val estiloNumero = OdTema.tipografia.uiTitulo.copy(fontWeight = FontWeight.Bold)
@@ -144,8 +139,9 @@ private fun TelaDedos(equipes: Boolean) {
         Column(Modifier.fillMaxWidth().safeDrawingPadding().padding(OdEspacos.e2)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
                 OdBotaoIcone(OdIcones.Voltar, "Voltar", nav.voltar, navega = true)
-                if (equipes) OdSegmentado(listOf(2 to "2 equipes", 3 to "3", 4 to "4"), times, { ajustes = ajustes.copy(equipes = it); resultado = null })
+                OdSegmentado(listOf(false to "Um jogador", true to "Equipes"), equipes, { ajustes = ajustes.copy(emEquipes = it); resultado = null })
             }
+            if (equipes) OdSegmentado(listOf(2 to "2 equipes", 3 to "3 equipes", 4 to "4 equipes"), times, { ajustes = ajustes.copy(equipes = it); resultado = null })
         }
         val texto = when {
             resultado != null && times <= 1 -> "Escolhido! Encostem de novo para outro sorteio."

@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.sp
 import io.github.andrexagris.assistentetabuleiro.dados.Armazem
 import io.github.andrexagris.assistentetabuleiro.logica.Catan
 import io.github.andrexagris.assistentetabuleiro.logica.CustosCatan
+import io.github.andrexagris.assistentetabuleiro.logica.PortosCatan
 import io.github.andrexagris.assistentetabuleiro.logica.TabuleiroCatan
 import io.github.andrexagris.assistentetabuleiro.logica.Terreno
 import io.github.andrexagris.assistentetabuleiro.logica.VersaoCatan
@@ -64,6 +65,7 @@ import io.github.andrexagris.opendesign.OdBotao
 import io.github.andrexagris.opendesign.OdEspacos
 import io.github.andrexagris.opendesign.OdMedidas
 import io.github.andrexagris.opendesign.OdRaios
+import io.github.andrexagris.opendesign.OdInterruptor
 import io.github.andrexagris.opendesign.OdSegmentado
 import io.github.andrexagris.opendesign.OdTema
 import io.github.andrexagris.opendesign.OdTipoBotao
@@ -79,6 +81,8 @@ data class EstadoCatan(
     val tabuleiro: TabuleiroCatan? = null,
     /** O tabuleiro de antes do último "Gerar", para um toque sem querer no meio da partida não perder o que está na mesa. */
     val anterior: TabuleiroCatan? = null,
+    /** Sorteia e mostra os portos. */
+    val portos: Boolean = false,
 )
 
 /** Gerador de tabuleiro de Catan: terrenos e números aleatórios, mas equilibrados, e o custo de construção. */
@@ -92,7 +96,8 @@ fun TelaCatan(padding: PaddingValues) {
     fun gerar(e: EstadoCatan = estado) {
         estado = e
         escopo.launch {
-            val t = withContext(Dispatchers.Default) { Catan.gerar(e.versao, e.desertoNoCentro) }
+            // Os portos vêm sempre junto e só aparecem com o botão ligado: ligar no meio da partida não troca o tabuleiro.
+            val t = withContext(Dispatchers.Default) { Catan.gerar(e.versao, e.desertoNoCentro).copy(portos = PortosCatan.sortear(e.versao)) }
             if (estado.versao == e.versao && estado.desertoNoCentro == e.desertoNoCentro) estado = estado.copy(tabuleiro = t, anterior = estado.tabuleiro)
         }
     }
@@ -110,7 +115,19 @@ fun TelaCatan(padding: PaddingValues) {
                 listOf(true to "Deserto no centro", false to "Sorteado"), estado.desertoNoCentro,
                 { c -> gerar(estado.copy(desertoNoCentro = c)) }, Modifier.fillMaxWidth(),
             )
-            estado.tabuleiro?.let { DesenhoTabuleiro(it, imagens) }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Portos", style = OdTema.tipografia.uiMedio, color = OdTema.cores.texto)
+                    AtAjuda(if (estado.portos) "Sorteados nos lugares da moldura." else "Desligado: use os portos da sua moldura.")
+                }
+                OdInterruptor(estado.portos, { liga ->
+                    val t = estado.tabuleiro
+                    // Tabuleiro de uma versão antiga do app, sem portos: sorteia agora.
+                    estado = estado.copy(portos = liga, tabuleiro = if (liga && t != null && t.portos.isEmpty()) t.copy(portos = PortosCatan.sortear(t.versao)) else t)
+                }, Modifier.semantics { contentDescription = "Portos" })
+            }
+            estado.tabuleiro?.let { DesenhoTabuleiro(it, imagens, estado.portos) }
+            if (estado.portos) AtAjuda("3:1 troca três recursos iguais por um qualquer. 2:1 troca dois do recurso do porto por um qualquer.")
             AtAjuda(
                 "Equilibrado: 6 e 8 nunca ficam lado a lado, números iguais também não, nenhum cruzamento passa de 11 " +
                     "pontinhos e os recursos ficam espalhados, cada um com chances parecidas.",
@@ -124,7 +141,7 @@ fun TelaCatan(padding: PaddingValues) {
             // Troca o atual com o anterior: tocar de novo volta ao mais novo.
             if (estado.anterior != null) OdBotao("Anterior", {
                 val volta = estado.anterior
-                if (volta != null) estado = estado.copy(tabuleiro = volta, anterior = estado.tabuleiro, versao = volta.versao)
+                if (volta != null) estado = estado.copy(tabuleiro = if (volta.portos.isEmpty()) volta.copy(portos = PortosCatan.sortear(volta.versao)) else volta, anterior = estado.tabuleiro, versao = volta.versao)
             }, icone = AtIcones.ArrowBackUp)
             OdBotao("Gerar tabuleiro", { gerar() }, Modifier.weight(1f), tipo = OdTipoBotao.Primario, icone = AtIcones.ArrowsShuffle)
         }
@@ -142,18 +159,21 @@ private val FICHA_BORDA = Color(0xFF8A7652)
 private val NUMERO = Color(0xFF2B2118)
 private val NUMERO_VERMELHO = Color(0xFFC3352B)
 private val MAR = Color(0xFF2D6C93)
+private val PONTE = Color(0xFFD8B988)
 
 /** O tabuleiro: hexágonos de ponta para cima, sobre o mar, com a ficha do número no meio. */
 @Composable
-private fun DesenhoTabuleiro(t: TabuleiroCatan, imagens: Map<Terreno, ImageBitmap>) {
+private fun DesenhoTabuleiro(t: TabuleiroCatan, imagens: Map<Terreno, ImageBitmap>, comPortos: Boolean) {
     val linhas = t.versao.linhas
     val maior = linhas.max()
     val raiz3 = sqrt(3f)
-    // Proporção do tabuleiro em unidades do raio do hexágono, com meia unidade de mar em volta.
-    val largura = maior * raiz3 + 1f
-    val altura = 1.5f * (linhas.size - 1) + 2f + 1f
+    // Proporção do tabuleiro em unidades do raio do hexágono, com meia unidade de mar em volta (mais, com os portos).
+    val mar = if (comPortos) 1.9f else 1f
+    val largura = maior * raiz3 + mar
+    val altura = 1.5f * (linhas.size - 1) + 2f + mar
     val medidor = rememberTextMeasurer()
-    val descricao = t.hexagonos.joinToString("; ") { h -> h.terreno.nome + (h.numero?.let { " $it" } ?: "") }
+    val descricao = t.hexagonos.joinToString("; ") { h -> h.terreno.nome + (h.numero?.let { " $it" } ?: "") } +
+        if (comPortos) ". Portos em sentido horário, a partir do alto à esquerda: " + t.portos.joinToString("; ") { p -> p.troca + (p.recurso?.let { " de ${it.recurso?.lowercase()}" } ?: "") } else ""
     Box(
         Modifier.fillMaxWidth().aspectRatio(largura / altura).clip(RoundedCornerShape(OdRaios.painel)).background(MAR)
             .semantics { contentDescription = "Tabuleiro: $descricao" },
@@ -162,6 +182,30 @@ private fun DesenhoTabuleiro(t: TabuleiroCatan, imagens: Map<Terreno, ImageBitma
             val s = minOf(size.width / largura, size.height / altura)
             val ox = (size.width - (maior * raiz3) * s) / 2
             val oy = (size.height - (1.5f * (linhas.size - 1) + 2f) * s) / 2 + s
+            if (comPortos) t.portos.forEach { p ->
+                val centro = Offset(ox + (p.x + 1) * raiz3 * s / 2, oy + p.linha * 1.5f * s)
+                val a = Math.toRadians(-60.0 + 60.0 * p.lado.ordinal) // NE = -60° … no sentido horário
+                val fora = Offset(cos(a).toFloat(), sin(a).toFloat())
+                val ao = Offset(-fora.y, fora.x)
+                val meio = centro + fora * (raiz3 / 2 * s)
+                val selo = meio + fora * (s * 0.52f)
+                // As duas pontes: ligam o porto aos dois cruzamentos que podem usá-lo.
+                listOf(-1f, 1f).forEach { lado ->
+                    val vertice = meio + ao * (lado * s / 2)
+                    drawLine(PONTE, vertice, selo + ao * (lado * s * 0.16f), strokeWidth = s * 0.13f)
+                }
+                val r = s * 0.37f
+                drawCircle(FICHA, r, selo)
+                drawCircle(FICHA_BORDA, r, selo, style = Stroke(width = s * 0.03f))
+                val img = p.recurso?.let { imagens[it] }
+                if (img != null) clipPath(Path().apply { addOval(androidx.compose.ui.geometry.Rect(selo, r * 0.94f)) }) {
+                    drawImage(img, dstOffset = IntOffset((selo.x - r).toInt(), (selo.y - r).toInt()), dstSize = IntSize((2 * r).toInt(), (2 * r).toInt()))
+                }
+                val texto = medidor.measure(p.troca, TextStyle(fontSize = (s * 0.29f).toSp(), lineHeight = (s * 0.29f).toSp(), fontWeight = FontWeight.Bold, color = NUMERO))
+                val canto = Offset(selo.x - texto.size.width / 2f, selo.y - texto.size.height / 2f)
+                if (img != null) drawRoundRect(FICHA, canto - Offset(s * 0.05f, 0f), androidx.compose.ui.geometry.Size(texto.size.width + s * 0.1f, texto.size.height.toFloat()), androidx.compose.ui.geometry.CornerRadius(s * 0.08f))
+                drawText(texto, topLeft = canto)
+            }
             t.hexagonos.forEach { h ->
                 val cx = ox + (h.x + 1) * raiz3 * s / 2
                 val cy = oy + h.linha * 1.5f * s
@@ -191,7 +235,7 @@ private fun DesenhoTabuleiro(t: TabuleiroCatan, imagens: Map<Terreno, ImageBitma
                 val cor = if (n == 6 || n == 8) NUMERO_VERMELHO else NUMERO
                 val texto = medidor.measure(
                     n.toString(),
-                    TextStyle(fontSize = (raioFicha * (if (n == 6 || n == 8) 0.95f else 0.82f) / density).sp, fontWeight = FontWeight.Bold, color = cor),
+                    TextStyle(fontSize = (raioFicha * (if (n == 6 || n == 8) 0.95f else 0.82f)).toSp(), fontWeight = FontWeight.Bold, color = cor),
                 )
                 drawText(texto, topLeft = Offset(cx - texto.size.width / 2f, cy - texto.size.height / 2f - raioFicha * 0.14f))
                 // Pontinhos: a chance do número.

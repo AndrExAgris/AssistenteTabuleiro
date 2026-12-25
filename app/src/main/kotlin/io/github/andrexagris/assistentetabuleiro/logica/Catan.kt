@@ -38,8 +38,56 @@ enum class VersaoCatan(val nome: String, val linhas: List<Int>, val terrenos: Ma
 @Serializable
 data class HexCatan(val linha: Int, val x: Int, val terreno: Terreno, val numero: Int? = null)
 
+/** Lados de um hexágono de ponta para cima, em sentido horário a partir do nordeste. */
+enum class LadoHex { NE, L, SE, SO, O, NO }
+
+/** Porto: [recurso] null é o genérico (3 iguais por 1 qualquer); com recurso, 2 daquele por 1 qualquer. */
 @Serializable
-data class TabuleiroCatan(val versao: VersaoCatan, val hexagonos: List<HexCatan>)
+data class PortoCatan(val linha: Int, val x: Int, val lado: LadoHex, val recurso: Terreno?) {
+    val troca get() = if (recurso == null) "3:1" else "2:1"
+}
+
+@Serializable
+data class TabuleiroCatan(val versao: VersaoCatan, val hexagonos: List<HexCatan>, val portos: List<PortoCatan> = emptyList())
+
+/**
+ * Portos das regras oficiais (Catan Studio, 2020): 9 no jogo base (um 2:1 de cada recurso e quatro 3:1) e mais dois na
+ * expansão de 5 e 6 jogadores (um 2:1 de lã e um 3:1). Os lugares são os da moldura montada, nas ilustrações do manual;
+ * o que se embaralha são as peças de porto.
+ */
+object PortosCatan {
+    /** (linha, coluna na linha, lado) de cada porto da moldura, em sentido horário. */
+    private val lugaresBase = listOf(
+        Triple(0, 0, LadoHex.NO), Triple(0, 1, LadoHex.NE), Triple(1, 3, LadoHex.NE), Triple(2, 4, LadoHex.L), Triple(3, 3, LadoHex.SE),
+        Triple(4, 1, LadoHex.SE), Triple(4, 0, LadoHex.SO), Triple(3, 0, LadoHex.O), Triple(1, 0, LadoHex.O),
+    )
+    private val lugaresCincoSeis = listOf(
+        Triple(0, 0, LadoHex.NO), Triple(0, 1, LadoHex.NE), Triple(1, 3, LadoHex.NE), Triple(3, 5, LadoHex.L), Triple(5, 3, LadoHex.L), Triple(6, 2, LadoHex.L),
+        Triple(6, 1, LadoHex.SE), Triple(6, 0, LadoHex.SO), Triple(5, 0, LadoHex.O), Triple(4, 0, LadoHex.O), Triple(2, 0, LadoHex.O),
+    )
+
+    /** As peças de porto da caixa (null = 3:1). */
+    fun pecas(v: VersaoCatan): List<Terreno?> {
+        val base = Terreno.entries.filter { it.recurso != null } + List(4) { null }
+        return if (v == VersaoCatan.Base) base else base + listOf(Terreno.Pasto, null)
+    }
+
+    fun sortear(v: VersaoCatan, aleatorio: Random = Random.Default): List<PortoCatan> {
+        val maior = v.linhas.max()
+        val pecas = pecas(v).shuffled(aleatorio)
+        return (if (v == VersaoCatan.Base) lugaresBase else lugaresCincoSeis).mapIndexed { i, (l, c, lado) -> PortoCatan(l, maior - v.linhas[l] + 2 * c, lado, pecas[i]) }
+    }
+
+    /** O hexágono do outro lado do [p]: sempre mar. */
+    fun vizinho(p: PortoCatan): Pair<Int, Int> = when (p.lado) {
+        LadoHex.NE -> p.linha - 1 to p.x + 1
+        LadoHex.L -> p.linha to p.x + 2
+        LadoHex.SE -> p.linha + 1 to p.x + 1
+        LadoHex.SO -> p.linha + 1 to p.x - 1
+        LadoHex.O -> p.linha to p.x - 2
+        LadoHex.NO -> p.linha - 1 to p.x - 1
+    }
+}
 
 object Catan {
     /** Posições (linha, x) do tabuleiro, linha por linha, da esquerda para a direita. */

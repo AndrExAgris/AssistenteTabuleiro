@@ -84,8 +84,8 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/** Ações de navegação que as ferramentas usam: abrir outra ferramenta (atalho dos utilitários), voltar e ir ao início. */
-class Navegacao(val abrir: (String) -> Unit, val voltar: () -> Unit, val inicio: () -> Unit)
+/** Ações de navegação que as ferramentas usam: abrir outra ferramenta (atalho dos utilitários), voltar, ir ao início e abrir o modo mesa de um placar. */
+class Navegacao(val abrir: (String) -> Unit, val voltar: () -> Unit, val inicio: () -> Unit, val mesa: (String) -> Unit = {})
 
 val LocalNavegacao = staticCompositionLocalOf { Navegacao({}, {}, {}) }
 

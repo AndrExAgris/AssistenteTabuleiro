@@ -1,5 +1,12 @@
 package io.github.andrexagris.assistentetabuleiro.ui.ferramentas.magic
 
+import androidx.compose.runtime.MutableState
+import io.github.andrexagris.assistentetabuleiro.dados.rememberJogadores
+import io.github.andrexagris.assistentetabuleiro.logica.ContadorMagic
+import io.github.andrexagris.assistentetabuleiro.logica.RelogioMagic
+import io.github.andrexagris.assistentetabuleiro.ui.kit.AtChip
+import io.github.andrexagris.assistentetabuleiro.ui.kit.SeletorGrupo
+import io.github.andrexagris.opendesign.OdLinhaInterruptor
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -75,6 +82,8 @@ private enum class TelaMenu(val titulo: String) {
 fun MenuCentral(partida: PartidaMagic, mudar: Atualizar, aoFechar: () -> Unit, aoNovaPartida: (PartidaMagic) -> Unit,
     /** Volta a última mudança de qualquer jogador; null quando não há o que desfazer. */
     aoDesfazer: (() -> Unit)?, ultimaMudanca: String?,
+    /** O relógio da mesa; null com os dois tempos desligados. */
+    relogio: MutableState<RelogioMagic>? = null,
 ) {
     val c = OdTema.cores
     val nav = LocalNavegacao.current
@@ -108,6 +117,10 @@ fun MenuCentral(partida: PartidaMagic, mudar: Atualizar, aoFechar: () -> Unit, a
                     TelaMenu.Principal -> {
                         // Não fecha o menu: dá para voltar várias mudanças seguidas vendo o que cada toque desfaz.
                         ItemMenu("Desfazer", AtIcones.ArrowBackUp, detalhe = ultimaMudanca ?: "Nada para desfazer", habilitado = aoDesfazer != null) { aoDesfazer?.invoke() }
+                        if (relogio != null) ItemMenu(if (relogio.value.correndo) "Pausar o relógio" else "Continuar o relógio", if (relogio.value.correndo) OdIcones.Pausar else OdIcones.Iniciar) {
+                            val agora = System.currentTimeMillis()
+                            relogio.value = if (relogio.value.correndo) relogio.value.pausar(agora) else relogio.value.retomar(agora)
+                        }
                         ItemMenu("Perfis dos jogadores", AtIcones.Users, navega = true) { tela = TelaMenu.Perfis }
                         ItemMenu("Rolar dados", AtIcones.Dice5, navega = true) { tela = TelaMenu.Dados }
                         ItemMenu("Jogar uma moeda", AtIcones.Coin, navega = true) { tela = TelaMenu.Moeda }
@@ -128,7 +141,7 @@ fun MenuCentral(partida: PartidaMagic, mudar: Atualizar, aoFechar: () -> Unit, a
     }
     if (confirmarReinicio) OdDialogo(
         "Reiniciar a partida?", "A vida, os contadores e o dano voltam ao início; jogadores e formato continuam. O Desfazer deste menu traz a partida de volta.",
-        "Reiniciar", { mudar { it.reiniciada() }; confirmarReinicio = false; aoFechar() }, { confirmarReinicio = false },
+        "Reiniciar", { aoNovaPartida(partida.reiniciada()); confirmarReinicio = false; aoFechar() }, { confirmarReinicio = false },
         icone = OdIcones.Restaurar,
     )
     if (utilitarios) FolhaUtilitarios { utilitarios = false }
@@ -231,10 +244,32 @@ private const val PASSO_RETICENCIAS_MS = 130L
 private fun NovaPartida(atual: PartidaMagic, aoComecar: (PartidaMagic) -> Unit) {
     var formato by remember { mutableStateOf(atual.formato) }
     var n by remember { mutableIntStateOf(atual.n) }
+    var extras by remember { mutableStateOf(atual.extras) }
+    val lista by rememberJogadores()
+    var usarLista by remember { mutableStateOf(false) }
+    // Trocar de grupo (ou editar a lista) com a chave ligada acerta também o número de jogadores.
+    LaunchedEffect(usarLista, lista.jogadores.size) { if (usarLista) n = lista.jogadores.size.coerceIn(PartidaMagic.MIN_JOGADORES, PartidaMagic.MAX_JOGADORES) }
     Text("Formato", style = OdTema.tipografia.uiMedio, color = OdTema.cores.texto)
     OdSegmentado(listOf(FormatoMagic.Sessenta to "60 cartas (20)", FormatoMagic.Commander to "Commander (40)"), formato, { formato = it }, Modifier.fillMaxWidth())
     Text("Jogadores", style = OdTema.tipografia.uiMedio, color = OdTema.cores.texto)
     OdSegmentado((PartidaMagic.MIN_JOGADORES..PartidaMagic.MAX_JOGADORES).map { it to it.toString() }, n, { n = it }, Modifier.fillMaxWidth())
     if (formato == FormatoMagic.Sessenta) AtAjuda("Em 60 cartas, dano e taxa de comandante ficam escondidos.")
-    OdBotao("Começar", { aoComecar(PartidaMagic.nova(formato, n, atual)) }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Primario, navega = true)
+    if (lista.jogadores.isNotEmpty()) {
+        OdLinhaInterruptor("Usar os nomes da lista", usarLista, { usarLista = it }, "Senta ${lista.jogadores.take(PartidaMagic.MAX_JOGADORES).joinToString(", ") { it.nome }}, nesta ordem.")
+        if (usarLista) SeletorGrupo()
+    }
+    Text("Usar na partida", style = OdTema.tipografia.uiMedio, color = OdTema.cores.texto)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
+        AtChip("Tempo de turno", extras.tempoTurno, { extras = extras.copy(tempoTurno = !extras.tempoTurno) })
+        AtChip("Tempo de partida", extras.tempoPartida, { extras = extras.copy(tempoPartida = !extras.tempoPartida) })
+        AtChip("Monarca", extras.monarca, { extras = extras.copy(monarca = !extras.monarca) })
+        AtChip("Iniciativa", extras.iniciativa, { extras = extras.copy(iniciativa = !extras.iniciativa) })
+    }
+    if (extras.tempoTurno) AtAjuda("Toque no tempo do turno, junto ao botão central, para começar o turno seguinte.")
+    Text("Marcadores", style = OdTema.tipografia.uiMedio, color = OdTema.cores.texto)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
+        ContadorMagic.ativos.forEach { m -> AtChip(m.nome, m in extras.marcadores, { extras = extras.copy(marcadores = if (m in extras.marcadores) extras.marcadores - m else extras.marcadores + m) }) }
+    }
+    val nomes = if (usarLista) lista.jogadores.map { it.nome } else emptyList()
+    OdBotao("Começar", { aoComecar(PartidaMagic.nova(formato, n, atual, extras, nomes)) }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Primario, navega = true)
 }

@@ -9,14 +9,14 @@ publicação da v0.17.0.
 
 | Item | Situação |
 |---|---|
-| Magic: relógios, monarca, iniciativa e marcadores à escolha | a fazer |
-| Catan: portos | a fazer |
-| 7 Wonders: Leaders, Cities, Armada e Edifice | a fazer |
-| Grupos de jogadores (também no Magic, votação e xadrez) | a fazer |
-| Placares em modo mesa | a fazer |
-| Exportar e importar | a fazer |
-| Dedo e equipes numa ferramenta só | a fazer |
-| Roleta em Sorteios diversos, com a aparência nova | a fazer |
+| Magic: relógios, monarca, iniciativa e marcadores à escolha | feito (falta a conferência das rodadas) |
+| Catan: portos | feito (falta a conferência das rodadas) |
+| 7 Wonders: Leaders, Cities, Armada e Edifice | feito (falta a conferência das rodadas) |
+| Grupos de jogadores (também no Magic, votação e xadrez) | feito (falta a conferência das rodadas) |
+| Placares em modo mesa | feito (falta a conferência das rodadas) |
+| Exportar e importar | feito (falta a conferência das rodadas) |
+| Dedo e equipes numa ferramenta só | feito (falta a conferência das rodadas) |
+| Roleta em Sorteios diversos, com a aparência nova | feito (falta a conferência das rodadas) |
 | RPG: iniciativa, nomes, mapas (4), ideias rápidas | a fazer |
 | Rodadas de autocrítica 1 a 5 | a fazer |
 | Entrega (documentos, versão, release) | a fazer |
@@ -30,6 +30,17 @@ publicação da v0.17.0.
   Petra, linha das cartas pretas; dívidas contam na linha das moedas), Armada (Siracusa, linhas dos conflitos navais e das
   ilhas; a frota azul soma na linha azul e cada guilda vale no máximo 10), Edifice (Ur e Cartago, uma linha com peças de
   participação e dívidas, que pode ser negativa).
+
+## Decisões
+
+- Relógio do Magic numa chave própria (`magic.relogio`), que só existe com um dos tempos ligado; conta por diferença de
+  hora e acorda uma vez por segundo só com a tela à vista. Ausência de até 30 minutos conta; mais que isso, não.
+- 7 Wonders: desligar uma expansão devolve a maravilha dela e guarda (sem contar) os pontos digitados. Frota azul e
+  dívidas são campos nas páginas Civil e Tesouro, porque a folha oficial os soma nessas linhas.
+- Portos do Catan sorteados sempre junto com o tabuleiro e só mostrados com o botão ligado: ligar no meio não muda o resto.
+- Carregar um grupo troca a lista da partida; só pergunta se a lista atual não estiver salva em nenhum grupo.
+- Foto do jogador opcional, pelo seletor do Android (sem permissão), reduzida a 256 px na pasta do app.
+- Ids antigos (`mesa.equipes` e `roleta`) valem por `Catalogo.idAtual`.
 
 ---
 

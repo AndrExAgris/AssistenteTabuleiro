@@ -1,5 +1,7 @@
 package io.github.andrexagris.assistentetabuleiro
 
+import io.github.andrexagris.assistentetabuleiro.logica.ExpansaoSW
+import io.github.andrexagris.assistentetabuleiro.ui.ferramentas.calculadoras.EstadoSeteWonders
 import io.github.andrexagris.assistentetabuleiro.logica.Categoria
 import io.github.andrexagris.assistentetabuleiro.logica.FichaSeteWonders
 import io.github.andrexagris.assistentetabuleiro.logica.JogadorSeteWonders
@@ -117,5 +119,59 @@ class SeteWondersTest {
         val r = SeteWonders.sortearMaravilhas(List(3) { JogadorSeteWonders("J$it") }, Lado.A, Random(1))
         assertTrue(r.all { it.lado == Lado.A })
         assertFalse(r.any { it.maravilha == null })
+    }
+
+    private val cheia = FichaSeteWonders(militar = 3, moedas = 10, civis = 5, lideres = 7, cidades = 11, dividas = 6, naval = -4, ilhas = 9, frotaAzul = 8, edificio = -5)
+
+    @Test fun semExpansaoNadaMuda() {
+        val p = SeteWonders.pontuar(cheia)
+        assertEquals(3 + 3 + 5, p.total)
+        assertEquals(7, p.pontos.size)
+        assertEquals(7, Maravilha.da(emptySet()).size)
+    }
+
+    @Test fun cadaExpansaoSoAcrescentaAsSuasLinhas() {
+        val base = 11
+        fun total(vararg e: ExpansaoSW) = SeteWonders.pontuar(cheia, e.toSet()).total
+        assertEquals(base + 7, total(ExpansaoSW.Leaders))
+        assertEquals(base + 11 - 6, total(ExpansaoSW.Cities)) // cartas pretas menos as dívidas
+        assertEquals(base - 4 + 9 + 8, total(ExpansaoSW.Armada)) // naval, ilhas e frota azul
+        assertEquals(base - 5, total(ExpansaoSW.Edifice))
+        assertEquals(base + 7 + 5 + 13 - 5, total(*ExpansaoSW.entries.toTypedArray()))
+        // As dívidas saem da linha das moedas e a frota azul entra na das cartas azuis, como na folha oficial.
+        val p = SeteWonders.pontuar(cheia, setOf(ExpansaoSW.Cities, ExpansaoSW.Armada))
+        assertEquals(-3, p[Categoria.Moedas])
+        assertEquals(13, p[Categoria.Civis])
+        assertTrue(SeteWonders.explicacao(Categoria.Moedas, cheia, setOf(ExpansaoSW.Cities)).endsWith("= −3"))
+    }
+
+    @Test fun maravilhasDeCadaExpansao() {
+        fun novas(e: ExpansaoSW) = (Maravilha.da(setOf(e)) - Maravilha.da(emptySet()).toSet()).map { it.nome }
+        assertEquals(listOf("Roma", "Abu Simbel"), novas(ExpansaoSW.Leaders))
+        assertEquals(listOf("Bizâncio", "Petra"), novas(ExpansaoSW.Cities))
+        assertEquals(listOf("Siracusa"), novas(ExpansaoSW.Armada))
+        assertEquals(listOf("Ur", "Cartago"), novas(ExpansaoSW.Edifice))
+        repeat(30) { s ->
+            val r = SeteWonders.sortearMaravilhas(List(7) { JogadorSeteWonders("J$it") }, null, Random(s))
+            assertTrue(r.all { it.maravilha!!.expansao == null })
+        }
+        val vistas = (0..200).flatMap { s -> SeteWonders.sortearMaravilhas(List(7) { JogadorSeteWonders("J$it") }, null, Random(s), setOf(ExpansaoSW.Edifice)).map { it.maravilha } }.toSet()
+        assertEquals(Maravilha.da(setOf(ExpansaoSW.Edifice)).toSet(), vistas)
+    }
+
+    @Test fun desligarAExpansaoDevolveAMaravilhaEGuardaOsPontos() {
+        val e = EstadoSeteWonders(listOf(JogadorSeteWonders("Ana", Maravilha.Petra, Lado.A, cheia), JogadorSeteWonders("Bia", Maravilha.Gize))).alternar(ExpansaoSW.Cities)
+        assertEquals(Maravilha.Petra, e.jogadores[0].maravilha)
+        val semCities = e.alternar(ExpansaoSW.Cities)
+        assertEquals(null, semCities.jogadores[0].maravilha)
+        assertEquals(cheia, semCities.jogadores[0].ficha)
+        assertEquals(Maravilha.Gize, semCities.jogadores[1].maravilha)
+    }
+
+    @Test fun partidaSalvaAntesDasExpansoesAbreSemNenhuma() {
+        val antiga = """{"jogadores":[{"nome":"Ana","maravilha":"Rodes","lado":"A","ficha":{"militar":5,"moedas":7}}],"etapa":"Tabela","pagina":2}"""
+        val e = io.github.andrexagris.assistentetabuleiro.dados.Armazem.json.decodeFromString(EstadoSeteWonders.serializer(), antiga)
+        assertTrue(e.expansoes.isEmpty())
+        assertEquals(7, SeteWonders.pontuar(e.jogadores[0].ficha, e.expansoes).total)
     }
 }

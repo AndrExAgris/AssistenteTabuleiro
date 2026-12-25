@@ -1,8 +1,12 @@
 package io.github.andrexagris.assistentetabuleiro.ui.ferramentas.mesa
 
+import androidx.compose.runtime.saveable.rememberSaveable
+import io.github.andrexagris.assistentetabuleiro.ui.ferramentas.sorteios.GiroRoleta
+import io.github.andrexagris.assistentetabuleiro.ui.ferramentas.sorteios.JanelaRoleta
+import io.github.andrexagris.assistentetabuleiro.ui.ferramentas.sorteios.itensDosJogadores
+import io.github.andrexagris.assistentetabuleiro.ui.ferramentas.sorteios.rememberEstadoRoleta
 import io.github.andrexagris.assistentetabuleiro.ui.kit.AtDialogo
 import io.github.andrexagris.assistentetabuleiro.ui.telas.LocalToasts
-import kotlin.random.Random
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.background
@@ -81,6 +85,8 @@ fun TelaTurnos(padding: PaddingValues) {
     val toasts = LocalToasts.current
     var opcoes by remember { mutableStateOf(false) }
     var editandoLista by remember { mutableStateOf(false) }
+    var sorteando by rememberSaveable { mutableStateOf(false) }
+    var giro by remember { mutableStateOf<GiroRoleta?>(null) }
     // Cada jogador com o lugar (índice) que tinha quando a contagem começou: tirar alguém da lista não muda a vez dos outros.
     val jogadores = e.ids.mapIndexedNotNull { k, id -> lista.jogadores.firstOrNull { it.id == id }?.let { k to it } }
     val saidos = e.ids.indices.toSet() - jogadores.map { it.first }.toSet()
@@ -202,16 +208,19 @@ fun TelaTurnos(padding: PaddingValues) {
                 listOf(30, 60, 120, 180).forEach { s -> AtChip(if (s < 60) "$s s" else "${s / 60} min", e.segundosAmpulheta == s, { e = e.copy(segundosAmpulheta = s) }) }
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
-                if (!e.soRodada) OdBotao("Sortear quem começa", {
-                    val quem = Random.nextInt(lista.jogadores.size)
-                    comecar(quem); opcoes = false
-                    toasts?.mostrar("${lista.jogadores[quem].nome} começa.")
-                }, icone = AtIcones.ArrowsShuffle, habilitado = lista.jogadores.size >= 2)
+                if (!e.soRodada) OdBotao("Sortear quem começa", { opcoes = false; giro = null; sorteando = true }, icone = AtIcones.ArrowsShuffle, habilitado = lista.jogadores.size >= 2)
                 OdBotao("Jogadores", { editandoLista = true }, icone = AtIcones.Users)
                 OdBotao("Recomeçar", { comecar(); opcoes = false }, icone = OdIcones.Restaurar, habilitado = lista.jogadores.size >= 2 || e.soRodada)
             }
         }
     }
     if (editandoLista) FolhaJogadores { editandoLista = false }
+    if (sorteando && lista.jogadores.size >= 2) {
+        val ajustes by rememberEstadoRoleta()
+        JanelaRoleta(
+            itensDosJogadores(lista.jogadores), giro, ajustes.som, ajustes.balancar, aoSortear = { giro = it }, aoFechar = { sorteando = false },
+            aoComecar = { quem -> comecar(quem); sorteando = false; toasts?.mostrar("${lista.jogadores[quem].nome} começa.") },
+        )
+    }
 }
 

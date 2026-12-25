@@ -1,5 +1,8 @@
 package io.github.andrexagris.assistentetabuleiro
 
+import io.github.andrexagris.assistentetabuleiro.logica.descreverMudanca
+import io.github.andrexagris.assistentetabuleiro.logica.RelogioMagic
+import io.github.andrexagris.assistentetabuleiro.logica.ExtrasMagic
 import io.github.andrexagris.assistentetabuleiro.dados.Armazem
 import io.github.andrexagris.assistentetabuleiro.logica.AparenciaMagic
 import io.github.andrexagris.assistentetabuleiro.logica.ContadorMagic
@@ -143,5 +146,65 @@ class MagicTest {
         val p = PartidaMagic.nova(FormatoMagic.Commander, 4).mudarDano(1, 1, 21)
         assertEquals(19, p.jogadores[1].vida)
         assertEquals(MotivoDerrota.Comandante, p.motivoDerrota(1))
+    }
+
+    @Test fun extrasComecamDesligadosESaoLembrados() {
+        val p = PartidaMagic.nova(FormatoMagic.Commander, 3)
+        assertEquals(ExtrasMagic(), p.extras)
+        assertFalse(p.extras.relogio || p.extras.monarca || p.extras.iniciativa)
+        assertEquals(ContadorMagic.ativos, p.marcadoresEmUso)
+        val escolhidos = ExtrasMagic(tempoTurno = true, monarca = true, marcadores = setOf(ContadorMagic.Veneno))
+        val nova = PartidaMagic.nova(FormatoMagic.Commander, 3, p, escolhidos)
+        assertEquals(escolhidos, nova.reiniciada().extras)
+        assertEquals(escolhidos, PartidaMagic.nova(FormatoMagic.Sessenta, 2, nova).extras)
+        // Marcador que a mesa não usa não aparece, nem com valor.
+        assertEquals(emptyList<Pair<ContadorMagic, Int>>(), nova.mudarContador(0, ContadorMagic.Energia, 2).contadoresVisiveis(0))
+        // Partida salva antes desta versão.
+        val antiga = """{"formato":"Commander","jogadores":[{"nome":"Ana","vida":40},{"nome":"Bia","vida":31,"contadores":{"Veneno":2,"Ascensao":1}}]}"""
+        val lida = Armazem.json.decodeFromString(PartidaMagic.serializer(), antiga)
+        assertEquals(ExtrasMagic(), lida.extras)
+        assertEquals(listOf(ContadorMagic.Veneno to 2), lida.contadoresVisiveis(1))
+    }
+
+    @Test fun monarcaEIniciativaSaoUmSoNaMesa() {
+        val p = PartidaMagic.nova(FormatoMagic.Commander, 4, extras = ExtrasMagic(monarca = true, iniciativa = true))
+        assertTrue((0..3).none { p.ehMonarca(it) || p.temIniciativa(it) })
+        val a = p.passarMonarca(1).passarIniciativa(2)
+        val b = a.passarMonarca(3)
+        assertEquals(listOf(3), (0..3).filter { b.ehMonarca(it) })
+        assertEquals(listOf(2), (0..3).filter { b.temIniciativa(it) })
+        assertEquals(null, b.passarMonarca(3).monarca)
+        assertEquals(null, b.reiniciada().monarca)
+        assertEquals("Monarca: Jogador 2 → Jogador 4", descreverMudanca(a, b))
+        assertEquals("Iniciativa: ninguém → Jogador 3", descreverMudanca(p.passarMonarca(1), a))
+        // Desligado, não aparece mesmo que tenha dono.
+        assertFalse(b.copy(extras = ExtrasMagic()).ehMonarca(3))
+    }
+
+    @Test fun nomesDaListaLevamOPerfilJunto() {
+        val p = PartidaMagic.nova(FormatoMagic.Commander, 3, nomes = listOf("Ana", "Bia", "Caio")).perfil(0, "Ana", cores("BG")).perfil(1, "Bia", cores("R"))
+        val n = PartidaMagic.nova(FormatoMagic.Commander, 4, p, nomes = listOf("Bia", "Ana", "Dani"))
+        assertEquals(listOf("Bia", "Ana", "Dani", "Jogador 4"), n.jogadores.map { it.nome })
+        assertEquals(cores("R"), n.jogadores[0].cores)
+        assertEquals(cores("BG"), n.jogadores[1].cores)
+    }
+
+    @Test fun relogioContaSoOTempoDeJogo() {
+        var r = RelogioMagic.novo(1_000)
+        assertEquals(9_000, r.partida(10_000))
+        r = r.novoTurno(10_000)
+        assertEquals(9_000, r.partida(10_000)); assertEquals(0, r.turno(10_000))
+        r = r.pausar(15_000)
+        assertFalse(r.correndo)
+        assertEquals(14_000, r.partida(99_000)); assertEquals(5_000, r.turno(99_000))
+        r = r.retomar(100_000)
+        assertEquals(15_000, r.partida(101_000))
+        // Uma consulta rápida a outra tela conta; o app fechado até o dia seguinte, não.
+        assertEquals(74_000, r.sair(101_000).voltar(160_000).partida(160_000))
+        val amanha = 101_000 + 20 * 3_600_000L
+        val v = r.sair(101_000).voltar(amanha)
+        assertTrue(v.correndo)
+        assertEquals(15_000, v.partida(amanha))
+        assertEquals(16_000, v.partida(amanha + 1_000))
     }
 }

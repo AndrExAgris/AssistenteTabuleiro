@@ -1,5 +1,11 @@
 package io.github.andrexagris.assistentetabuleiro.ui
 
+import io.github.andrexagris.assistentetabuleiro.dados.Armazem
+import io.github.andrexagris.assistentetabuleiro.ui.ferramentas.mesa.AjustesEquipes
+import io.github.andrexagris.assistentetabuleiro.ui.ferramentas.mesa.CHAVE_DEDOS
+import io.github.andrexagris.assistentetabuleiro.ui.ferramentas.sorteios.EstadoGenerico
+import io.github.andrexagris.assistentetabuleiro.ui.ferramentas.sorteios.TipoSorteio
+import io.github.andrexagris.assistentetabuleiro.ui.ferramentas.placares.TelaModoMesa
 import io.github.andrexagris.opendesign.OdTema
 import io.github.andrexagris.opendesign.OdMovimento
 import androidx.compose.animation.fadeOut
@@ -39,6 +45,7 @@ fun App(prefs: OdPreferencias, aoMudarPrefs: (OdPreferencias) -> Unit, abrirFerr
             abrir = { id -> if (nav.currentBackStackEntry?.arguments?.getString("id") != id) nav.navigate("ferramenta/$id") },
             voltar = { nav.popBackStack() },
             inicio = { nav.popBackStack("inicio", inclusive = false) },
+            mesa = { id -> nav.navigate("mesa/$id") { launchSingleTop = true } },
         )
     }
     CompositionLocalProvider(LocalNavegacao provides navegacao) {
@@ -66,6 +73,7 @@ fun App(prefs: OdPreferencias, aoMudarPrefs: (OdPreferencias) -> Unit, abrirFerr
                 val f = Catalogo.ferramenta(e.arguments?.getString("id"))
                 if (f != null) TelaFerramenta(f) else LaunchedEffect(Unit) { nav.popBackStack() }
             }
+            composable("mesa/{id}") { e -> TelaModoMesa(e.arguments?.getString("id").orEmpty()) }
             composable("configuracoes") {
                 TelaConfiguracoes(
                     prefs, aoMudarPrefs,
@@ -86,7 +94,14 @@ fun App(prefs: OdPreferencias, aoMudarPrefs: (OdPreferencias) -> Unit, abrirFerr
     if (abrirFerramenta != null) LaunchedEffect(Unit) { abrirDireto(nav, abrirFerramenta) }
 }
 
-/** Abre uma ferramenta direto (adb: --es ferramenta <id>), para testar telas uma a uma. */
+/** Abre uma ferramenta direto (adb: --es ferramenta <id>), para testar telas uma a uma. Os ids antigos abrem já no modo certo. */
 private fun abrirDireto(nav: NavHostController, id: String) {
-    if (Catalogo.ferramenta(id) != null) nav.navigate("ferramenta/$id")
+    prepararIdAntigo(id)
+    val atual = Catalogo.idAtual(id)
+    if (Catalogo.ferramenta(atual) != null) nav.navigate("ferramenta/$atual")
+}
+
+internal fun prepararIdAntigo(id: String) {
+    if (id == "mesa.equipes") Armazem.estado(CHAVE_DEDOS) { AjustesEquipes() }.let { it.value = it.value.copy(emEquipes = true) }
+    if (id == "roleta") Armazem.estado("sorteio.generico") { EstadoGenerico() }.let { it.value = it.value.copy(tipo = TipoSorteio.Roleta) }
 }
