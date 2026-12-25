@@ -94,7 +94,8 @@ import kotlin.random.Random
 data class EstadoMapa(
     val tamanho: TamanhoMapa = TamanhoMapa.Medio,
     val opcoes: Set<OpcaoMapa> = setOf(OpcaoMapa.Rio, OpcaoMapa.Praca, OpcaoMapa.Muralha),
-    val semente: Int = Random.nextInt(PedidoMapa.SEMENTES),
+    /** -1 = ainda não sorteada. */
+    val semente: Int = -1,
     val grade: Boolean = false,
     /** Códigos dos mapas de antes, para o Anterior. */
     val anteriores: List<String> = emptyList(),
@@ -112,7 +113,8 @@ data class EstadoMapa(
 }
 
 internal val TipoMapa.ferramenta get() = "rpg." + name.lowercase()
-internal fun estadoMapa(t: TipoMapa) = Armazem.estado(t.ferramenta) { EstadoMapa() }
+/** Sorteia (e salva) o primeiro mapa: fechar e abrir de novo mostra o mesmo. */
+internal fun estadoMapa(t: TipoMapa) = Armazem.estado(t.ferramenta) { EstadoMapa() }.also { if (it.value.semente < 0) it.value = it.value.copy(semente = Random.nextInt(PedidoMapa.SEMENTES)) }
 
 /** Onde os mapas são gerados (os testes trocam, para a tela ficar pronta na hora). */
 internal var geracao: CoroutineDispatcher = Dispatchers.Default
@@ -246,7 +248,7 @@ private fun QuadroMapa(desenho: DesenhoMapa?, grade: Boolean, aoMudarGrade: (Boo
                     if (desenho != null && mapa != null) {
                         val s = minOf(size.width / mapa.largura, size.height / mapa.altura) * zoom
                         val o = prender(desvio, zoom)
-                        drawIntoCanvas { desenho.desenhar(it.nativeCanvas, o.x, o.y, s, size.width, size.height, grade, 9.dp.toPx()) }
+                        drawIntoCanvas { desenho.desenhar(it.nativeCanvas, o.x, o.y, s, size.width, size.height, grade, minOf(9.dp.toPx(), mapa.largura * s / 36f)) }
                     }
                 }
             }

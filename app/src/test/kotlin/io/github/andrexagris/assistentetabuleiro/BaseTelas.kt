@@ -40,6 +40,8 @@ abstract class BaseTelas {
     @Before fun armazemVazio() {
         val campo = Armazem::class.java.getDeclaredField("estados").apply { isAccessible = true }
         (campo.get(Armazem) as MutableMap<*, *>).clear()
+        // Um teste que importa dados troca também o que foi lido na abertura.
+        Armazem::class.java.getDeclaredField("lido").apply { isAccessible = true }.set(Armazem, emptyMap<String, String>())
         io.github.andrexagris.assistentetabuleiro.ui.ferramentas.rpg.geracao = kotlinx.coroutines.Dispatchers.Unconfined
     }
 

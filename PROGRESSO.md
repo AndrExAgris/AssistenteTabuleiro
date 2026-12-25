@@ -59,6 +59,18 @@ Item por item com a seção 3.3, regras de Catan e 7 Wonders relidas nas fontes 
 - "Personagem" em Ideias rápidas virou "NPC", como no pedido. Título "Contadores livres" cortado na barra.
 - 245 testes, build e lint passando.
 
+### Rodada 2: erros e dados
+
+Testes novos (`ErrosTest`): dados da v0.16.0 (jogadores, Magic, roleta, equipes, recentes, Catan, sorteios) importados e
+todas as 28 telas abertas; valores estranhos ou de tipo errado em cada chave; vez de quem não está mais na lista; lista
+de 20 mil nomes colada; código de mapa com lixo. Arquivo inválido, cortado, de versão mais nova e com caminho fora da
+pasta já eram cobertos por `CopiaDadosTest`. Girar a tela não recria a atividade (`configChanges`). Achado e corrigido:
+
+- O primeiro mapa de cada tipo não ficava salvo: fechar e abrir de novo mostrava outro.
+- O histórico do Desfazer da iniciativa guardava 60 instantes; 30 bastam e o arquivo salvo fica menor.
+- Nos testes, os dados importados num vazavam para o seguinte.
+- 251 testes, build e lint passando.
+
 ---
 
 # Sessão autônoma de melhorias

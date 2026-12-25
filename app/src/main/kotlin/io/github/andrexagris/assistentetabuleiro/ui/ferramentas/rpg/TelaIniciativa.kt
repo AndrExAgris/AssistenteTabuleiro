@@ -23,8 +23,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
@@ -61,6 +64,11 @@ fun TelaIniciativa(padding: PaddingValues) {
     val c = OdTema.cores
 
     AtColunaComAcao(padding, acao = {
+        // Preso embaixo: com muita gente na lista, quem está na vez pode estar fora da tela.
+        if (combate.emCurso) Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }) {
+            Text("Rodada ${combate.rodada}", style = OdTema.tipografia.uiPequeno, color = c.texto2)
+            Text("Vez de ${combate.combatentes.firstOrNull { it.id == combate.vez }?.nome.orEmpty()}", style = OdTema.tipografia.uiTitulo, color = c.texto)
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2), verticalAlignment = Alignment.CenterVertically) {
             OdBotaoIcone(AtIcones.ArrowBackUp, "Desfazer", { combate = combate.desfazer() }, habilitado = combate.anteriores.isNotEmpty())
             OdBotao(
@@ -69,13 +77,7 @@ fun TelaIniciativa(padding: PaddingValues) {
             )
         }
     }) {
-        if (combate.emCurso) Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
-                Text("Rodada ${combate.rodada}", style = OdTema.tipografia.uiPequeno, color = c.texto2)
-                Text("Vez de ${combate.combatentes.firstOrNull { it.id == combate.vez }?.nome.orEmpty()}", style = OdTema.tipografia.uiTitulo, color = c.texto)
-            }
-        }
-        if (combate.combatentes.isEmpty()) AtVazio(AtIcones.Sword, "Quem está no combate?", "Escreva o nome e o valor de iniciativa. A lista se ordena sozinha, do maior para o menor.")
+        if (combate.combatentes.isEmpty()) AtVazio(AtIcones.Sword, "Quem está no combate?", "Escreva o nome e o valor de iniciativa. A lista se ordena sozinha, do maior para o menor. A vida é opcional.")
         Column(verticalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
             combate.combatentes.forEachIndexed { i, x ->
                 LinhaCombatente(
@@ -117,7 +119,7 @@ private fun LinhaCombatente(
     ) {
         Row(
             Modifier.weight(1f).clickable(role = Role.Button, onClickLabel = "Editar", onClick = aoAbrir).heightIn(min = 60.dp).padding(horizontal = OdEspacos.e3, vertical = OdEspacos.e2)
-                .semantics(mergeDescendants = true) { if (daVez) contentDescription = "É a vez" },
+                .semantics(mergeDescendants = true) { if (daVez) stateDescription = "É a vez" },
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(OdEspacos.e3),
         ) {
             Text(x.valor.toString().replace('-', '−'), style = OdTema.tipografia.uiTitulo, color = if (daVez) c.primaria.fundoTexto else c.texto2, textAlign = TextAlign.Center, modifier = Modifier.widthIn(min = 32.dp))
