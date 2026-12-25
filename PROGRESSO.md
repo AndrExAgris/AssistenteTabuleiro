@@ -71,6 +71,17 @@ pasta já eram cobertos por `CopiaDadosTest`. Girar a tela não recria a ativida
 - Nos testes, os dados importados num vazavam para o seguinte.
 - 251 testes, build e lint passando.
 
+### Rodada 3: uso e aparência
+
+Imagens vistas das telas novas e alteradas: normal (A24), pequena com letra 1,3 e deitada. A auditoria automática (texto
+cortado e toque menor que 48 dp) passa nas 28 ferramentas. Achado e corrigido:
+
+- Iniciativa: com muita gente, quem está na vez podia ficar fora da tela. "Rodada" e "Vez de" ficam presos embaixo.
+- O leitor de tela dizia só "É a vez", sem o nome do combatente. Agora diz os dois e anuncia cada troca de vez.
+- Mapa deitado: os números cobriam as casas; agora diminuem com o mapa e crescem com o zoom.
+- "A vida é opcional" escrito na tela vazia da iniciativa.
+- 253 testes, build e lint passando.
+
 ---
 
 # Sessão autônoma de melhorias

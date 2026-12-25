@@ -12,6 +12,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onAllNodesWithText
@@ -59,6 +60,18 @@ class RpgTelaTest : BaseTelas() {
             assertEquals(DesenhoMapa.LARGURA_IMAGEM, b.width)
             assertTrue((0 until 400).map { b.getPixel((it * 37) % b.width, (it * 91) % b.height) }.toSet().size > 4)
             System.getProperty("fotos").orEmpty().let { if (it.isNotEmpty()) File(it, "mapa-${t.name}-${m.name}.png").writeBytes(saida.toByteArray()) }
+        }
+    }
+
+    /** Só mede (os números vão para o relatório do teste): montar, desenhar na tela e gerar a imagem do maior mapa. */
+    @Test fun tempoDoMaiorMapa() {
+        val p = PedidoMapa(TipoMapa.Cidade, TamanhoMapa.Grande, TipoMapa.Cidade.opcoes.toSet(), 5)
+        repeat(3) {
+            val t0 = System.nanoTime(); val d = DesenhoMapa(gerarMapa(p)); val t1 = System.nanoTime()
+            val b = android.graphics.Bitmap.createBitmap(1080, 1270, android.graphics.Bitmap.Config.ARGB_8888)
+            d.desenhar(android.graphics.Canvas(b), 0f, 0f, 1080f / d.mapa.largura, 1080f, 1270f, true, 27f); val t2 = System.nanoTime()
+            gravarPng(d, true, ByteArrayOutputStream()); val t3 = System.nanoTime()
+            println("TEMPO cidade grande: montar ${(t1 - t0) / 1_000_000} ms, desenhar ${(t2 - t1) / 1_000_000} ms, PNG ${(t3 - t2) / 1_000_000} ms")
         }
     }
 
@@ -120,6 +133,8 @@ class RpgTelaTest : BaseTelas() {
         val e = Armazem.estado(CHAVE_INICIATIVA) { combate() }
         app("rpg.iniciativa")
         foto("rpg-iniciativa")
+        // O leitor de tela diz o nome e que é a vez.
+        tela.onNode(hasStateDescription("É a vez") and hasText("Capitão dos bandidos da estrada")).assertIsDisplayed()
         tela.onNodeWithText("Vez de Capitão dos bandidos da estrada").assertIsDisplayed()
         tela.onNodeWithText("Próximo turno").performClick()
         tela.onNodeWithText("Vez de Bandido").assertIsDisplayed()
@@ -182,5 +197,12 @@ class RpgTelaTest : BaseTelas() {
     @Test fun deitada() {
         estadoMapa(TipoMapa.Vila).value = EstadoMapa(semente = 3)
         app("rpg.vila"); foto("rpg-deitada-vila")
+    }
+
+    @Config(qualifiers = "w832dp-h384dp-land-xhdpi")
+    @Test fun combateDeitado() {
+        Armazem.estado(CHAVE_INICIATIVA) { combate() }
+        app("rpg.iniciativa"); foto("rpg-deitada-iniciativa")
+        tela.onNodeWithText("Próximo turno").assertIsDisplayed()
     }
 }
