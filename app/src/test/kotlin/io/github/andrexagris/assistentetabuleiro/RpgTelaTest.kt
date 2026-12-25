@@ -114,7 +114,7 @@ class RpgTelaTest : BaseTelas() {
     }
 
     private fun combate() = Iniciativa().com("Tareja", 18, 24).com("Bandido", 12, 9).com("Bandido", 12, 9).com("Capitão dos bandidos da estrada", 15, 32).com("Duarte", 7)
-        .let { c -> val b = c.combatentes.first { it.nome == "Bandido" }.id; c.proximo().proximo().alternarCondicao(b, "Caído").alternarCondicao(b, "Envenenado").mudarVida(c.combatentes.last { it.nome.startsWith("Bandido") }.id, -9) }
+        .let { c -> val b = c.combatentes.first { it.nome == "Bandido" }.id; c.proximo().proximo().let { x -> x.editar(x.combatentes.first { it.id == b }.copy(condicoes = listOf("Caído", "Envenenado"))) }.mudarVida(c.combatentes.last { it.nome.startsWith("Bandido") }.id, -9) }
 
     @Test fun iniciativaNoMeio() {
         val e = Armazem.estado(CHAVE_INICIATIVA) { combate() }
@@ -130,8 +130,10 @@ class RpgTelaTest : BaseTelas() {
         tela.onNodeWithText("Duarte").performClick()
         foto("rpg-iniciativa-editar")
         tela.onNodeWithText("Cego").performScrollTo().performClick()
+        // Condição escrita e não confirmada entra no Salvar.
+        tela.onNode(hasSetTextAction() and hasText("Outra condição")).performScrollTo().performTextInput("Coberto de lama")
         tela.onNodeWithText("Salvar").performClick()
-        assertEquals(listOf("Cego"), e.value.combatentes.last().condicoes)
+        assertEquals(listOf("Cego", "Coberto de lama"), e.value.combatentes.last().condicoes)
         tela.onNodeWithText("Reordenar").performScrollTo().performClick()
         foto("rpg-iniciativa-mover")
         tela.onNodeWithContentDescription("Subir Duarte").performClick()

@@ -4,15 +4,16 @@ App Android, offline e só em português, para usar durante jogos físicos de ta
 
 | Grupo | Ferramentas |
 |---|---|
-| Magic | Contador de vida (2 a 6 jogadores, 60 cartas ou Commander) |
-| Jogos | 7 Wonders (sorteio de maravilhas e pontuação por categoria), gerador de tabuleiro de Catan (base ou 5 e 6 jogadores, equilibrado) e ficha do Detetive (Detetive e Clue) |
-| Placares | Placar por rodadas, placar de truco (paulista ou mineiro), contadores livres |
-| Mesa | Turno e rodada, ampulheta (também a "de verdade", que vira com o celular em pé ou deitado), relógio de xadrez (com os nomes dos jogadores), escolher pelo dedo, escolher equipes, votação anônima |
-| Sorteios | Sorteios diversos (número, cor, letra, lista, país e data), cartas (padrão, espanhol e tarô), cara ou coroa (quatro moedas) e roleta (números, letras ou uma lista) |
+| Magic | Contador de vida (2 a 6 jogadores, 60 cartas ou Commander), com tempo de turno e de partida, monarca e iniciativa opcionais |
+| Jogos | 7 Wonders (sorteio de maravilhas e pontuação por categoria, com as expansões Leaders, Cities, Armada e Edifice), gerador de tabuleiro de Catan (base ou 5 e 6 jogadores, equilibrado, com portos) e ficha do Detetive (Detetive e Clue) |
+| Placares | Placar por rodadas, placar de truco (paulista ou mineiro), contadores livres; todos com modo mesa, cada metade virada para um lado |
+| Mesa | Turno e rodada, ampulheta (também a "de verdade", que vira com o celular em pé ou deitado), relógio de xadrez (com os nomes dos jogadores), escolher pelo dedo (um jogador ou equipes), votação anônima |
+| Sorteios | Sorteios diversos (número, cor, letra, lista, país, data e roleta), cartas (padrão, espanhol e tarô), cara ou coroa (quatro moedas) e Stop |
 | Dados | Dados comuns (d2 a d100 e dN, expressões como 3d6+2, descarte) e World of Darkness (com ou sem o 10 rolar de novo) |
+| RPG | Ordem de iniciativa, gerador de nomes, mapas de masmorra, caverna, vila e cidade (com um código que gera o mesmo mapa de novo) e ideias rápidas |
 | Utilitários | Bloco de notas, quadro branco, calculadora |
 
-Tudo é salvo a cada mudança: sair no meio de uma partida e voltar depois retoma de onde parou. A tela não apaga enquanto o app está aberto e na frente. O app não pede internet.
+Tudo é salvo a cada mudança: sair no meio de uma partida e voltar depois retoma de onde parou. A tela não apaga enquanto o app está aberto e na frente. O app não pede internet. A lista de jogadores vale em todas as ferramentas e pode ser salva em grupos, e em Configurações dá para exportar e importar todos os dados num arquivo.
 
 ## Instalar no celular (Obtainium)
 
@@ -64,6 +65,7 @@ O visual vem do **Open Design**, o design system do André, do repositório [And
 - Baralho padrão: Public Domain and CC0 Playing Cards, de AustinGabriel, CC0 (`ferramentas/gerar_cartas_padrao.py`).
 - Moedas: a comemorativa do imperador Hongxian (Yuan Shikai), de 1916, em domínio público; e 2000 réis de D. Pedro II, de 1889, foto de Windrain (CC BY-SA 4.0). A de R$ 1 é a imagem do Banco Central, de 1998, em domínio público. As três estão em `arte/` e são recortadas por `ferramentas/recortar_moeda.py`. A de pixel art vem do ícone CC0 de 7Soul1 (`ferramentas/gerar_moeda_pixel.py`).
 - Dados: desenhos próprios, no estilo do Jogos Abertos.
+- Mapas, listas de nomes e textos do grupo RPG: algoritmos e conteúdo escritos do zero para o app.
 - Terrenos do gerador de tabuleiro de Catan: arte própria, desenhada por `ferramentas/gerar_terrenos.py`. Catan é marca da Catan GmbH; o gerador não é oficial.
 - Símbolos do contador de vida (mana, guildas, escolas, famílias, clãs e cinco cores): marcas d'água do [mtg-vectors](https://github.com/Investigamer/mtg-vectors), de Investigamer (MPL 2.0). Os SVGs originais ficam intactos em `arte/simbolos/`; `ferramentas/gerar_simbolos.py` valida e gera o índice `assets/simbolos.json`. Os símbolos são da Wizards of the Coast; o app não é oficial.
 - Fundos do contador de vida: mapas em tons de cinza gerados por `ferramentas/gerar_fundos.py` (ruído com domain warping, névoa, Voronoi) e pintados no celular com as cores do deck.
@@ -75,7 +77,7 @@ Os créditos completos estão em Configurações > Sobre o app > Licenças de c�
 - **Idealização e design:** André.
 - **Programação:** Claude (Claude Code), a partir das instruções do André.
 
-O Assistente de Tabuleiro é um projeto do André: ele decide o que entra no app, tem as ideias, define como cada ferramenta deve funcionar e testa tudo no celular. A programação é feita pelo Claude (Claude Code), a partir dessas instruções. Os mesmos créditos aparecem no app, em Configurações > Sobre o app > Licenças de código aberto.
+O Assistente de Tabuleiro é um projeto do André: ele decide o conteúdo, tem as ideias, desenha, define como cada ferramenta deve funcionar e testa tudo no celular. A programação é feita pelo Claude (Claude Code), a partir dessas instruções. Os mesmos créditos aparecem no app, em Configurações > Sobre o app > Licenças de código aberto.
 
 ## Licença
 

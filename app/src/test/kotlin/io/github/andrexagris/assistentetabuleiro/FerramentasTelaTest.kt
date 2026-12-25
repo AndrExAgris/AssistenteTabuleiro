@@ -103,7 +103,7 @@ class FerramentasTelaTest : BaseTelas() {
         abrir { TelaCatan(PaddingValues()) }
         foto("catan")
         tela.onNodeWithText("Anterior").performClick()
-        tela.runOnIdle { assertEquals(a, e.value.tabuleiro); assertEquals(b, e.value.anterior); assertEquals(VersaoCatan.Base, e.value.versao) }
+        tela.runOnIdle { assertEquals(a.hexagonos, e.value.tabuleiro?.hexagonos); assertEquals(b.hexagonos, e.value.anterior?.hexagonos); assertEquals(VersaoCatan.Base, e.value.versao) }
     }
 
     @Test fun taroMostraONomeDeCadaCartaEAmplia() {

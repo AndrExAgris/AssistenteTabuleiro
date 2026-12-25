@@ -45,7 +45,7 @@ object Catalogo {
 
         Ferramenta("placar.rodadas", Grupo.Placares, "Placar por rodadas", "Canastra, buraco, pife, cacheta e qualquer jogo de somar", AtIcones.Table, nomeNaBarra = "Rodadas"),
         Ferramenta("placar.truco", Grupo.Placares, "Placar de truco", "Duas duplas, de 1 a 12, melhor de 3", AtIcones.PlayCard),
-        Ferramenta("placar.contadores", Grupo.Placares, "Contadores livres", "Contadores por jogador e da mesa", AtIcones.Numbers),
+        Ferramenta("placar.contadores", Grupo.Placares, "Contadores livres", "Contadores por jogador e da mesa", AtIcones.Numbers, nomeNaBarra = "Contadores"),
 
         Ferramenta("mesa.turnos", Grupo.Mesa, "Turno e rodada", "De quem é a vez e em que rodada estão", AtIcones.Refresh),
         Ferramenta("mesa.ampulheta", Grupo.Mesa, "Ampulheta", "Temporizador de decisão", AtIcones.Hourglass),
@@ -67,7 +67,7 @@ object Catalogo {
         Ferramenta("rpg.caverna", Grupo.Rpg, "Caverna", "Mapa de galerias naturais, todas ligadas", AtIcones.Mountain),
         Ferramenta("rpg.vila", Grupo.Rpg, "Vila", "Mapa com rua principal, casas, rio e floresta", AtIcones.BuildingCottage),
         Ferramenta("rpg.cidade", Grupo.Rpg, "Cidade", "Mapa de bairros, com praça, muralha e porto", AtIcones.BuildingCastle),
-        Ferramenta("rpg.ideias", Grupo.Rpg, "Ideias rápidas", "Taverna, personagem, clima, tesouro e gancho", AtIcones.Sparkles),
+        Ferramenta("rpg.ideias", Grupo.Rpg, "Ideias rápidas", "Taverna, NPC, clima, tesouro e gancho", AtIcones.Sparkles),
 
         Ferramenta("util.notas", Grupo.Utilitarios, "Bloco de notas", "Um texto só, salvo a cada letra", AtIcones.Notes, partida = false),
         Ferramenta("util.quadro", Grupo.Utilitarios, "Quadro branco", "Desenhe com o dedo", AtIcones.Brush, telaCheia = true, partida = false),

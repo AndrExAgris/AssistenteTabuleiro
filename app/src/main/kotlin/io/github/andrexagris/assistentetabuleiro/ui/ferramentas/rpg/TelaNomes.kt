@@ -106,7 +106,7 @@ fun TelaIdeias(padding: PaddingValues) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2), verticalArrangement = Arrangement.spacedBy(OdEspacos.e1)) {
             TipoIdeia.entries.forEach { t -> AtChip(t.nome, e.tipo == t, { if (e.tipo != t) { if (t in e.ideias) e = e.copy(tipo = t) else gerar(t) } }) }
         }
-        if (ideia == null) AtVazio(AtIcones.Sparkles, "Uma ideia na hora", "Taverna, personagem, clima, tesouro ou um gancho para a aventura, sem sistema de regras.")
+        if (ideia == null) AtVazio(AtIcones.Sparkles, "Uma ideia na hora", "Taverna, NPC, clima, tesouro ou um gancho para a aventura, sem sistema de regras.")
         else AtPainel(titulo = ideia.titulo) {
             ideia.linhas.forEach { (rotulo, texto) ->
                 Column(Modifier.semantics(mergeDescendants = true) {}) {

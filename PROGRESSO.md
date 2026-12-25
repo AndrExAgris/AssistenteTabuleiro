@@ -9,15 +9,15 @@ publicação da v0.17.0.
 
 | Item | Situação |
 |---|---|
-| Magic: relógios, monarca, iniciativa e marcadores à escolha | feito (falta a conferência das rodadas) |
-| Catan: portos | feito (falta a conferência das rodadas) |
-| 7 Wonders: Leaders, Cities, Armada e Edifice | feito (falta a conferência das rodadas) |
-| Grupos de jogadores (também no Magic, votação e xadrez) | feito (falta a conferência das rodadas) |
-| Placares em modo mesa | feito (falta a conferência das rodadas) |
-| Exportar e importar | feito (falta a conferência das rodadas) |
-| Dedo e equipes numa ferramenta só | feito (falta a conferência das rodadas) |
-| Roleta em Sorteios diversos, com a aparência nova | feito (falta a conferência das rodadas) |
-| RPG: iniciativa, nomes, mapas (4), ideias rápidas | feito (falta a conferência das rodadas) |
+| Magic: relógios, monarca, iniciativa e marcadores à escolha | feito |
+| Catan: portos | feito |
+| 7 Wonders: Leaders, Cities, Armada e Edifice | feito |
+| Grupos de jogadores (também no Magic, votação e xadrez) | feito |
+| Placares em modo mesa | feito |
+| Exportar e importar | feito |
+| Dedo e equipes numa ferramenta só | feito |
+| Roleta em Sorteios diversos, com a aparência nova | feito |
+| RPG: iniciativa, nomes, mapas (4), ideias rápidas | feito |
 | Rodadas de autocrítica 1 a 5 | a fazer |
 | Entrega (documentos, versão, release) | a fazer |
 
@@ -41,6 +41,23 @@ publicação da v0.17.0.
 - Carregar um grupo troca a lista da partida; só pergunta se a lista atual não estiver salva em nenhum grupo.
 - Foto do jogador opcional, pelo seletor do Android (sem permissão), reduzida a 256 px na pasta do app.
 - Ids antigos (`mesa.equipes` e `roleta`) valem por `Catalogo.idAtual`.
+- Mapas do RPG em papel claro, iguais na tela e na imagem, para dar para imprimir. A imagem leva o título, o código e a legenda.
+- Código do mapa: versão, tipo, tamanho, opções, semente e conferência em nove letras e números. O de outro tipo de mapa
+  abre a ferramenta certa. `MapasTest` congela o resultado dos geradores.
+- Valor de iniciativa digitado, não rolado: os dados ficam na mesa.
+
+## Rodadas de autocrítica
+
+### Rodada 1: pedido e regras
+
+Item por item com a seção 3.3, regras de Catan e 7 Wonders relidas nas fontes acima. Achado e corrigido:
+
+- Masmorra pequena saía com poucas salas; a cidade podia encostar na beira do mapa e ficar cortada; a boca da caverna
+  estava fechada por uma parede; cais se cruzavam nas quinas da costa.
+- Nomes da roleta abreviados sem precisar com 4 ou 8 jogadores: agora o círculo diminui antes.
+- Iniciativa: a condição escrita e não confirmada se perdia ao salvar, e Cancelar não desfazia as marcadas.
+- "Personagem" em Ideias rápidas virou "NPC", como no pedido. Título "Contadores livres" cortado na barra.
+- 245 testes, build e lint passando.
 
 ---
 

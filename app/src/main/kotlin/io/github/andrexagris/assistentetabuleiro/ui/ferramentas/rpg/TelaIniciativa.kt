@@ -93,7 +93,7 @@ fun TelaIniciativa(padding: PaddingValues) {
 
     combate.combatentes.firstOrNull { it.id == editando }?.let { x ->
         EditarCombatente(
-            x, aoSalvar = { combate = combate.editar(it); editando = null }, aoCondicao = { combate = combate.alternarCondicao(x.id, it) },
+            x, aoSalvar = { combate = combate.editar(it); editando = null },
             aoRemover = { combate = combate.sem(x.id); editando = null }, aoFechar = { editando = null },
         )
     }
@@ -161,17 +161,19 @@ private fun NovoCombatente(aoAdicionar: (String, Int, Int?) -> Unit) {
 }
 
 @Composable
-private fun EditarCombatente(x: Combatente, aoSalvar: (Combatente) -> Unit, aoCondicao: (String) -> Unit, aoRemover: () -> Unit, aoFechar: () -> Unit) {
+private fun EditarCombatente(x: Combatente, aoSalvar: (Combatente) -> Unit, aoRemover: () -> Unit, aoFechar: () -> Unit) {
     var nome by remember(x.id) { mutableStateOf(x.nome) }
     var valor by remember(x.id) { mutableStateOf<Int?>(x.valor) }
     var vida by remember(x.id) { mutableStateOf(x.vida) }
     var condicao by remember(x.id) { mutableStateOf("") }
-    fun marcarPropria() { aoCondicao(condicao); condicao = "" }
+    var condicoes by remember(x.id) { mutableStateOf(x.condicoes) }
+    fun alternar(k: String) { condicoes = if (k in condicoes) condicoes - k else condicoes + k }
+    fun marcarPropria() { condicao.trim().let { if (it.isNotEmpty() && it !in condicoes) condicoes = condicoes + it }; condicao = "" }
     AtDialogo("Editar ${x.nome}", null, "Salvar", {
-        if (condicao.isNotBlank()) marcarPropria()
+        marcarPropria()
         // Vida digitada acima da inicial passa a ser a inicial.
         val maxima = if (vida == null) null else maxOf(vida!!, x.vidaMaxima ?: 0)
-        aoSalvar(x.copy(nome = nome.trim().ifEmpty { x.nome }, valor = valor ?: 0, vida = vida, vidaMaxima = maxima, condicoes = x.condicoes))
+        aoSalvar(x.copy(nome = nome.trim().ifEmpty { x.nome }, valor = valor ?: 0, vida = vida, vidaMaxima = maxima, condicoes = condicoes))
     }, aoFechar) {
         AtCampoTexto(nome, { nome = it.take(30) }, "Nome")
         Row(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
@@ -180,7 +182,7 @@ private fun EditarCombatente(x: Combatente, aoSalvar: (Combatente) -> Unit, aoCo
         }
         Text("Condições", style = OdTema.tipografia.uiMedio, color = OdTema.cores.texto)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2), verticalArrangement = Arrangement.spacedBy(OdEspacos.e1)) {
-            (Iniciativa.CONDICOES + x.condicoes.filter { it !in Iniciativa.CONDICOES }).forEach { k -> AtChip(k, k in x.condicoes, { aoCondicao(k) }) }
+            (Iniciativa.CONDICOES + (x.condicoes + condicoes).distinct().filter { it !in Iniciativa.CONDICOES }).forEach { k -> AtChip(k, k in condicoes, { alternar(k) }) }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             AtCampoTexto(condicao, { condicao = it.take(24) }, "Outra condição", Modifier.weight(1f), aoConcluir = ::marcarPropria)

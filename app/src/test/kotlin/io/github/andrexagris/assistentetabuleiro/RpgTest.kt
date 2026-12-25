@@ -53,9 +53,8 @@ class RpgTest {
         val id = base.id("Ana")
         var c = base.mudarVida(id, -25)
         assertEquals(0, c.combatentes.first { it.id == id }.vida); assertTrue(c.combatentes.first { it.id == id }.caido)
-        c = c.alternarCondicao(id, "Cego").alternarCondicao(id, " Meu efeito ")
-        assertEquals(listOf("Cego", "Meu efeito"), c.combatentes.first { it.id == id }.condicoes)
-        assertEquals(listOf("Meu efeito"), c.alternarCondicao(id, "Cego").combatentes.first { it.id == id }.condicoes)
+        c = c.editar(c.combatentes.first { it.id == id }.copy(condicoes = listOf("Cego")))
+        assertEquals(listOf("Cego"), c.combatentes.first { it.id == id }.condicoes)
         val r = c.proximo().recomecar()
         assertEquals(0, r.rodada); assertEquals(20, r.combatentes.first { it.id == id }.vida); assertTrue(r.combatentes.all { it.condicoes.isEmpty() })
         assertEquals(1, r.desfazer().rodada)
@@ -63,7 +62,7 @@ class RpgTest {
 
     @Test fun historicoTemLimite() {
         var c = base; repeat(200) { c = c.proximo() }
-        assertEquals(60, c.anteriores.size)
+        assertEquals(30, c.anteriores.size)
     }
 
     @Test fun nomesNovosEmTodosOsEstilos() = EstiloNomes.entries.forEach { e ->

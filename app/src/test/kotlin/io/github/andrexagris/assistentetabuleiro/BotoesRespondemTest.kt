@@ -45,7 +45,7 @@ class BotoesRespondemTest : BaseTelas() {
         }
         assertEquals(semEfeito.joinToString("\n"), mortos.joinToString("\n"))
     }
-    // Os que já estão no estado que o botão pede (opção escolhida, conta vazia, cor branca).
-    @Test fun metadeDasFerramentas() = rodar(0, listOf("sorteio.cartas: [Padrão (52)]", "util.calculadora: [Limpar]"))
-    @Test fun outraMetade() = rodar(1, listOf("jogo.detetive: [Detetive (Estrela, 8 suspeitos)]", "util.quadro: null"))
+    // Os que já estão no estado que o botão pede (opção escolhida, conta vazia, cor branca) e o Copiar, que só mexe na área de transferência.
+    @Test fun metadeDasFerramentas() = rodar(0, listOf("sorteio.generico: [Exemplo]", "rpg.ideias: [Taverna]", "rpg.ideias: [Copiar]", "util.quadro: null"))
+    @Test fun outraMetade() = rodar(1, listOf("jogo.detetive: [Detetive (Estrela, 8 suspeitos)]", "sorteio.cartas: [Padrão (52)]", "rpg.nomes: [Reino]", "util.calculadora: [Limpar]"))
 }

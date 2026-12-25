@@ -3,7 +3,7 @@ package io.github.andrexagris.assistentetabuleiro.logica.rpg
 import kotlin.random.Random
 
 /** Ideias rápidas para a mesa. Cada uma junta pedaços sorteados de listas escritas para o app, sem sistema de regras. */
-enum class TipoIdeia(val nome: String) { Taverna("Taverna"), Personagem("Personagem"), Clima("Clima"), Tesouro("Tesouro"), Gancho("Gancho") }
+enum class TipoIdeia(val nome: String) { Taverna("Taverna"), Personagem("NPC"), Clima("Clima"), Tesouro("Tesouro"), Gancho("Gancho") }
 
 /** Uma ideia pronta: o título e as linhas (rótulo e texto). */
 @kotlinx.serialization.Serializable

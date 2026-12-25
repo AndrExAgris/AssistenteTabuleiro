@@ -75,11 +75,6 @@ data class Iniciativa(
 
     fun mudarVida(id: Long, delta: Int) = trocar(id) { it.copy(vida = maxOf(0, (it.vida ?: 0) + delta)) }
 
-    fun alternarCondicao(id: Long, condicao: String): Iniciativa {
-        val c = condicao.trim()
-        return if (c.isEmpty()) this else trocar(id) { it.copy(condicoes = if (c in it.condicoes) it.condicoes - c else it.condicoes + c) }
-    }
-
     /** Começa o combate ou passa a vez; depois do último, começa outra rodada. */
     fun proximo(): Iniciativa {
         if (combatentes.isEmpty()) return this
@@ -98,7 +93,7 @@ data class Iniciativa(
     }
 
     companion object {
-        private const val LIMITE = 60
+        private const val LIMITE = 30
         val CONDICOES = listOf("Caído", "Envenenado", "Atordoado", "Cego", "Com medo", "Agarrado", "Invisível", "Concentrado", "Protegido", "Sangrando", "Dormindo", "Lento")
     }
 }
