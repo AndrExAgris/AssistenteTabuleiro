@@ -110,6 +110,7 @@ fun corGrupo(g: Grupo): Color {
         Grupo.Mesa -> t.familias[OdCor.VerdePetroleo.ordinal].cor
         Grupo.Sorteios -> t.familias[OdCor.Violeta.ordinal].cor
         Grupo.Dados -> t.familias[OdCor.Vinho.ordinal].cor
+        Grupo.Rpg -> t.familias[OdCor.Samambaia.ordinal].cor
         Grupo.Utilitarios -> t.familias[OdCor.Grafite.ordinal].cor
     }
 }

@@ -18,6 +18,11 @@ import io.github.andrexagris.assistentetabuleiro.ui.ferramentas.mesa.TelaXadrez
 import io.github.andrexagris.assistentetabuleiro.ui.ferramentas.placares.TelaContadoresLivres
 import io.github.andrexagris.assistentetabuleiro.ui.ferramentas.placares.TelaPlacarRodadas
 import io.github.andrexagris.assistentetabuleiro.ui.ferramentas.placares.TelaPlacarTruco
+import io.github.andrexagris.assistentetabuleiro.logica.rpg.TipoMapa
+import io.github.andrexagris.assistentetabuleiro.ui.ferramentas.rpg.TelaIdeias
+import io.github.andrexagris.assistentetabuleiro.ui.ferramentas.rpg.TelaIniciativa
+import io.github.andrexagris.assistentetabuleiro.ui.ferramentas.rpg.TelaMapa
+import io.github.andrexagris.assistentetabuleiro.ui.ferramentas.rpg.TelaNomes
 import io.github.andrexagris.assistentetabuleiro.ui.ferramentas.sorteios.TelaCartas
 import io.github.andrexagris.assistentetabuleiro.ui.ferramentas.sorteios.TelaMoeda
 import io.github.andrexagris.assistentetabuleiro.ui.ferramentas.sorteios.TelaSorteiosGenericos
@@ -55,6 +60,13 @@ object Registro {
             "sorteio.cartas" to TelaDeFerramenta { TelaCartas(it) },
             "sorteio.generico" to TelaDeFerramenta { TelaSorteiosGenericos(it) },
             "sorteio.stop" to TelaDeFerramenta { TelaStop(it) },
+            "rpg.iniciativa" to TelaDeFerramenta { TelaIniciativa(it) },
+            "rpg.nomes" to TelaDeFerramenta { TelaNomes(it) },
+            "rpg.masmorra" to TelaDeFerramenta { TelaMapa(TipoMapa.Masmorra, it) },
+            "rpg.caverna" to TelaDeFerramenta { TelaMapa(TipoMapa.Caverna, it) },
+            "rpg.vila" to TelaDeFerramenta { TelaMapa(TipoMapa.Vila, it) },
+            "rpg.cidade" to TelaDeFerramenta { TelaMapa(TipoMapa.Cidade, it) },
+            "rpg.ideias" to TelaDeFerramenta { TelaIdeias(it) },
             "util.notas" to TelaDeFerramenta { TelaNotas(it) },
             "util.quadro" to TelaDeFerramenta { TelaQuadro() },
             "util.calculadora" to TelaDeFerramenta { TelaCalculadora(it) },

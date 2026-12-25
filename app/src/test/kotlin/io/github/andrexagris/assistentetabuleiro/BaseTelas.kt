@@ -40,6 +40,7 @@ abstract class BaseTelas {
     @Before fun armazemVazio() {
         val campo = Armazem::class.java.getDeclaredField("estados").apply { isAccessible = true }
         (campo.get(Armazem) as MutableMap<*, *>).clear()
+        io.github.andrexagris.assistentetabuleiro.ui.ferramentas.rpg.geracao = kotlinx.coroutines.Dispatchers.Unconfined
     }
 
     fun jogadores(vararg nomes: String) {

@@ -17,7 +17,7 @@ publicação da v0.17.0.
 | Exportar e importar | feito (falta a conferência das rodadas) |
 | Dedo e equipes numa ferramenta só | feito (falta a conferência das rodadas) |
 | Roleta em Sorteios diversos, com a aparência nova | feito (falta a conferência das rodadas) |
-| RPG: iniciativa, nomes, mapas (4), ideias rápidas | a fazer |
+| RPG: iniciativa, nomes, mapas (4), ideias rápidas | feito (falta a conferência das rodadas) |
 | Rodadas de autocrítica 1 a 5 | a fazer |
 | Entrega (documentos, versão, release) | a fazer |
 

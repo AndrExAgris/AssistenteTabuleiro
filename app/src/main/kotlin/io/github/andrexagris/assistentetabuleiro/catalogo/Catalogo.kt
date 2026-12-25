@@ -11,6 +11,7 @@ enum class Grupo(val id: String, val nome: String, val descricao: String, val ic
     Mesa("mesa", "Mesa", "Turnos, tempo, escolher pelo dedo e votação", AtIcones.Users),
     Sorteios("sorteios", "Sorteios", "Sorteios diversos, roleta, cartas, moeda e Stop", AtIcones.ArrowsShuffle),
     Dados("dados", "Dados", "Dados comuns e World of Darkness", AtIcones.Dice5),
+    Rpg("rpg", "RPG", "Iniciativa, nomes, mapas e ideias", AtIcones.Compass),
     Utilitarios("utilitarios", "Utilitários", "Notas, quadro branco e calculadora", AtIcones.Tool);
 
     companion object {
@@ -59,6 +60,14 @@ object Catalogo {
 
         Ferramenta("dados.comuns", Grupo.Dados, "Dados", "d4 a d100, expressões como 3d6+2 e descarte", AtIcones.Dice5),
         Ferramenta("dados.wod", Grupo.Dados, "World of Darkness", "Parada de d10 com dificuldade: 1 tira sucesso, 10 rola de novo", AtIcones.Moon),
+
+        Ferramenta("rpg.iniciativa", Grupo.Rpg, "Ordem de iniciativa", "Turnos, rodadas, vida e condições do combate", AtIcones.Sword, nomeNaBarra = "Iniciativa"),
+        Ferramenta("rpg.nomes", Grupo.Rpg, "Gerador de nomes", "Nomes novos em vários estilos ou com a sua lista", AtIcones.AlphabetLatin, nomeNaBarra = "Nomes"),
+        Ferramenta("rpg.masmorra", Grupo.Rpg, "Masmorra", "Mapa de salas e corredores, com portas e entrada", AtIcones.Wall),
+        Ferramenta("rpg.caverna", Grupo.Rpg, "Caverna", "Mapa de galerias naturais, todas ligadas", AtIcones.Mountain),
+        Ferramenta("rpg.vila", Grupo.Rpg, "Vila", "Mapa com rua principal, casas, rio e floresta", AtIcones.BuildingCottage),
+        Ferramenta("rpg.cidade", Grupo.Rpg, "Cidade", "Mapa de bairros, com praça, muralha e porto", AtIcones.BuildingCastle),
+        Ferramenta("rpg.ideias", Grupo.Rpg, "Ideias rápidas", "Taverna, personagem, clima, tesouro e gancho", AtIcones.Sparkles),
 
         Ferramenta("util.notas", Grupo.Utilitarios, "Bloco de notas", "Um texto só, salvo a cada letra", AtIcones.Notes, partida = false),
         Ferramenta("util.quadro", Grupo.Utilitarios, "Quadro branco", "Desenhe com o dedo", AtIcones.Brush, telaCheia = true, partida = false),

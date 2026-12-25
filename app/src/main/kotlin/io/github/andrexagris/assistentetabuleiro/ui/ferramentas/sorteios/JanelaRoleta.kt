@@ -255,15 +255,18 @@ private fun Etiquetas(itens: List<ItemRoleta>, cores: List<Color>, sorteado: Int
     val altura = if (n <= 8) 26.dp else 20.dp
     val margem = if (n <= 8) 7.dp else 4.dp
     val comCirculo = n <= Roleta.MAX_COM_CIRCULO && itens.all { it.jogador }
-    val raioCirculo = if (!comCirculo) 0.dp else if (n <= 4) 22.dp else if (n <= 6) 19.dp else 16.dp
+    val maiorCirculo = if (!comCirculo) 0.dp else if (n <= 4) 22.dp else if (n <= 6) 19.dp else 16.dp
     val medidor = rememberTextMeasurer()
-    val lugares = remember(itens, larguraDesenho, alturaDesenho, estilo) {
+    val (raioCirculo, lugares) = remember(itens, larguraDesenho, alturaDesenho, estilo) {
         with(d) {
-            Roleta.disposicao(
-                naturais = itens.map { maxOf(medidor.measure(it.nome, estilo, maxLines = 1).size.width + 2 + margem.toPx() * 2, altura.toPx() * 1.2f) },
-                larguraMax = 112.dp.toPx(), altura = altura.toPx(), metadeX = larguraDesenho.toPx() / 2, metadeY = alturaDesenho.toPx() / 2, raioFora = fora.toPx(), raioDentro = dentro.toPx(),
-                raioCirculo = raioCirculo.toPx(), raioSeta = fora.toPx() * TAMANHO_SETA, folga = 3.dp.toPx(),
+            val naturais = itens.map { maxOf(medidor.measure(it.nome, estilo, maxLines = 1).size.width + 2 + margem.toPx() * 2, altura.toPx() * 1.2f) }
+            // O círculo diminui antes de um nome precisar ser abreviado.
+            fun tentar(circulo: Dp) = circulo to Roleta.disposicao(
+                naturais, larguraMax = 112.dp.toPx(), altura = altura.toPx(), metadeX = larguraDesenho.toPx() / 2, metadeY = alturaDesenho.toPx() / 2, raioFora = fora.toPx(), raioDentro = dentro.toPx(),
+                raioCirculo = circulo.toPx(), raioSeta = fora.toPx() * TAMANHO_SETA, folga = 3.dp.toPx(),
             )
+            val tentativas = (if (comCirculo) listOf(1f, 0.9f, 0.8f, 0.7f, 0.6f) else listOf(1f)).asSequence().map { tentar(maiorCirculo * it) }
+            tentativas.firstOrNull { (_, l) -> l.indices.all { l[it].largura >= naturais[it] - 1 } } ?: tentar(maiorCirculo * 0.8f)
         }
     }
     val centroX = larguraDesenho / 2
