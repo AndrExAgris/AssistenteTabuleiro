@@ -1,3 +1,38 @@
+# Rodada de dezembro de 2026 (v0.17.0)
+
+Início: 25/12/2026. Tag local para voltar: `antes-rodada-dez-2026` (igual à v0.16.0). Pedido do André: Magic com extras,
+portos no Catan, expansões do 7 Wonders, grupos de jogadores, placares em modo mesa, exportar e importar, juntar dedo e
+equipes, roleta dentro de Sorteios diversos com aparência nova, e o grupo RPG. Depois, cinco rodadas de autocrítica e a
+publicação da v0.17.0.
+
+## Situação dos itens
+
+| Item | Situação |
+|---|---|
+| Magic: relógios, monarca, iniciativa e marcadores à escolha | a fazer |
+| Catan: portos | a fazer |
+| 7 Wonders: Leaders, Cities, Armada e Edifice | a fazer |
+| Grupos de jogadores (também no Magic, votação e xadrez) | a fazer |
+| Placares em modo mesa | a fazer |
+| Exportar e importar | a fazer |
+| Dedo e equipes numa ferramenta só | a fazer |
+| Roleta em Sorteios diversos, com a aparência nova | a fazer |
+| RPG: iniciativa, nomes, mapas (4), ideias rápidas | a fazer |
+| Rodadas de autocrítica 1 a 5 | a fazer |
+| Entrega (documentos, versão, release) | a fazer |
+
+## Fontes das regras (conferidas em 25/12/2026)
+
+- Catan, regras de 2020 (catan-25th-rules, PDF da Catan Studio): 9 portos no jogo base (um 2:1 de cada recurso, os outros
+  3:1) e mais 2 na expansão de 5 e 6 jogadores (um 2:1 de lã e um 3:1), 11 ao todo. As peças de porto são embaralhadas e
+  postas nos lugares fixos da moldura (ilustrações R e C do mesmo PDF, de onde saíram as posições).
+- 7 Wonders, manuais da Repos Production (2ª edição): Leaders (Roma e Abu Simbel, linha dos líderes), Cities (Bizâncio e
+  Petra, linha das cartas pretas; dívidas contam na linha das moedas), Armada (Siracusa, linhas dos conflitos navais e das
+  ilhas; a frota azul soma na linha azul e cada guilda vale no máximo 10), Edifice (Ur e Cartago, uma linha com peças de
+  participação e dívidas, que pode ser negativa).
+
+---
+
 # Sessão autônoma de melhorias
 
 Início: 24/12/2026 17:31 UTC. Tag para voltar: `pre-melhorias` (igual à v0.15.0).
