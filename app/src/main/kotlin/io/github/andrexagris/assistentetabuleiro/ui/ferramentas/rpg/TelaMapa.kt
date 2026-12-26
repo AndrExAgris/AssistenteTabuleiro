@@ -50,6 +50,7 @@ import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.contentDescription
@@ -57,6 +58,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.toSize
 import androidx.core.content.FileProvider
 import io.github.andrexagris.assistentetabuleiro.dados.Armazem
 import io.github.andrexagris.assistentetabuleiro.logica.rpg.OpcaoMapa
@@ -203,6 +205,13 @@ private fun QuadroMapa(desenho: DesenhoMapa?, grade: Boolean, aoMudarGrade: (Boo
     var desvio by remember(desenho) { mutableStateOf(Offset.Zero) }
     var tamanho by remember { mutableStateOf(Size.Zero) }
     val mapa = desenho?.mapa
+    // Uma cidade grande tem quase mil traços: com o dedo mexendo, o que se move é uma imagem pronta, e os traços voltam,
+    // nítidos, quando ele para.
+    var mexendo by remember(desenho) { mutableStateOf(false) }
+    var rascunho by remember(desenho) { mutableStateOf<Bitmap?>(null) }
+    LaunchedEffect(desenho, tamanho) {
+        if (mapa != null && tamanho.width > 0f) rascunho = withContext(geracao) { DesenhoMapa(mapa).rascunho((minOf(tamanho.width, tamanho.height * mapa.largura / mapa.altura) * 1.5f).toInt().coerceIn(1, 2400)) }
+    }
 
     fun escalaBase() = if (mapa == null || tamanho.width <= 0f) 1f else minOf(tamanho.width / mapa.largura, tamanho.height / mapa.altura)
     fun prender(d: Offset, z: Float): Offset {
@@ -225,30 +234,32 @@ private fun QuadroMapa(desenho: DesenhoMapa?, grade: Boolean, aoMudarGrade: (Boo
             Box(Modifier.fillMaxWidth().height(altura).clip(forma).background(c.superficieSutil).border(OdMedidas.bordaFina, c.borda, forma)) {
                 Canvas(
                     Modifier.fillMaxSize()
+                        .onSizeChanged { tamanho = it.toSize() }
                         .semantics {
                             if (mapa != null) { contentDescription = "Mapa: ${mapa.pedido.tipo.nome.lowercase()} com ${mapa.locais.size} locais numerados, na lista abaixo"; stateDescription = "Zoom ${(zoom * 100).toInt()}%" }
                         }
                         .pointerInput(desenho) {
                             awaitEachGesture {
                                 awaitFirstDown(requireUnconsumed = false)
-                                do {
-                                    val ev = awaitPointerEvent()
-                                    val dedos = ev.changes.count { it.pressed }
-                                    if (dedos >= 2 || (zoom > 1f && dedos == 1)) {
-                                        val arrasto = ev.calculatePan()
-                                        val fator = if (dedos >= 2) ev.calculateZoom() else 1f
-                                        if (fator != 1f || arrasto != Offset.Zero) aproximar(fator, ev.calculateCentroid(useCurrent = false), arrasto)
-                                        ev.changes.forEach { if (it.positionChanged()) it.consume() }
-                                    }
-                                } while (ev.changes.any { it.pressed })
+                                try {
+                                    do {
+                                        val ev = awaitPointerEvent()
+                                        val dedos = ev.changes.count { it.pressed }
+                                        if (dedos >= 2 || (zoom > 1f && dedos == 1)) {
+                                            val arrasto = ev.calculatePan()
+                                            val fator = if (dedos >= 2) ev.calculateZoom() else 1f
+                                            if (fator != 1f || arrasto != Offset.Zero) { mexendo = true; aproximar(fator, ev.calculateCentroid(useCurrent = false), arrasto) }
+                                            ev.changes.forEach { if (it.positionChanged()) it.consume() }
+                                        }
+                                    } while (ev.changes.any { it.pressed })
+                                } finally { mexendo = false }
                             }
                         },
                 ) {
-                    if (tamanho != size) tamanho = size
                     if (desenho != null && mapa != null) {
                         val s = minOf(size.width / mapa.largura, size.height / mapa.altura) * zoom
                         val o = prender(desvio, zoom)
-                        drawIntoCanvas { desenho.desenhar(it.nativeCanvas, o.x, o.y, s, size.width, size.height, grade, minOf(9.dp.toPx(), mapa.largura * s / 36f)) }
+                        drawIntoCanvas { desenho.desenhar(it.nativeCanvas, o.x, o.y, s, size.width, size.height, grade, minOf(9.dp.toPx(), mapa.largura * s / 36f), rascunho.takeIf { mexendo }) }
                     }
                 }
             }

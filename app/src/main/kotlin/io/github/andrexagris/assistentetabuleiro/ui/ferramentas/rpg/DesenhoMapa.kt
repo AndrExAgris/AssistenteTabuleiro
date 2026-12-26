@@ -1,5 +1,7 @@
 package io.github.andrexagris.assistentetabuleiro.ui.ferramentas.rpg
 
+import androidx.core.graphics.createBitmap
+import androidx.core.graphics.withTranslation
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
@@ -48,25 +50,29 @@ internal class DesenhoMapa(val mapa: Mapa) {
     }
     private val cheio = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val traco = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND }
+    private val esticar = Paint(Paint.FILTER_BITMAP_FLAG)
     private val texto = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER; typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD) }
 
-    /** [escala]: pixels por unidade do mapa; [x] e [y]: onde fica o canto dele; [raio]: dos círculos numerados, em pixels. */
-    fun desenhar(c: Canvas, x: Float, y: Float, escala: Float, largura: Float, altura: Float, grade: Boolean, raio: Float) {
-        c.save()
-        c.translate(x, y); c.scale(escala, escala)
-        c.clipRect(0f, 0f, mapa.largura.toFloat(), mapa.altura.toFloat())
-        val visto = RectF(-x / escala, -y / escala, (largura - x) / escala, (altura - y) / escala)
-        pecas.forEach { p ->
-            if (!RectF.intersects(p.limites, visto)) return@forEach
-            if (p.tinta != null) { cheio.color = tom(p.tinta); c.drawPath(p.caminho, cheio) }
-            if (p.contorno != null) { traco.color = tom(p.contorno); traco.strokeWidth = p.espessura; c.drawPath(p.caminho, traco) }
+    /**
+     * [escala]: pixels por unidade do mapa; [x] e [y]: onde fica o canto dele; [raio]: dos círculos numerados, em pixels.
+     * [pronto]: o mapa já desenhado ([rascunho]), usado no lugar das centenas de traços enquanto o dedo mexe.
+     */
+    fun desenhar(c: Canvas, x: Float, y: Float, escala: Float, largura: Float, altura: Float, grade: Boolean, raio: Float, pronto: Bitmap? = null) {
+        c.withTranslation(x, y) {
+            c.scale(escala, escala)
+            c.clipRect(0f, 0f, mapa.largura.toFloat(), mapa.altura.toFloat())
+            val visto = RectF(-x / escala, -y / escala, (largura - x) / escala, (altura - y) / escala)
+            if (pronto != null) c.drawBitmap(pronto, null, RectF(0f, 0f, mapa.largura.toFloat(), mapa.altura.toFloat()), esticar)
+            else pecas.forEach { p ->
+                if (!RectF.intersects(p.limites, visto)) return@forEach
+                pintar(c, p)
+            }
+            if (grade) {
+                traco.color = 0x55402F20; traco.strokeWidth = 1.2f / escala
+                for (i in 0..mapa.largura step mapa.grade) c.drawLine(i.toFloat(), 0f, i.toFloat(), mapa.altura.toFloat(), traco)
+                for (j in 0..mapa.altura step mapa.grade) c.drawLine(0f, j.toFloat(), mapa.largura.toFloat(), j.toFloat(), traco)
+            }
         }
-        if (grade) {
-            traco.color = 0x55402F20; traco.strokeWidth = 1.2f / escala
-            for (i in 0..mapa.largura step mapa.grade) c.drawLine(i.toFloat(), 0f, i.toFloat(), mapa.altura.toFloat(), traco)
-            for (j in 0..mapa.altura step mapa.grade) c.drawLine(0f, j.toFloat(), mapa.largura.toFloat(), j.toFloat(), traco)
-        }
-        c.restore()
         mapa.locais.forEach { l -> numero(c, l.numero, x + l.em.x.toFloat() * escala, y + l.em.y.toFloat() * escala, raio) }
     }
 
@@ -77,6 +83,20 @@ internal class DesenhoMapa(val mapa: Mapa) {
         c.drawText(n.toString(), x, y - (texto.ascent() + texto.descent()) / 2, texto)
     }
 
+    /** Só os traços, com [largura] pixels. */
+    fun rascunho(largura: Int): Bitmap {
+        val escala = largura.toFloat() / mapa.largura
+        val b = createBitmap(largura, (mapa.altura * escala).toInt())
+        val c = Canvas(b); c.scale(escala, escala)
+        pecas.forEach { p -> pintar(c, p) }
+        return b
+    }
+
+    private fun pintar(c: Canvas, p: Peca) {
+        if (p.tinta != null) { cheio.color = tom(p.tinta); c.drawPath(p.caminho, cheio) }
+        if (p.contorno != null) { traco.color = tom(p.contorno); traco.strokeWidth = p.espessura; c.drawPath(p.caminho, traco) }
+    }
+
     /** A imagem para guardar ou mandar: o mapa e, embaixo, o título, o código e a legenda. */
     fun imagem(grade: Boolean): Bitmap {
         val largura = LARGURA_IMAGEM
@@ -85,7 +105,7 @@ internal class DesenhoMapa(val mapa: Mapa) {
         val letra = largura / 46f; val margem = largura / 30f; val linha = letra * 2f
         val colunas = 2
         val linhas = (mapa.locais.size + colunas - 1) / colunas
-        val b = Bitmap.createBitmap(largura, (corpo + margem * 2 + letra * 2.4f + linhas * linha).toInt(), Bitmap.Config.ARGB_8888)
+        val b = createBitmap(largura, (corpo + margem * 2 + letra * 2.4f + linhas * linha).toInt())
         val c = Canvas(b)
         c.drawColor(tom(Tinta.Chao))
         desenhar(c, 0f, 0f, escala, largura.toFloat(), corpo, grade, largura / 62f)

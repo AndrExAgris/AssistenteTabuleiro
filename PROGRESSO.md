@@ -82,6 +82,18 @@ cortado e toque menor que 48 dp) passa nas 28 ferramentas. Achado e corrigido:
 - "A vida é opcional" escrito na tela vazia da iniciativa.
 - 253 testes, build e lint passando.
 
+### Rodada 4: desempenho
+
+- Mapa grande: a cidade redesenhava quase mil traços a cada movimento do dedo (24 a 32 ms no servidor). Agora, com o dedo
+  mexendo, aparece uma imagem pronta do mapa, e os traços nítidos voltam ao soltar.
+- Tempos no servidor, maior tamanho: masmorra, caverna e vila até 5 ms; cidade 12 ms; PNG de 1800 px em 0,5 s, fora da tela
+  principal. Um celular é mais lento; não foi medido em aparelho.
+- Memória: a imagem do PNG ocupa cerca de 20 MB e é liberada ao terminar; a do zoom, até cerca de 15 MB, enquanto a tela
+  está aberta.
+- Bateria: o tempo do Magic acorda uma vez por segundo só se ligado e à vista; o sensor da roleta só com ela aberta.
+- APK de release: 22.422.169 bytes, contra 22.175.949 da v0.16.0 (mais 1,1%).
+- 253 testes, build e lint passando (sobram só dois avisos antigos de versão nova de biblioteca).
+
 ---
 
 # Sessão autônoma de melhorias

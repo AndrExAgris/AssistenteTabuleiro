@@ -119,8 +119,9 @@ class RpgTelaTest : BaseTelas() {
         tela.onNode(hasContentDescription("Mapa: cidade", substring = true)).performTouchInput {
             down(0, center - Offset(40f, 0f)); down(1, center + Offset(40f, 0f))
             repeat(8) { moveBy(0, Offset(-12f, 0f)); moveBy(1, Offset(12f, 0f)) }
-            up(0); up(1)
         }
+        foto("rpg-zoom-mexendo")
+        tela.onNode(hasContentDescription("Mapa: cidade", substring = true)).performTouchInput { up(0); up(1) }
         tela.onAllNodesWithText("150%").assertCountEquals(0)
         tela.onNodeWithContentDescription("Afastar o mapa").assertIsEnabled()
         foto("rpg-zoom")
