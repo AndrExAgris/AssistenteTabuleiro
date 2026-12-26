@@ -65,7 +65,7 @@ data class Disco(val centro: Ponto, val raio: Double, val tinta: Tinta?, val con
 data class Local(val numero: Int, val nome: String, val em: Ponto)
 
 /** Um mapa pronto, em unidades de [largura] × [altura]. A grade opcional tem quadrados de [grade] unidades. */
-class Mapa(val pedido: PedidoMapa, val largura: Int, val altura: Int, val grade: Int, val tracos: List<Traco>, val locais: List<Local>, val entrada: Ponto? = null)
+class Mapa(val pedido: PedidoMapa, val largura: Int, val altura: Int, val grade: Int, val tracos: List<Traco>, val locais: List<Local>)
 
 enum class TipoMapa(val nome: String, val opcoes: List<OpcaoMapa>) {
     Masmorra("Masmorra", emptyList()), Caverna("Caverna", emptyList()),

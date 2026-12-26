@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,10 +19,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.sp
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -50,7 +47,6 @@ import io.github.andrexagris.assistentetabuleiro.logica.PartidaMagic
 import io.github.andrexagris.assistentetabuleiro.ui.AtIcones
 import io.github.andrexagris.assistentetabuleiro.ui.kit.AtAjuda
 import io.github.andrexagris.assistentetabuleiro.ui.kit.AtChip
-import io.github.andrexagris.assistentetabuleiro.ui.kit.AtLinhaContador
 import io.github.andrexagris.assistentetabuleiro.ui.kit.textoSobre
 import io.github.andrexagris.opendesign.OdBotao
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -62,7 +58,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import io.github.andrexagris.opendesign.OdEspacos
-import io.github.andrexagris.opendesign.OdInterruptor
 import io.github.andrexagris.opendesign.OdMedidas
 import io.github.andrexagris.opendesign.OdRaios
 import io.github.andrexagris.opendesign.OdSegmentado

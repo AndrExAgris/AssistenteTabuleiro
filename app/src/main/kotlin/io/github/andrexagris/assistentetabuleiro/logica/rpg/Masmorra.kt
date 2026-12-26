@@ -200,7 +200,7 @@ internal class Masmorra(private val pedido: PedidoMapa) {
             val nome = when (i) { 0 -> "Sala de entrada"; ordem.lastIndex -> "Sala do tesouro"; else -> nomes[(i - 1) % nomes.size] }
             Local(i + 1, nome, Ponto((r.x0 + r.x1) / 2.0, (r.y0 + r.y1) / 2.0))
         }
-        return Mapa(pedido, w, h, 1, t, locais, Ponto(ex + 0.5, h - 0.5))
+        return Mapa(pedido, w, h, 1, t, locais)
     }
 
     companion object {

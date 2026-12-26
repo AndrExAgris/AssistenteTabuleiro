@@ -92,7 +92,6 @@ import io.github.andrexagris.opendesign.OdCor
 import io.github.andrexagris.opendesign.OdEspacos
 import io.github.andrexagris.opendesign.OdEvento
 import io.github.andrexagris.opendesign.OdIcones
-import io.github.andrexagris.opendesign.OdMedidas
 import io.github.andrexagris.opendesign.OdTema
 import io.github.andrexagris.opendesign.OdTipoBotao
 import io.github.andrexagris.opendesign.odVibrar

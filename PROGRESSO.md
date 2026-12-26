@@ -18,8 +18,8 @@ publicação da v0.17.0.
 | Dedo e equipes numa ferramenta só | feito |
 | Roleta em Sorteios diversos, com a aparência nova | feito |
 | RPG: iniciativa, nomes, mapas (4), ideias rápidas | feito |
-| Rodadas de autocrítica 1 a 5 | a fazer |
-| Entrega (documentos, versão, release) | a fazer |
+| Rodadas de autocrítica 1 a 5 | feito |
+| Entrega (documentos, versão, release) | documentos prontos; falta o envio e conferir a release |
 
 ## Fontes das regras (conferidas em 25/12/2026)
 
@@ -93,6 +93,14 @@ cortado e toque menor que 48 dp) passa nas 28 ferramentas. Achado e corrigido:
 - Bateria: o tempo do Magic acorda uma vez por segundo só se ligado e à vista; o sensor da roleta só com ela aberta.
 - APK de release: 22.422.169 bytes, contra 22.175.949 da v0.16.0 (mais 1,1%).
 - 253 testes, build e lint passando (sobram só dois avisos antigos de versão nova de biblioteca).
+
+### Rodada 5: revisão final
+
+- Código morto: saíram um campo do mapa que ninguém lia, uma lista repetida do modo mesa e 38 imports sem uso.
+- O último travessão da interface (lado da maravilha não escolhido, no 7 Wonders) virou "Sem".
+- Lidos de novo: README, CLAUDE.md, PENDENCIAS.md, notas da versão e créditos ("Idealização e design: André").
+- Percurso de pessoa nova feito pelas imagens das telas, não num aparelho: nada novo a corrigir.
+- 253 testes, build e lint passando.
 
 ---
 

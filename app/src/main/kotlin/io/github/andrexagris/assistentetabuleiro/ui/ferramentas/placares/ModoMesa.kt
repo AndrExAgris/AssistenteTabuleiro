@@ -33,7 +33,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import io.github.andrexagris.assistentetabuleiro.dados.Armazem
 import io.github.andrexagris.assistentetabuleiro.dados.rememberJogadores
 import io.github.andrexagris.assistentetabuleiro.logica.ApostaTruco
@@ -56,9 +55,6 @@ import io.github.andrexagris.opendesign.OdRaios
 import io.github.andrexagris.opendesign.OdTema
 import io.github.andrexagris.opendesign.OdTipoBotao
 import io.github.andrexagris.opendesign.odClicavel
-
-/** Os placares que têm modo mesa: cada metade da tela virada para um lado, com o celular deitado no meio da mesa. */
-val PLACARES_DE_MESA = setOf("placar.rodadas", "placar.truco", "placar.contadores")
 
 /** Botão da barra que abre o modo mesa do placar. */
 @Composable

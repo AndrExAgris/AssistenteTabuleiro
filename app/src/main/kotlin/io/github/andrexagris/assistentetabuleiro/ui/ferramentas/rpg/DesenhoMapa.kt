@@ -1,13 +1,13 @@
 package io.github.andrexagris.assistentetabuleiro.ui.ferramentas.rpg
 
-import androidx.core.graphics.createBitmap
-import androidx.core.graphics.withTranslation
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Typeface
+import androidx.core.graphics.createBitmap
+import androidx.core.graphics.withTranslation
 import io.github.andrexagris.assistentetabuleiro.logica.rpg.Area
 import io.github.andrexagris.assistentetabuleiro.logica.rpg.Disco
 import io.github.andrexagris.assistentetabuleiro.logica.rpg.Linha

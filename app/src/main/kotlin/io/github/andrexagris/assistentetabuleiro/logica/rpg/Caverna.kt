@@ -165,11 +165,10 @@ internal class Caverna(private val pedido: PedidoMapa) {
             val margem = List(14) { i -> val a = i * StrictMath.PI * 2 / 14; val q = r * s.entre(0.75, 1.05); Ponto(c.x + cos(a) * q, c.y + sen(a) * q) }
             t += Area(listOf(suavizar(margem, true, 2)), Tinta.Agua, Tinta.Margem, 0.25)
         }
-        val e = Ponto(entrada % w + 0.5, h - 1.0)
         val nomes = s.embaralhar(NOMES_CAMARA)
         val ordem = centros.sortedByDescending { it / w }
         val locais = ordem.mapIndexed { i, k -> Local(i + 1, if (k == lago) "Lago subterrâneo" else nomes[i % nomes.size], Ponto(k % w + 0.5, k / w + 0.5)) }
-        return Mapa(pedido, w, h, 2, t, locais, e)
+        return Mapa(pedido, w, h, 2, t, locais)
     }
 
     private companion object {
