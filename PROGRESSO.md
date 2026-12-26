@@ -19,7 +19,7 @@ publicação da v0.17.0.
 | Roleta em Sorteios diversos, com a aparência nova | feito |
 | RPG: iniciativa, nomes, mapas (4), ideias rápidas | feito |
 | Rodadas de autocrítica 1 a 5 | feito |
-| Entrega (documentos, versão, release) | documentos prontos; falta o envio e conferir a release |
+| Entrega (documentos, versão, release) | documentos e commits prontos; o envio da main e da tag v0.17.0 foi negado pela checagem de permissões e espera o André |
 
 ## Fontes das regras (conferidas em 25/12/2026)
 
