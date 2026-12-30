@@ -1,5 +1,8 @@
 package io.github.andrexagris.assistentetabuleiro.ui.ferramentas.mesa
 
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.Canvas
@@ -73,6 +76,13 @@ data class EstadoAmpulheta(
 ) {
     val rodando get() = fimEm != null
     fun restante(agora: Long) = fimEm?.let { maxOf(0, it - agora) } ?: restanteMs
+    /** A hora em que o tempo acaba, no modo em uso; null parada (ou já acabada). */
+    val fim: Long? get() = when {
+        modo == ModoAmpulheta.Temporizador -> fimEm
+        acabou -> null
+        else -> areia.marco?.let { it + areia.restante(it) }
+    }
+    fun terminar() = if (modo == ModoAmpulheta.Temporizador) copy(fimEm = null, restanteMs = 0, acabou = true) else copy(acabou = true)
     fun iniciar(agora: Long) = copy(fimEm = agora + duracaoMs, restanteMs = duracaoMs, acabou = false)
     fun pausar(agora: Long) = copy(fimEm = null, restanteMs = restante(agora))
     fun retomar(agora: Long) = copy(fimEm = agora + restanteMs)
@@ -84,35 +94,36 @@ private const val ATRASO_AVISO_MS = 10_000L
 
 private val PRESETS = listOf(30_000L to "30 s", 60_000L to "1 min", 120_000L to "2 min", 180_000L to "3 min", 300_000L to "5 min")
 
+const val CHAVE_AMPULHETA = "mesa.ampulheta"
+
+/**
+ * Encerra a ampulheta e toca o aviso na hora certa em qualquer tela do app: durante a partida, quem abre o placar ou a
+ * calculadora também precisa saber que o tempo acabou. Dorme até a hora do fim; parada, não faz nada.
+ */
+@Composable
+fun VigiaAmpulheta() {
+    val contexto = LocalContext.current
+    var e by remember { Armazem.estado(CHAVE_AMPULHETA) { EstadoAmpulheta() } }
+    LaunchedEffect(e.fim) {
+        val fim = e.fim ?: return@LaunchedEffect
+        delay(fim - System.currentTimeMillis())
+        // Se acabou com o app fechado há mais de alguns segundos, mostra que acabou sem tocar o aviso atrasado.
+        val atraso = System.currentTimeMillis() - fim
+        e = e.terminar()
+        if (atraso < ATRASO_AVISO_MS) Aviso.fimDoTempo(contexto)
+    }
+}
+
 @Composable
 fun TelaAmpulheta(padding: PaddingValues) {
-    val contexto = LocalContext.current
-    var e by remember { Armazem.estado("mesa.ampulheta") { EstadoAmpulheta() } }
+    var e by remember { Armazem.estado(CHAVE_AMPULHETA) { EstadoAmpulheta() } }
     var agora by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var personalizado by remember { mutableStateOf(false) }
     val deVerdade = e.modo == ModoAmpulheta.DeVerdade
-    // Só redesenha enquanto o tempo corre.
-    LaunchedEffect(e.fimEm, e.modo) {
-        while (!deVerdade && e.rodando) {
+    // Só redesenha enquanto o tempo corre; quem encerra e avisa é a VigiaAmpulheta.
+    LaunchedEffect(e.fim) {
+        while (e.fim != null) {
             agora = System.currentTimeMillis()
-            if (e.restante(agora) <= 0) {
-                // Se acabou com o app fechado há mais de alguns segundos, mostra que acabou sem tocar o aviso atrasado.
-                val atraso = agora - (e.fimEm ?: agora)
-                e = e.copy(fimEm = null, restanteMs = 0, acabou = true)
-                if (atraso < ATRASO_AVISO_MS) Aviso.fimDoTempo(contexto)
-                break
-            }
-            delay(50)
-        }
-        agora = System.currentTimeMillis()
-    }
-    // De verdade: corre enquanto há areia em cima; o aviso toca quando o bulbo de cima esvazia.
-    LaunchedEffect(e.areia, e.modo) {
-        // Já vazia quando a tela abriu: acabou com o app fechado, sem aviso atrasado.
-        if (deVerdade && e.areia.escorrendo && !e.acabou && e.areia.acabou(System.currentTimeMillis())) e = e.copy(acabou = true)
-        while (deVerdade && e.areia.escorrendo && !e.acabou) {
-            agora = System.currentTimeMillis()
-            if (e.areia.acabou(agora)) { e = e.copy(acabou = true); Aviso.fimDoTempo(contexto); break }
             delay(50)
         }
         agora = System.currentTimeMillis()
@@ -133,27 +144,33 @@ fun TelaAmpulheta(padding: PaddingValues) {
         e = if (deVerdade) e.copy(areia = e.areia.iniciar(t), acabou = false) else e.iniciar(t)
     }
 
-    AtColuna(padding) {
+    val janela = LocalWindowInfo.current.containerSize
+    val deitada = janela.width > janela.height
+    val modos: @Composable () -> Unit = {
         OdSegmentado(ModoAmpulheta.entries.map { it to it.nome }, e.modo, { e = e.copy(modo = it, fimEm = null, restanteMs = e.duracaoMs, acabou = false, areia = AreiaAmpulheta(e.duracaoMs, e.duracaoMs, e.areia.sentido)) }, Modifier.fillMaxWidth())
-        Column(Modifier.fillMaxWidth().rotate(if (deCabeca) 180f else 0f), verticalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
-            // Desenho: tocar reinicia.
-            DesenhoAmpulheta(
-                fracao,
-                Modifier.fillMaxWidth().height(300.dp)
-                    .clickable(remember { MutableInteractionSource() }, indication = null, onClickLabel = "Reiniciar") { reiniciar() }
-                    .semantics { contentDescription = "Ampulheta: faltam ${formatarTempo(restante)}" },
-                escorrendo = if (deVerdade) e.areia.escorrendo else e.rodando,
-            )
-            // Maior enquanto conta, para ler de longe; nos últimos 10 segundos muda de cor (e o número já está pequeno).
-            val correndo = if (deVerdade) e.areia.escorrendo else e.rodando
-            val estilo = OdTema.tipografia.leituraDestaque
-            Text(
-                if (e.acabou) "Acabou o tempo" else formatarTempo(restante),
-                style = if (e.acabou) estilo else estilo.copy(fontSize = estilo.fontSize * 1.5f, lineHeight = estilo.fontSize * 1.7f),
-                color = when { e.acabou -> OdTema.cores.erro.texto; correndo && restante <= 10_000 -> OdTema.cores.aviso.texto; else -> OdTema.cores.texto },
-                textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
-            )
-        }
+    }
+    val desenho: @Composable () -> Unit = {
+        // Desenho: tocar reinicia.
+        DesenhoAmpulheta(
+            fracao,
+            Modifier.fillMaxWidth().height(if (deitada) 250.dp else 300.dp)
+                .clickable(remember { MutableInteractionSource() }, indication = null, onClickLabel = "Reiniciar") { reiniciar() }
+                .semantics { contentDescription = "Ampulheta: faltam ${formatarTempo(restante)}" },
+            escorrendo = if (deVerdade) e.areia.escorrendo else e.rodando,
+        )
+    }
+    val tempo: @Composable () -> Unit = {
+        // Maior enquanto conta, para ler de longe; nos últimos 10 segundos muda de cor (e o número já está pequeno).
+        val correndo = if (deVerdade) e.areia.escorrendo else e.rodando
+        val estilo = OdTema.tipografia.leituraDestaque
+        Text(
+            if (e.acabou) "Acabou o tempo" else formatarTempo(restante),
+            style = if (e.acabou) estilo else estilo.copy(fontSize = estilo.fontSize * 1.5f, lineHeight = estilo.fontSize * 1.7f),
+            color = when { e.acabou -> OdTema.cores.erro.texto; correndo && restante <= 10_000 -> OdTema.cores.aviso.texto; else -> OdTema.cores.texto },
+            textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
+        )
+    }
+    val controles: @Composable ColumnScope.() -> Unit = {
         AtAjuda(
             if (deVerdade && e.deitado) "Deixe o celular deitado na mesa. Virar com a tela para baixo faz a areia escorrer para o outro lado; com a tela para cima, ela volta."
             else if (deVerdade) "Deixe o celular em pé, apoiado. Virar de cabeça para baixo faz a areia escorrer para o outro lado, como numa ampulheta de verdade."
@@ -197,6 +214,24 @@ fun TelaAmpulheta(padding: PaddingValues) {
                 AtAjuda("Usa o acelerômetro só com esta tela aberta.")
             }
             OdInterruptor(e.virarReinicia, { e = e.copy(virarReinicia = it) })
+        }
+    }
+    AtColuna(padding) {
+        // Deitado, o desenho fica ao lado do tempo e dos botões: um embaixo do outro, eles saíam da tela.
+        if (deitada) Row(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e4)) {
+            Box(Modifier.weight(0.8f)) { desenho() }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(OdEspacos.e3)) {
+                tempo()
+                controles()
+                modos()
+            }
+        } else {
+            modos()
+            Column(Modifier.fillMaxWidth().rotate(if (deCabeca) 180f else 0f), verticalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
+                desenho()
+                tempo()
+            }
+            controles()
         }
     }
     if (personalizado) {

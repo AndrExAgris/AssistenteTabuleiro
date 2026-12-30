@@ -1,5 +1,6 @@
 package io.github.andrexagris.assistentetabuleiro.ui
 
+import io.github.andrexagris.assistentetabuleiro.ui.ferramentas.mesa.VigiaAmpulheta
 import io.github.andrexagris.assistentetabuleiro.dados.Armazem
 import io.github.andrexagris.assistentetabuleiro.ui.ferramentas.mesa.AjustesEquipes
 import io.github.andrexagris.assistentetabuleiro.ui.ferramentas.mesa.CHAVE_DEDOS
@@ -48,6 +49,7 @@ fun App(prefs: OdPreferencias, aoMudarPrefs: (OdPreferencias) -> Unit, abrirFerr
             mesa = { id -> nav.navigate("mesa/$id") { launchSingleTop = true } },
         )
     }
+    VigiaAmpulheta()
     CompositionLocalProvider(LocalNavegacao provides navegacao) {
         // O padrão do Navigation é um fade de 700 ms, que deixa cada toque pesado. Aqui vale o tempo do Open Design (e
         // nada, com as animações desligadas).
