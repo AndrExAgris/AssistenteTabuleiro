@@ -1,5 +1,6 @@
 package io.github.andrexagris.assistentetabuleiro.ui.ferramentas.mesa
 
+import androidx.compose.ui.draw.rotate
 import androidx.compose.runtime.saveable.rememberSaveable
 import io.github.andrexagris.assistentetabuleiro.ui.ferramentas.sorteios.GiroRoleta
 import io.github.andrexagris.assistentetabuleiro.ui.ferramentas.sorteios.JanelaRoleta
@@ -75,7 +76,14 @@ data class EstadoTurnos(
     val segundosAmpulheta: Int = 60,
     /** Hora em que a vez atual começou (para a ampulheta). */
     val vezDesde: Long = 0,
-)
+    /** Quando começou a vez de antes: desfazer uma passada sem querer devolve o tempo como estava. */
+    val vezAnterior: Long = 0,
+    /** Com o celular no meio da mesa: cada nome virado para o lado de quem está sentado ali. */
+    val nomesVirados: Boolean = false,
+) {
+    fun comVez(t: Turnos, agora: Long) = copy(turnos = t, vezDesde = agora, vezAnterior = vezDesde)
+    fun desfazer() = copy(turnos = turnos.desfazer(), vezDesde = if (vezAnterior > 0) vezAnterior else vezDesde, vezAnterior = 0)
+}
 
 @Composable
 fun TelaTurnos(padding: PaddingValues) {
@@ -97,11 +105,10 @@ fun TelaTurnos(padding: PaddingValues) {
     // Com a mesma lista, recomeçar entra no Desfazer; com outra, os lugares mudaram e a contagem é nova.
     fun comecar(quem: Int = 0) {
         val base = if (listaMudou || e.turnos.n != lista.jogadores.size) Turnos(n = lista.jogadores.size, vez = quem, primeiro = quem) else e.turnos.recomecar(quem)
-        e = e.copy(turnos = base, ids = lista.jogadores.map { it.id }, vezDesde = System.currentTimeMillis())
+        e = e.copy(turnos = base, ids = lista.jogadores.map { it.id }, vezDesde = System.currentTimeMillis(), vezAnterior = 0)
     }
     fun passar() {
-        e = if (e.soRodada) e.copy(turnos = e.turnos.proximaRodada(), vezDesde = System.currentTimeMillis())
-        else e.copy(turnos = e.turnos.proximo(), vezDesde = System.currentTimeMillis())
+        e = e.comVez(if (e.soRodada) e.turnos.proximaRodada() else e.turnos.proximo(), System.currentTimeMillis())
     }
 
     // Ampulheta integrada: só conta enquanto ligada.
@@ -160,7 +167,7 @@ fun TelaTurnos(padding: PaddingValues) {
                             Text(
                                 j.nome, style = if (j.nome.split(' ').any { it.length > 7 }) OdTema.tipografia.uiPequeno else OdTema.tipografia.uiMedio, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
                                 color = when { pulado -> OdTema.cores.textoDesabilitado; daVez -> textoSobre(cor); else -> OdTema.cores.texto },
-                                modifier = Modifier.padding(OdEspacos.e1),
+                                modifier = Modifier.padding(OdEspacos.e1).then(if (e.nomesVirados) Modifier.rotate(Math.toDegrees(ang).toFloat() - 90f) else Modifier),
                             )
                         }
                     }
@@ -181,8 +188,8 @@ fun TelaTurnos(padding: PaddingValues) {
                 }
             }
             FlowRow(Modifier.padding(OdEspacos.e3), horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
-                OdBotao("Desfazer", { e = e.copy(turnos = e.turnos.desfazer()) }, icone = AtIcones.ArrowBackUp, habilitado = e.turnos.anteriores.isNotEmpty())
-                if (!e.soRodada) OdBotao("Inverter", { e = e.copy(turnos = e.turnos.inverter()) }, icone = AtIcones.ArrowsExchange)
+                OdBotao("Desfazer", { e = e.desfazer() }, icone = AtIcones.ArrowBackUp, habilitado = e.turnos.anteriores.isNotEmpty())
+                if (!e.soRodada) OdBotao("Inverter", { e = e.copy(turnos = e.turnos.inverter(), vezAnterior = 0) }, icone = AtIcones.ArrowsExchange)
                 OdBotao("Opções", { opcoes = true }, icone = OdIcones.Configuracoes)
             }
             if (listaMudou && !e.soRodada) AtAjuda("A lista de jogadores mudou. Em Opções, toque em Recomeçar para usar a nova.", Modifier.padding(horizontal = OdEspacos.e3, vertical = OdEspacos.e2))
@@ -194,8 +201,15 @@ fun TelaTurnos(padding: PaddingValues) {
             if (!e.soRodada && jogadores.isNotEmpty()) {
                 Text("Pular (eliminar)", style = OdTema.tipografia.uiMedio, color = OdTema.cores.texto)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e1)) {
-                    jogadores.forEach { (i, j) -> AtChip(j.nome, i in e.turnos.pulados, { e = e.copy(turnos = e.turnos.alternarPulo(i)) }) }
+                    jogadores.forEach { (i, j) -> AtChip(j.nome, i in e.turnos.pulados, { e = e.copy(turnos = e.turnos.alternarPulo(i), vezAnterior = 0) }) }
                 }
+            }
+            if (!e.soRodada) Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Nomes virados para cada um", style = OdTema.tipografia.uiMedio, color = OdTema.cores.texto)
+                    AtAjuda("Para o celular deitado no meio da mesa.")
+                }
+                OdInterruptor(e.nomesVirados, { e = e.copy(nomesVirados = it) })
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
