@@ -1,5 +1,6 @@
 package io.github.andrexagris.assistentetabuleiro.ui.ferramentas.placares
 
+import androidx.compose.ui.platform.LocalWindowInfo
 import io.github.andrexagris.assistentetabuleiro.ui.kit.SeletorGrupo
 import io.github.andrexagris.assistentetabuleiro.ui.kit.AtDialogo
 import androidx.compose.ui.platform.LocalDensity
@@ -347,6 +348,13 @@ private fun CampoPonto(
 
 // ---------------------------------------------------------------- Placar de truco
 
+/** Desfazer na barra: um toque errado no meio da mão se acerta sem rolar a tela. */
+@Composable
+fun AcaoDesfazerTruco() {
+    var p by remember { Armazem.estado("placar.truco") { PlacarTruco() } }
+    OdBotaoIcone(AtIcones.ArrowBackUp, "Desfazer", { p = p.desfazer() }, habilitado = p.anteriores.isNotEmpty())
+}
+
 @Composable
 fun TelaPlacarTruco(padding: PaddingValues) {
     val c = OdTema.cores
@@ -365,7 +373,7 @@ fun TelaPlacarTruco(padding: PaddingValues) {
             OdBotao("Nova melhor de 3", { p = p.novaDisputa() }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Primario, icone = OdIcones.Restaurar)
         }
         if (p.campeao == null) p.ultimaPartida?.let { d ->
-            AtAjuda("${p.nomes[d]} fez 12 e ganhou a partida. Placar zerado para a próxima. Se foi engano, toque em Desfazer.")
+            AtAjuda("${p.nomes[d]} fez 12 e ganhou a partida. Placar zerado para a próxima. Se foi engano, toque em Desfazer, na barra de cima.")
         }
         p.maoEspecial()?.let { aviso ->
             Row(Modifier.fillMaxWidth().background(c.aviso.fundo, RoundedCornerShape(OdRaios.painel)).padding(OdEspacos.e3), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(OdEspacos.e3)) {
@@ -377,7 +385,6 @@ fun TelaPlacarTruco(padding: PaddingValues) {
             repeat(2) { d -> LadoTruco(p, d, Modifier.weight(1f)) { a -> p = p.marcar(d, a) } }
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
-            OdBotao("Desfazer", { p = p.desfazer() }, icone = AtIcones.ArrowBackUp, habilitado = p.anteriores.isNotEmpty())
             OdBotao("Ajustes", { editandoNomes = true }, icone = AtIcones.Pencil)
             OdBotao("Zerar", { confirmarZerar = true }, icone = OdIcones.Restaurar)
         }
@@ -393,7 +400,7 @@ fun TelaPlacarTruco(padding: PaddingValues) {
         }
     }
     if (confirmarZerar) OdDialogo(
-        "Zerar o placar?", "Os pontos e as partidas vencidas voltam a zero. O Desfazer traz de volta.", "Zerar",
+        "Zerar o placar?", "Os pontos e as partidas vencidas voltam a zero. O Desfazer da barra traz de volta.", "Zerar",
         { p = p.novaDisputa(); confirmarZerar = false }, { confirmarZerar = false }, icone = OdIcones.Restaurar,
     )
     if (editandoNomes) {
@@ -420,6 +427,7 @@ fun TelaPlacarTruco(padding: PaddingValues) {
 @Composable
 private fun LadoTruco(p: PlacarTruco, d: Int, modifier: Modifier, aoMarcar: (ApostaTruco) -> Unit) {
     val c = OdTema.cores
+    val deitado = LocalWindowInfo.current.containerSize.let { it.width > it.height }
     val forma = RoundedCornerShape(OdRaios.painel)
     Column(
         modifier.background(c.superficie, forma).padding(OdEspacos.e3),
@@ -435,7 +443,7 @@ private fun LadoTruco(p: PlacarTruco, d: Int, modifier: Modifier, aoMarcar: (Apo
             // Dois algarismos sempre numa linha só: com tela estreita e letra grande, o número é que diminui.
             BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                 val cabe = with(LocalDensity.current) { (maxWidth / 1.4f).toSp() }
-                val tamanho = minOf((OdTema.tipografia.leituraDestaque.fontSize * 2.2f).value, cabe.value).sp
+                val tamanho = minOf((OdTema.tipografia.leituraDestaque.fontSize * if (deitado) 1.4f else 2.2f).value, cabe.value).sp
                 Text(p.pontos[d].toString(), style = OdTema.tipografia.leituraDestaque.copy(fontSize = tamanho, lineHeight = tamanho * 1.1f), color = c.texto, maxLines = 1, softWrap = false)
             }
         }
@@ -447,12 +455,18 @@ private fun LadoTruco(p: PlacarTruco, d: Int, modifier: Modifier, aoMarcar: (Apo
             }
             Text("${p.partidas[d]}", style = OdTema.tipografia.uiPequeno, color = c.texto2, modifier = Modifier.semantics { contentDescription = "${p.partidas[d]} partidas vencidas" })
         }
-        ApostaTruco.entries.forEach { a ->
+        val aposta: @Composable (ApostaTruco, String, Modifier) -> Unit = { a, texto, m ->
+            OdBotao(texto, { aoMarcar(a) }, m, tipo = if (a == ApostaTruco.Normal) OdTipoBotao.Primario else OdTipoBotao.Secundario, habilitado = p.campeao == null)
+        }
+        // Deitado há largura e falta altura: todos numa linha, só com os pontos, como no modo mesa.
+        if (deitado) Row(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e1)) {
+            ApostaTruco.entries.forEach { a ->
+                val vale = p.variante.pontos(a)
+                aposta(a, "+$vale", Modifier.weight(1f).semantics { contentDescription = "Mais $vale para ${p.nomes[d]}" + if (a == ApostaTruco.Normal) "" else " (${a.nome.lowercase()})" })
+            }
+        } else ApostaTruco.entries.forEach { a ->
             val vale = p.variante.pontos(a)
-            OdBotao(
-                if (a == ApostaTruco.Normal) "+$vale" else "${a.nome} ($vale)", { aoMarcar(a) }, Modifier.fillMaxWidth(),
-                tipo = if (a == ApostaTruco.Normal) OdTipoBotao.Primario else OdTipoBotao.Secundario, habilitado = p.campeao == null,
-            )
+            aposta(a, if (a == ApostaTruco.Normal) "+$vale" else "${a.nome} ($vale)", Modifier.fillMaxWidth())
         }
     }
 }

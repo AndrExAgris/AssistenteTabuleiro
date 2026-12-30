@@ -1,5 +1,6 @@
 package io.github.andrexagris.assistentetabuleiro.ui.ferramentas
 
+import io.github.andrexagris.assistentetabuleiro.ui.ferramentas.placares.AcaoDesfazerTruco
 import io.github.andrexagris.assistentetabuleiro.ui.ferramentas.placares.AcaoModoMesa
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
@@ -47,7 +48,7 @@ object Registro {
             "jogo.catan" to TelaDeFerramenta { TelaCatan(it) },
             "jogo.detetive" to TelaDeFerramenta { TelaDetetive(it) },
             "placar.rodadas" to TelaDeFerramenta(acoes = { AcaoModoMesa("placar.rodadas"); AcaoJogadores() }) { TelaPlacarRodadas(it) },
-            "placar.truco" to TelaDeFerramenta(acoes = { AcaoModoMesa("placar.truco") }) { TelaPlacarTruco(it) },
+            "placar.truco" to TelaDeFerramenta(acoes = { AcaoDesfazerTruco(); AcaoModoMesa("placar.truco") }) { TelaPlacarTruco(it) },
             "placar.contadores" to TelaDeFerramenta(acoes = { AcaoModoMesa("placar.contadores"); AcaoJogadores() }) { TelaContadoresLivres(it) },
             "mesa.turnos" to TelaDeFerramenta(acoes = { AcaoJogadores() }) { TelaTurnos(it) },
             "mesa.ampulheta" to TelaDeFerramenta { TelaAmpulheta(it) },

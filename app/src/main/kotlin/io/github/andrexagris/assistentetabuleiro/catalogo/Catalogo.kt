@@ -44,7 +44,7 @@ object Catalogo {
         Ferramenta("jogo.detetive", Grupo.Calculadoras, "Ficha do Detetive", "Suspeitos, armas e locais para marcar (Detetive e Clue)", AtIcones.Search),
 
         Ferramenta("placar.rodadas", Grupo.Placares, "Placar por rodadas", "Canastra, buraco, pife, cacheta e qualquer jogo de somar", AtIcones.Table, nomeNaBarra = "Rodadas"),
-        Ferramenta("placar.truco", Grupo.Placares, "Placar de truco", "Duas duplas, de 1 a 12, melhor de 3", AtIcones.PlayCard),
+        Ferramenta("placar.truco", Grupo.Placares, "Placar de truco", "Duas duplas, de 1 a 12, melhor de 3", AtIcones.PlayCard, nomeNaBarra = "Truco"),
         Ferramenta("placar.contadores", Grupo.Placares, "Contadores livres", "Contadores por jogador e da mesa", AtIcones.Numbers, nomeNaBarra = "Contadores"),
 
         Ferramenta("mesa.turnos", Grupo.Mesa, "Turno e rodada", "De quem é a vez e em que rodada estão", AtIcones.Refresh),
