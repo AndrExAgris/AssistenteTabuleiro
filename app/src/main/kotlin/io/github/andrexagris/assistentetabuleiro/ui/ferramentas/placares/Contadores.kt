@@ -1,5 +1,6 @@
 package io.github.andrexagris.assistentetabuleiro.ui.ferramentas.placares
 
+import io.github.andrexagris.assistentetabuleiro.ui.telas.LocalToasts
 import io.github.andrexagris.assistentetabuleiro.ui.kit.AtDialogo
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -81,6 +82,13 @@ fun TelaContadoresLivres(padding: PaddingValues) {
     var criando by remember { mutableStateOf(false) }
     var editando by remember { mutableStateOf<ContadorLivre?>(null) }
     var zerarTudo by remember { mutableStateOf(false) }
+    val toasts = LocalToasts.current
+    /** Avisa e deixa voltar atrás: um esbarrão não pode custar a contagem da partida. */
+    fun comVolta(aviso: String, novo: EstadoContadores) {
+        val antes = estado
+        estado = novo
+        toasts?.mostrar(aviso, acao = "Desfazer", aoAgir = { estado = antes })
+    }
     fun trocar(c: ContadorLivre) { estado = estado.copy(contadores = estado.contadores.map { if (it.id == c.id) c else it }) }
 
     AtColuna(padding) {
@@ -116,12 +124,12 @@ fun TelaContadoresLivres(padding: PaddingValues) {
     }
     editando?.let { c ->
         DialogoEditar(c, aoFechar = { editando = null }, aoSalvar = { trocar(it); editando = null }, aoApagar = {
-            estado = estado.copy(contadores = estado.contadores.filterNot { it.id == c.id }); editando = null
+            comVolta("${c.nome} apagado.", estado.copy(contadores = estado.contadores.filterNot { it.id == c.id })); editando = null
         })
     }
     if (zerarTudo) OdDialogo(
         "Zerar todos os contadores?", "Cada contador volta ao valor inicial.", "Zerar",
-        { estado = estado.copy(contadores = estado.contadores.map { it.copy(valor = it.inicial) }); zerarTudo = false }, { zerarTudo = false },
+        { comVolta("Contadores zerados.", estado.copy(contadores = estado.contadores.map { it.copy(valor = it.inicial) })); zerarTudo = false }, { zerarTudo = false },
         icone = OdIcones.Restaurar,
     )
 }

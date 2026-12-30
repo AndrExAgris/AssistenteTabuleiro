@@ -159,7 +159,9 @@ private fun MesaRodadas() {
     val vidas = p.vidas != null
     DuasMetades(botoes = {
         OdBotaoIcone(AtIcones.ArrowBackUp, "Desfazer", { estado = estado.copy(placar = p.desfazer()) }, habilitado = p.anteriores.isNotEmpty())
-        OdBotao(if (vidas) "Lançar vidas perdidas" else "Lançar rodada", { lancando = true }, tipo = OdTipoBotao.Primario, icone = AtIcones.Plus)
+        // Acabou: o próximo passo é outra partida (o Desfazer do lado traz esta de volta).
+        if (p.vencedores() != null) OdBotao("Nova partida", { estado = estado.copy(placar = p.novaPartida()) }, tipo = OdTipoBotao.Primario, icone = OdIcones.Restaurar)
+        else OdBotao(if (vidas) "Lançar vidas perdidas" else "Lançar rodada", { lancando = true }, tipo = OdTipoBotao.Primario, icone = AtIcones.Plus)
     }) { MetadeRodadas(p) }
     if (lancando) {
         val valores = remember { mutableStateListOf<Int?>().apply { repeat(p.n) { add(null) } } }
