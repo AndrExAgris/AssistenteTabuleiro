@@ -213,4 +213,18 @@ class MagicTest {
         assertEquals(listOf(0, 2, 3), p.noJogo())
         assertEquals(listOf(0, 1, 2, 3), p.mudarVida(0, -40).mudarVida(2, -40).noJogo())
     }
+
+    @Test fun vidaInicialEscolhidaContinuaNoReinicio() {
+        val p = PartidaMagic.nova(FormatoMagic.Sessenta, 2, vidaInicial = 30)
+        assertEquals(listOf(30, 30), p.jogadores.map { it.vida })
+        assertEquals(listOf(30, 30), p.mudarVida(0, -9).reiniciada().jogadores.map { it.vida })
+        assertEquals(listOf(40, 40), PartidaMagic.nova(FormatoMagic.Commander, 2, p).jogadores.map { it.vida })
+    }
+
+    @Test fun vidaDeVariosDeUmaVez() {
+        val p = PartidaMagic.nova(FormatoMagic.Commander, 4)
+        val d = p.mudarVidas(setOf(0, 2, 3), -2)
+        assertEquals(listOf(38, 40, 38, 38), d.jogadores.map { it.vida })
+        assertEquals("Vida de 3 jogadores: −2", descreverMudanca(p, d))
+    }
 }

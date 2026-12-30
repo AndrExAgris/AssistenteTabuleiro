@@ -48,6 +48,21 @@ class MesaMagicTelaTest : BaseTelas() {
         tela.runOnIdle { assertEquals(28, p.value.jogadores[0].vida) }
     }
 
+    @Test fun vidaDeVariosPeloMenu() {
+        val p = partida()
+        abrir { TelaContadorVida() }
+        tela.onNodeWithContentDescription("Opções da partida").performClick()
+        tela.onNodeWithText("Mudar a vida de vários").performClick()
+        tela.onNodeWithText("Jogador 1: 40").performClick()
+        tela.onNodeWithText("Tirar 1").performClick()
+        tela.runOnIdle { assertEquals(listOf(40, 39, 39, 39), p.value.jogadores.map { it.vida }) }
+        foto("magic-varios")
+        tela.onNodeWithContentDescription("Voltar às opções").performClick()
+        foto("magic-menu-novo")
+        tela.onNodeWithText("Nova partida").performClick()
+        foto("magic-nova")
+    }
+
     @Test fun desfazerSobreviveAoFechamentoDoApp() {
         val p = partida()
         val aberta = androidx.compose.runtime.mutableStateOf(true)

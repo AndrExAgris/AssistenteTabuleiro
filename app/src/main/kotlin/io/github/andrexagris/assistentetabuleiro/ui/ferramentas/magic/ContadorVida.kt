@@ -149,8 +149,8 @@ const val CHAVE_DESFAZER_MAGIC = "magic.desfazer"
 @Serializable
 data class DesfazerMagic(val de: PartidaMagic? = null, val partidas: List<PartidaMagic> = emptyList())
 
-/** Quantas mudanças o Desfazer lembra depois que o Android fecha o app. */
-private const val DESFAZERES_SALVOS = 40
+/** Quantas mudanças o Desfazer lembra depois que o Android fecha o app. Poucas: o arquivo inteiro é regravado a cada toque. */
+private const val DESFAZERES_SALVOS = 15
 
 /**
  * O histórico do Desfazer vive enquanto o app está aberto: abrir um utilitário e voltar para a partida não o perde. Ao

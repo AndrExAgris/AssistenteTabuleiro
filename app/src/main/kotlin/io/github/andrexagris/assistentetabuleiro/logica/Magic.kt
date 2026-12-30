@@ -172,6 +172,8 @@ data class PartidaMagic(
     /** Quem é o monarca e quem tem a iniciativa: um só na mesa, ou ninguém. */
     val monarca: Int? = null,
     val iniciativa: Int? = null,
+    /** Vida de começo escolhida na Nova partida; null = a do formato. */
+    val vidaInicial: Int? = null,
 ) {
     val n get() = jogadores.size
 
@@ -198,6 +200,9 @@ data class PartidaMagic(
     }
 
     fun mudarVida(i: Int, delta: Int) = trocar(i) { it.copy(vida = it.vida + delta) }
+
+    /** O mesmo efeito em vários jogadores ("cada oponente perde 2"), num passo só do Desfazer. */
+    fun mudarVidas(quem: Collection<Int>, delta: Int) = quem.fold(this) { p, i -> p.mudarVida(i, delta) }
 
     fun mudarLancamentos(i: Int, delta: Int) = trocar(i) { it.copy(lancamentos = maxOf(0, it.lancamentos + delta)) }
 
@@ -279,7 +284,7 @@ data class PartidaMagic(
     )
 
     /** Mesmos jogadores (nome, cores, aparência, cor do texto e símbolo), formato e extras, tudo zerado. */
-    fun reiniciada() = nova(formato, n, this)
+    fun reiniciada() = nova(formato, n, this, vidaInicial = vidaInicial)
 
     companion object {
         const val MIN_JOGADORES = 2
@@ -289,7 +294,7 @@ data class PartidaMagic(
          * Partida nova. Reaproveita nome, cores e aparência de quem estava sentado em cada lugar, se houver, e os extras.
          * Com [nomes] (a lista de jogadores), cada nome conhecido leva o próprio perfil para o lugar novo.
          */
-        fun nova(formato: FormatoMagic, n: Int, anterior: PartidaMagic? = null, extras: ExtrasMagic = anterior?.extras ?: ExtrasMagic(), nomes: List<String> = emptyList()): PartidaMagic {
+        fun nova(formato: FormatoMagic, n: Int, anterior: PartidaMagic? = null, extras: ExtrasMagic = anterior?.extras ?: ExtrasMagic(), nomes: List<String> = emptyList(), vidaInicial: Int? = null): PartidaMagic {
             val q = n.coerceIn(MIN_JOGADORES, MAX_JOGADORES)
             return PartidaMagic(
                 formato = formato,
@@ -299,7 +304,7 @@ data class PartidaMagic(
                     // Quem é novo na mesa herda a aparência do lugar só se o dono dela não está sentado em outro.
                     val velho = if (nome == null) doLugar else anterior?.jogadores?.firstOrNull { it.nome == nome } ?: doLugar?.takeIf { it.nome !in nomes }
                     JogadorMagic(
-                        nome ?: velho?.nome?.takeIf { it !in nomes } ?: "Jogador ${i + 1}", velho?.cores ?: setOf(CorMagic.C), vida = formato.vidaInicial,
+                        nome ?: velho?.nome?.takeIf { it !in nomes } ?: "Jogador ${i + 1}", velho?.cores ?: setOf(CorMagic.C), vida = vidaInicial ?: formato.vidaInicial,
                         aparencia = velho?.aparencia ?: AparenciaMagic.Fluida,
                         imagem = velho?.imagem,
                         textoPreto = velho?.textoPreto ?: false,
@@ -307,6 +312,7 @@ data class PartidaMagic(
                     )
                 },
                 extras = extras,
+                vidaInicial = vidaInicial,
             )
         }
     }
@@ -323,7 +329,11 @@ fun descreverMudanca(antes: PartidaMagic, depois: PartidaMagic): String {
         antes.iniciativa != depois.iniciativa -> "Iniciativa: ${dono(antes.iniciativa)} → ${dono(depois.iniciativa)}"
         else -> "Derrota ignorada"
     }
-    if (mudaram.size > 1) return "Voltar à partida anterior"
+    if (mudaram.size > 1) {
+        val passos = mudaram.map { depois.jogadores[it].vida - antes.jogadores[it].vida }.distinct()
+        val soVida = mudaram.all { antes.jogadores[it].copy(vida = depois.jogadores[it].vida) == depois.jogadores[it] }
+        return if (soVida && passos.size == 1) "Vida de ${mudaram.size} jogadores: ${if (passos[0] > 0) "+" else "−"}${kotlin.math.abs(passos[0])}" else "Voltar à partida anterior"
+    }
     val a = antes.jogadores[mudaram[0]]
     val d = depois.jogadores[mudaram[0]]
     fun passo(de: Int, para: Int) = "$de → $para".replace('-', '−')

@@ -73,7 +73,7 @@ import kotlin.random.Random
 
 private enum class TelaMenu(val titulo: String) {
     Principal("Opções da partida"), Perfis("Perfis dos jogadores"), Dados("Rolar dados"), Moeda("Jogar uma moeda"),
-    QuemComeca("Sortear um jogador"), NovaPartida("Nova partida"),
+    QuemComeca("Sortear um jogador"), VidaDeVarios("Mudar a vida de vários"), NovaPartida("Nova partida"),
 }
 
 /** Opções do botão central, por cima da mesa (sem girar: quem tocou lê). */
@@ -120,6 +120,7 @@ fun MenuCentral(partida: PartidaMagic, mudar: Atualizar, aoFechar: () -> Unit, a
                             val agora = System.currentTimeMillis()
                             relogio.value = if (relogio.value.correndo) relogio.value.pausar(agora) else relogio.value.retomar(agora)
                         }
+                        ItemMenu("Mudar a vida de vários", AtIcones.Heart, navega = true) { tela = TelaMenu.VidaDeVarios }
                         ItemMenu("Perfis dos jogadores", AtIcones.Users, navega = true) { tela = TelaMenu.Perfis }
                         ItemMenu("Rolar dados", AtIcones.Dice5, navega = true) { tela = TelaMenu.Dados }
                         ItemMenu("Jogar uma moeda", AtIcones.Coin, navega = true) { tela = TelaMenu.Moeda }
@@ -133,6 +134,7 @@ fun MenuCentral(partida: PartidaMagic, mudar: Atualizar, aoFechar: () -> Unit, a
                     TelaMenu.Dados -> DadosMagic()
                     TelaMenu.Moeda -> MoedaMagic()
                     TelaMenu.QuemComeca -> QuemComeca(partida)
+                    TelaMenu.VidaDeVarios -> VidaDeVarios(partida, mudar)
                     TelaMenu.NovaPartida -> NovaPartida(partida) { aoNovaPartida(it); aoFechar() }
                 }
             }
@@ -169,6 +171,24 @@ private fun Perfis(partida: PartidaMagic, mudar: Atualizar) {
         val combinacao = io.github.andrexagris.assistentetabuleiro.logica.CoresDeck.combinacao(j.cores)
         ItemMenu("${j.nome}: ${combinacao.nome}", AtIcones.User) { aberto = if (aberto == i) null else i }
         if (aberto == i) Box(Modifier.padding(start = OdEspacos.e4)) { EditorPerfil(i, partida, mudar) }
+    }
+}
+
+/** O mesmo dano ou ganho em vários jogadores de uma vez ("cada oponente perde 1"). Fica aberto para repetir. */
+@Composable
+private fun VidaDeVarios(partida: PartidaMagic, mudar: Atualizar) {
+    var quem by remember { mutableStateOf(partida.noJogo().toSet()) }
+    var quanto by remember { mutableIntStateOf(1) }
+    AtAjuda("Toque em quem não é atingido para tirar da conta.")
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
+        partida.jogadores.forEachIndexed { i, j ->
+            AtChip("${j.nome}: ${j.vida}".replace('-', '−'), i in quem, { quem = if (i in quem) quem - i else quem + i })
+        }
+    }
+    AtLinhaContador("Quanto", quanto, { quanto = it }, min = 1, max = 999)
+    Row(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
+        OdBotao("Tirar $quanto", { mudar { it.mudarVidas(quem, -quanto) } }, Modifier.weight(1f), tipo = OdTipoBotao.Primario, icone = AtIcones.Minus, habilitado = quem.isNotEmpty())
+        OdBotao("Dar $quanto", { mudar { it.mudarVidas(quem, quanto) } }, Modifier.weight(1f), icone = AtIcones.Plus, habilitado = quem.isNotEmpty())
     }
 }
 
@@ -243,13 +263,15 @@ private const val PASSO_RETICENCIAS_MS = 130L
 private fun NovaPartida(atual: PartidaMagic, aoComecar: (PartidaMagic) -> Unit) {
     var formato by remember { mutableStateOf(atual.formato) }
     var n by remember { mutableIntStateOf(atual.n) }
+    var vida by remember { mutableIntStateOf(atual.vidaInicial ?: atual.formato.vidaInicial) }
     var extras by remember { mutableStateOf(atual.extras) }
     val lista by rememberJogadores()
     var usarLista by remember { mutableStateOf(false) }
     // Trocar de grupo (ou editar a lista) com a chave ligada acerta também o número de jogadores.
     LaunchedEffect(usarLista, lista.jogadores.size) { if (usarLista) n = lista.jogadores.size.coerceIn(PartidaMagic.MIN_JOGADORES, PartidaMagic.MAX_JOGADORES) }
     Text("Formato", style = OdTema.tipografia.uiMedio, color = OdTema.cores.texto)
-    OdSegmentado(listOf(FormatoMagic.Sessenta to "60 cartas (20)", FormatoMagic.Commander to "Commander (40)"), formato, { formato = it }, Modifier.fillMaxWidth())
+    OdSegmentado(listOf(FormatoMagic.Sessenta to "60 cartas (20)", FormatoMagic.Commander to "Commander (40)"), formato, { formato = it; vida = it.vidaInicial }, Modifier.fillMaxWidth())
+    AtLinhaContador("Vida inicial", vida, { vida = it }, min = 1, max = 999, passoSegurar = 5)
     Text("Jogadores", style = OdTema.tipografia.uiMedio, color = OdTema.cores.texto)
     OdSegmentado((PartidaMagic.MIN_JOGADORES..PartidaMagic.MAX_JOGADORES).map { it to it.toString() }, n, { n = it }, Modifier.fillMaxWidth())
     if (formato == FormatoMagic.Sessenta) AtAjuda("Em 60 cartas, dano e taxa de comandante ficam escondidos.")
@@ -270,5 +292,5 @@ private fun NovaPartida(atual: PartidaMagic, aoComecar: (PartidaMagic) -> Unit) 
         ContadorMagic.ativos.forEach { m -> AtChip(m.nome, m in extras.marcadores, { extras = extras.copy(marcadores = if (m in extras.marcadores) extras.marcadores - m else extras.marcadores + m) }) }
     }
     val nomes = if (usarLista) lista.jogadores.map { it.nome } else emptyList()
-    OdBotao("Começar", { aoComecar(PartidaMagic.nova(formato, n, atual, extras, nomes)) }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Primario, navega = true)
+    OdBotao("Começar", { aoComecar(PartidaMagic.nova(formato, n, atual, extras, nomes, vida.takeIf { it != formato.vidaInicial })) }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Primario, navega = true)
 }
