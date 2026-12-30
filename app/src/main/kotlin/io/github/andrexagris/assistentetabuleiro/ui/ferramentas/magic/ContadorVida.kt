@@ -1,5 +1,8 @@
 package io.github.andrexagris.assistentetabuleiro.ui.ferramentas.magic
 
+import kotlinx.serialization.Serializable
+import io.github.andrexagris.assistentetabuleiro.ui.ferramentas.mesa.AoSairDaTela
+import androidx.compose.runtime.MutableState
 import io.github.andrexagris.assistentetabuleiro.logica.RelogioMagic
 import io.github.andrexagris.assistentetabuleiro.logica.descreverMudanca
 import kotlin.math.roundToInt
@@ -140,16 +143,37 @@ typealias Atualizar = ((PartidaMagic) -> PartidaMagic) -> Unit
 /** Pop-up grande aberto por um jogador: perfil, marcadores, dano de comandante ou a mana do pool dele. */
 enum class PainelBloco { Dano, Contadores, Perfil, Mana }
 
-/** O histórico do Desfazer vive enquanto o app está aberto: abrir um utilitário e voltar para a partida não o perde. */
+const val CHAVE_DESFAZER_MAGIC = "magic.desfazer"
+
+/** O fim da fila do Desfazer, guardado ao sair da tela. Só vale para a partida [de]: a que estava na mesa nessa hora. */
+@Serializable
+data class DesfazerMagic(val de: PartidaMagic? = null, val partidas: List<PartidaMagic> = emptyList())
+
+/** Quantas mudanças o Desfazer lembra depois que o Android fecha o app. */
+private const val DESFAZERES_SALVOS = 40
+
+/**
+ * O histórico do Desfazer vive enquanto o app está aberto: abrir um utilitário e voltar para a partida não o perde. Ao
+ * sair da tela o fim da fila é gravado (e não a cada toque), para um Reiniciar sem querer ter volta mesmo se o Android
+ * fechar o app.
+ */
 private object HistoricoMagic {
     private var dono: Any? = null
     private var importacoes = 0
     private var fila = ArrayDeque<PartidaMagic>()
 
-    fun de(estado: Any): ArrayDeque<PartidaMagic> {
+    fun de(estado: MutableState<PartidaMagic>): ArrayDeque<PartidaMagic> {
         // Depois de importar um arquivo, desfazer não pode trazer a partida de antes.
-        if (dono !== estado || importacoes != Armazem.importacoes) { dono = estado; importacoes = Armazem.importacoes; fila = ArrayDeque() }
+        if (dono !== estado || importacoes != Armazem.importacoes) { dono = estado; importacoes = Armazem.importacoes; fila = ArrayDeque(salvas(estado.value)) }
         return fila
+    }
+
+    private fun salvo() = Armazem.estado(CHAVE_DESFAZER_MAGIC) { DesfazerMagic() }
+
+    private fun salvas(atual: PartidaMagic) = salvo().value.let { if (it.de == atual) it.partidas else emptyList() }
+
+    fun guardar(estado: MutableState<PartidaMagic>) {
+        if (dono === estado && importacoes == Armazem.importacoes) salvo().value = DesfazerMagic(estado.value, fila.takeLast(DESFAZERES_SALVOS))
     }
 }
 
@@ -173,6 +197,7 @@ fun TelaContadorVida() {
         if (historico.size > 200) historico.removeFirst()
         desfazeres = historico.size
     }
+    AoSairDaTela { HistoricoMagic.guardar(estado) }
     val contexto = LocalContext.current
     LaunchedEffect(Unit) {
         // As imagens das partidas que ainda dá para desfazer também ficam.

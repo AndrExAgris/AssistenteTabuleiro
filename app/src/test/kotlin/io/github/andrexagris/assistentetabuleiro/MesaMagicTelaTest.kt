@@ -48,6 +48,23 @@ class MesaMagicTelaTest : BaseTelas() {
         tela.runOnIdle { assertEquals(28, p.value.jogadores[0].vida) }
     }
 
+    @Test fun desfazerSobreviveAoFechamentoDoApp() {
+        val p = partida()
+        val aberta = androidx.compose.runtime.mutableStateOf(true)
+        abrir { if (aberta.value) TelaContadorVida() }
+        repeat(2) { tela.onNodeWithContentDescription("Tirar vida de Jogador 1").performClick() }
+        tela.runOnIdle { aberta.value = false }
+        // O app fechado: só o que foi salvo volta.
+        val salvo = tela.runOnIdle { Armazem.tudo() }
+        armazemVazio()
+        Armazem.substituir(salvo)
+        tela.runOnIdle { aberta.value = true }
+        tela.onNodeWithContentDescription("Opções da partida").performClick()
+        tela.onNodeWithText("Jogador 1: vida 39 → 38").assertIsDisplayed()
+        tela.onNodeWithText("Desfazer").performClick()
+        tela.runOnIdle { assertEquals(39, partida().value.jogadores[0].vida); assertEquals(38, p.value.jogadores[0].vida) }
+    }
+
     @Test fun derrotaPodeSerIgnoradaSemMudarAVida() {
         val p = partida(2)
         p.value = p.value.mudarVida(0, -39)

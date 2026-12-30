@@ -29,17 +29,11 @@ object ImagensFundo {
     }.getOrNull()
 
     /**
-     * Apaga as imagens que nenhum jogador usa mais (de quem saiu numa nova partida com menos jogadores). Só roda ao
-     * abrir o contador, quando ainda não há desfazer que possa voltar a uma imagem antiga.
+     * Apaga as imagens que ninguém usa mais: as que foram trocadas e as de quem saiu numa nova partida com menos
+     * jogadores. Roda ao abrir o contador; [emUso] inclui as partidas que o Desfazer ainda pode trazer.
      */
     fun limparSemUso(contexto: Context, emUso: Set<String>) {
         val usados = emUso.mapNotNull { runCatching { File(it).canonicalPath }.getOrNull() }.toSet()
         pasta(contexto).listFiles()?.forEach { f -> if (f.isFile && f.canonicalPath !in usados) f.delete() }
-    }
-
-    /** Apaga uma imagem antiga, só se for da pasta de fundos do app. */
-    fun apagar(contexto: Context, caminho: String) {
-        val f = File(caminho)
-        if (f.parentFile?.canonicalPath == pasta(contexto).canonicalPath) f.delete()
     }
 }

@@ -160,7 +160,7 @@ private fun PreviaBloco(i: Int, j: io.github.andrexagris.assistentetabuleiro.log
 
 /**
  * Escolhe a imagem de fundo pelo seletor de fotos do Android (não precisa de permissão). A imagem é copiada,
- * reduzida, para a pasta do app; a anterior do jogador é apagada.
+ * reduzida, para a pasta do app.
  */
 @Composable
 private fun EscolherImagem(i: Int, atual: String?, mudar: Atualizar) {
@@ -173,7 +173,7 @@ private fun EscolherImagem(i: Int, atual: String?, mudar: Atualizar) {
             val novo = withContext(Dispatchers.IO) { ImagensFundo.salvar(contexto, uri) }
             erro = novo == null
             if (novo != null) {
-                atual?.let { ImagensFundo.apagar(contexto, it) }
+                // A anterior fica: o Desfazer pode voltar a ela. Sai quando nenhuma partida guardada a usa mais.
                 mudar { it.mudarImagem(i, novo) }
             }
         }

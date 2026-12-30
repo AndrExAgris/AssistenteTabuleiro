@@ -226,7 +226,7 @@ private fun QuemComeca(partida: PartidaMagic) {
         for (k in 1..PASSOS_RETICENCIAS) { pontos = (k - 1) % 3 + 1; delay(PASSO_RETICENCIAS_MS) }
         pontos = 0
     }
-    OdBotao("Sortear", { sorteado = Random.nextInt(partida.n); sorteios++ }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Primario, icone = AtIcones.ArrowsShuffle)
+    OdBotao("Sortear", { sorteado = partida.noJogo().random(); sorteios++ }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Primario, icone = AtIcones.ArrowsShuffle)
     val s = sorteado ?: return
     val texto = if (pontos > 0) ".".repeat(pontos) else partida.jogadores[s].nome
     Text(

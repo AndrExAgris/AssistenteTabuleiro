@@ -187,6 +187,9 @@ data class PartidaMagic(
 
     fun derrotado(i: Int) = motivoDerrota(i) != null && i !in derrotaIgnorada
 
+    /** Quem ainda está no jogo, para os sorteios no meio da partida; com menos de dois, a partida acabou e valem todos. */
+    fun noJogo(): List<Int> = jogadores.indices.filterNot { derrotado(it) }.takeIf { it.size >= 2 } ?: jogadores.indices.toList()
+
     private fun trocar(i: Int, f: (JogadorMagic) -> JogadorMagic): PartidaMagic {
         val antes = motivoDerrota(i)
         val nova = copy(jogadores = jogadores.mapIndexed { k, j -> if (k == i) f(j) else j })

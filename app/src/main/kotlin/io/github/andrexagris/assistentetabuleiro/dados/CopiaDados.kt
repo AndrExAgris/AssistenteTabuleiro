@@ -134,7 +134,7 @@ object ArquivoDados {
     }
 
     internal fun comCaminhos(valores: Map<String, String>, fundos: File): Map<String, String> = valores.mapValues { (chave, v) ->
-        if (chave != "magic.partida") v else runCatching { trocarImagens(Armazem.json.parseToJsonElement(v), fundos).toString() }.getOrDefault(v)
+        if (chave != "magic.partida" && chave != "magic.desfazer") v else runCatching { trocarImagens(Armazem.json.parseToJsonElement(v), fundos).toString() }.getOrDefault(v)
     }
 
     private fun trocarImagens(e: JsonElement, fundos: File): JsonElement = when (e) {

@@ -207,4 +207,10 @@ class MagicTest {
         assertEquals(15_000, v.partida(amanha))
         assertEquals(16_000, v.partida(amanha + 1_000))
     }
+
+    @Test fun sorteioNoMeioDaPartidaIgnoraQuemPerdeu() {
+        val p = PartidaMagic.nova(FormatoMagic.Commander, 4).mudarVida(1, -40)
+        assertEquals(listOf(0, 2, 3), p.noJogo())
+        assertEquals(listOf(0, 1, 2, 3), p.mudarVida(0, -40).mudarVida(2, -40).noJogo())
+    }
 }
