@@ -1,5 +1,6 @@
 package io.github.andrexagris.assistentetabuleiro.ui.ferramentas.calculadoras
 
+import io.github.andrexagris.assistentetabuleiro.ui.telas.LocalToasts
 import io.github.andrexagris.assistentetabuleiro.ui.kit.AtDialogo
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -187,6 +188,7 @@ private fun EtapaResultado(padding: androidx.compose.foundation.layout.PaddingVa
     val porCategoria = SeteWonders.vencedoresPorCategoria(fichas, e.expansoes)
     var explicando by remember { mutableStateOf<Pair<Int, Categoria>?>(null) }
     var confirmarNova by remember { mutableStateOf(false) }
+    val toasts = LocalToasts.current
     AtColuna(padding) {
         val vencedores = ranking.filter { it.vencedor }
         val titulo = if (vencedores.size > 1) "Vitória dividida: " + vencedores.joinToString(" e ") { e.jogadores[it.indice].nome }
@@ -248,10 +250,11 @@ private fun EtapaResultado(padding: androidx.compose.foundation.layout.PaddingVa
         }
     }
     if (confirmarNova) OdDialogo(
-        "Começar uma nova partida?", "Os pontos e as maravilhas desta partida são apagados. Os jogadores continuam.", "Nova partida",
+        "Começar uma nova partida?", "Os pontos e as maravilhas desta partida são apagados. Os jogadores continuam. Dá para desfazer logo em seguida.", "Nova partida",
         {
             confirmarNova = false
             mudar(e.copy(jogadores = e.jogadores.map { it.copy(ficha = FichaSeteWonders(), maravilha = null, lado = null) }, etapa = EtapaSeteWonders.Jogadores, pagina = 0))
+            toasts?.mostrar("Nova partida.", acao = "Desfazer", aoAgir = { mudar(e) })
         }, { confirmarNova = false }, icone = OdIcones.Restaurar,
     )
 }

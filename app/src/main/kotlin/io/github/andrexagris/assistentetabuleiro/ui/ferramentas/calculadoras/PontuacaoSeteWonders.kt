@@ -190,7 +190,7 @@ private val paginas = listOf(
     ),
     PaginaSW(
         "Guildas", Categoria.Guildas, AtIcones.UsersGroup, LOSANGO,
-        "Some os pontos das cartas roxas. Cada guilda diz como pontua, quase sempre contando cartas das cidades vizinhas. A Guilda dos Cientistas não dá pontos aqui: ela vira um curinga na ciência.",
+        "Some os pontos das cartas roxas. Cada guilda diz como pontua, quase sempre contando cartas das cidades vizinhas. A Guilda dos Cientistas não dá pontos aqui: ela vira um coringa na ciência.",
         listOf(CampoSW("Pontos das guildas", AtIcones.UsersGroup, LOSANGO, false, { it.guildas }, { f, v -> f.copy(guildas = v) })),
         mapOf(ExpansaoSW.Armada to "Armada: cada carta roxa vale no máximo 10 pontos."),
     ),

@@ -143,7 +143,7 @@ object SeteWonders {
         Categoria.Ciencia -> {
             val ci = ciencia(f.tabuas, f.compassos, f.engrenagens, f.curingas)
             val base = "Ciência: ${ci.explicacao()}"
-            if (f.curingas > 0) "$base (${f.tabuas} tábuas, ${f.compassos} compassos, ${f.engrenagens} engrenagens e ${f.curingas} curinga${if (f.curingas > 1) "s" else ""}, " +
+            if (f.curingas > 0) "$base (${f.tabuas} tábuas, ${f.compassos} compassos, ${f.engrenagens} engrenagens e ${f.curingas} ${if (f.curingas > 1) "coringas" else "coringa"}, " +
                 "usados como ${descreverCuringas(f, ci)})" else base
         }
         Categoria.Militar -> "Soma das fichas militares: ${f.militar}"
