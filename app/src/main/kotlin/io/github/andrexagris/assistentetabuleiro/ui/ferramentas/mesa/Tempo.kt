@@ -1,5 +1,7 @@
 package io.github.andrexagris.assistentetabuleiro.ui.ferramentas.mesa
 
+import io.github.andrexagris.assistentetabuleiro.dados.Armazem
+import kotlinx.serialization.Serializable
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.Lifecycle
@@ -21,6 +23,12 @@ import androidx.compose.ui.platform.LocalContext
 import io.github.andrexagris.assistentetabuleiro.logica.FiltroDeitado
 import kotlin.math.sqrt
 
+/** O que toca quando um tempo acaba, escolhido em Configurações (vale para a ampulheta, os turnos e o relógio de xadrez). */
+@Serializable
+data class AjustesAviso(val som: Boolean = true, val vibrar: Boolean = true)
+
+const val CHAVE_AVISO = "ajustes.aviso"
+
 /** Avisos de fim de tempo: vibração e o som de notificação do sistema (sem arquivo de áudio próprio). */
 object Aviso {
     private var tocando: android.media.Ringtone? = null
@@ -41,7 +49,11 @@ object Aviso {
         }
     }
 
-    fun fimDoTempo(contexto: Context) { vibrar(contexto); tocar(contexto) }
+    fun fimDoTempo(contexto: Context) {
+        val a = Armazem.estado(CHAVE_AVISO) { AjustesAviso() }.value
+        if (a.vibrar) vibrar(contexto)
+        if (a.som) tocar(contexto)
+    }
 }
 
 /** "1:05", "0:09" ou "1:02:03". Arredonda para cima, para o 0:00 aparecer só quando acabou mesmo. */

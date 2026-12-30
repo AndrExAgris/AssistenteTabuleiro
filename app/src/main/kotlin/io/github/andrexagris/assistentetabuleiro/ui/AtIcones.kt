@@ -32,6 +32,7 @@ object AtIcones {
     val ArrowsExchange: ImageVector by lazy { tabler("arrows-exchange", false, "M7 10h14l-4 -4", "M17 14h-14l4 4") }
     val ArrowsShuffle: ImageVector by lazy { tabler("arrows-shuffle", false, "M18 4l3 3l-3 3", "M18 20l3 -3l-3 -3", "M3 7h3a5 5 0 0 1 5 5a5 5 0 0 0 5 5h5", "M21 7h-5a4.978 4.978 0 0 0 -3 1m-4 8a4.984 4.984 0 0 1 -3 1h-3") }
     val Beach: ImageVector by lazy { tabler("beach", false, "M17.553 16.75a7.5 7.5 0 0 0 -10.606 0", "M18 3.804a6 6 0 0 0 -8.196 2.196l10.392 6a6 6 0 0 0 -2.196 -8.196", "M16.732 10c1.658 -2.87 2.225 -5.644 1.268 -6.196c-.957 -.552 -3.075 1.326 -4.732 4.196", "M15 9l-3 5.196", "M3 19.25a2.4 2.4 0 0 1 1 -.25a2.4 2.4 0 0 1 2 1a2.4 2.4 0 0 0 2 1a2.4 2.4 0 0 0 2 -1a2.4 2.4 0 0 1 2 -1a2.4 2.4 0 0 1 2 1a2.4 2.4 0 0 0 2 1a2.4 2.4 0 0 0 2 -1a2.4 2.4 0 0 1 2 -1a2.4 2.4 0 0 1 1 .25") }
+    val Bell: ImageVector by lazy { tabler("bell", false, "M10 5a2 2 0 1 1 4 0a7 7 0 0 1 4 6v3a4 4 0 0 0 2 3h-16a4 4 0 0 0 2 -3v-3a7 7 0 0 1 4 -6", "M9 17v1a3 3 0 0 0 6 0v-1") }
     val Bolt: ImageVector by lazy { tabler("bolt", false, "M13 3l0 7l6 0l-8 11l0 -7l-6 0l8 -11") }
     val Brush: ImageVector by lazy { tabler("brush", false, "M3 21v-4a4 4 0 1 1 4 4h-4", "M21 3a16 16 0 0 0 -12.8 10.2", "M21 3a16 16 0 0 1 -10.2 12.8", "M10.6 9a9 9 0 0 1 4.4 4.4") }
     val BuildingArch: ImageVector by lazy { tabler("building-arch", false, "M3 21l18 0", "M4 21v-15a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v15", "M9 21v-8a3 3 0 0 1 6 0v8") }

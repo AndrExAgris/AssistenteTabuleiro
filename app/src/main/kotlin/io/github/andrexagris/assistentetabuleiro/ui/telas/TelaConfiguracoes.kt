@@ -1,5 +1,8 @@
 package io.github.andrexagris.assistentetabuleiro.ui.telas
 
+import io.github.andrexagris.opendesign.OdLinhaInterruptor
+import io.github.andrexagris.assistentetabuleiro.ui.ferramentas.mesa.AjustesAviso
+import io.github.andrexagris.assistentetabuleiro.ui.ferramentas.mesa.CHAVE_AVISO
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.mutableStateOf
@@ -63,6 +66,11 @@ fun TelaConfiguracoes(
                 "Jogadores da partida", if (n == 0) "Nenhum" else if (n == 1) "1 jogador" else "$n jogadores",
                 aoAbrirJogadores, "Nomes, cores, fotos e grupos", AtIcones.Users,
             )
+        }
+        OdGrupoConfig("Quando o tempo acaba") {
+            var aviso by remember { Armazem.estado(CHAVE_AVISO) { AjustesAviso() } }
+            OdLinhaInterruptor("Tocar um som", aviso.som, { aviso = aviso.copy(som = it) }, "Ampulheta, turnos e relógio de xadrez. Usa o volume do alarme", AtIcones.Bell)
+            OdLinhaInterruptor("Vibrar", aviso.vibrar, { aviso = aviso.copy(vibrar = it) }, icone = AtIcones.DeviceMobile)
         }
         GrupoCopia(prefs, aoMudarPrefs, toasts)
     }
