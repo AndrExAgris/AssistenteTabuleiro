@@ -74,6 +74,16 @@ private val CARTA_VERMELHA = Color(0xFFC0272D)
 @Serializable
 data class Sorteada(val indice: Int, val invertida: Boolean = false)
 
+/** Jeitos de tirar o tarô: cada carta cai numa posição com nome. Livre é só a quantidade escolhida. */
+enum class Tiragem(val nome: String, val posicoes: List<String>) {
+    Livre("Livre", emptyList()),
+    TresCartas("Três cartas", listOf("Passado", "Presente", "Futuro")),
+    CruzCelta(
+        "Cruz celta",
+        listOf("Situação", "Desafio", "Base", "Passado", "Objetivo", "Em breve", "Você", "Ambiente", "Esperança", "Resultado"),
+    ),
+}
+
 @Serializable
 data class EstadoCartas(
     val baralho: Baralho = Baralho.Frances,
@@ -83,8 +93,26 @@ data class EstadoCartas(
     /** Monte de cada baralho (o que já saiu, no modo sem repetir). */
     val montes: Map<Baralho, Monte> = emptyMap(),
     val ultima: List<Sorteada> = emptyList(),
+    /** Até a v0.17.0 o histórico era um só: os números das cartas de um baralho apareciam com os nomes do outro. */
     val historico: List<List<Sorteada>> = emptyList(),
+    val historicos: Map<Baralho, List<List<Sorteada>>> = emptyMap(),
+    val tiragem: Tiragem = Tiragem.Livre,
 ) {
+    /** As posições só existem no tarô. */
+    val posicoes get() = if (baralho == Baralho.Taro) tiragem.posicoes else emptyList()
+
+    val porSorteio get() = posicoes.size.takeIf { it > 0 } ?: quantas
+
+    /** O histórico deste baralho; o salvo no formato antigo é do que estava aberto. */
+    fun historicoAtual() = historicos[baralho] ?: historico
+
+    fun trocarBaralho(b: Baralho) = copy(baralho = b, ultima = emptyList(), historico = emptyList(), historicos = historicos + (baralho to historicoAtual()))
+
+    fun comSorteio(r: List<Sorteada>, monte: Monte) = copy(
+        montes = montes + (baralho to monte), ultima = r, historico = emptyList(),
+        historicos = historicos + (baralho to historicoAtual().comNovo(r, 30)),
+    )
+
     fun monte(): Monte = (montes[baralho] ?: Monte(baralho.cartas.size)).copy(total = baralho.cartas.size, semRepeticao = semRepetir)
 }
 
@@ -94,25 +122,30 @@ fun TelaCartas(padding: PaddingValues) {
     val cartas = e.baralho.cartas
     val monte = e.monte()
     fun sortear() {
-        val (idx, novo) = monte.tirar(e.quantas, Random.Default)
+        val (idx, novo) = monte.tirar(e.porSorteio, Random.Default)
         val r = idx.map { Sorteada(it, e.baralho == Baralho.Taro && e.invertidas && Random.nextBoolean()) }
-        e = e.copy(montes = e.montes + (e.baralho to novo), ultima = r, historico = e.historico.comNovo(r, 30))
+        e = e.comSorteio(r, novo)
     }
     var ampliada by remember { mutableStateOf<Sorteada?>(null) }
     AtColunaComAcao(padding, acao = {
-        if (monte.esgotado) OdBotao("O monte acabou: reembaralhar", { e = e.copy(montes = e.montes + (e.baralho to monte.reembaralhar())) }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Primario, icone = AtIcones.ArrowsShuffle)
-        else OdBotao(if (e.quantas == 1) "Sortear uma carta" else "Sortear ${e.quantas} cartas", { sortear() }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Primario, icone = AtIcones.Cards)
+        // Uma tiragem não sai pela metade.
+        if (monte.esgotado || (monte.semRepeticao && monte.restantes < e.posicoes.size)) OdBotao(if (monte.esgotado) "O monte acabou: reembaralhar" else "Poucas cartas no monte: reembaralhar", { e = e.copy(montes = e.montes + (e.baralho to monte.reembaralhar())) }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Primario, icone = AtIcones.ArrowsShuffle)
+        else OdBotao(if (e.porSorteio == 1) "Sortear uma carta" else "Sortear ${e.porSorteio} cartas", { sortear() }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Primario, icone = AtIcones.Cards)
     }) {
         if (e.ultima.isNotEmpty()) {
             val largura = when (e.ultima.size) { 1 -> 220.dp; 2 -> 150.dp; in 3..4 -> 108.dp; else -> 80.dp }
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(OdEspacos.e3)) {
                 // O nome embaixo de cada carta: numa tiragem de tarô, dá para saber qual é qual sem contar a ordem.
-                e.ultima.forEach { s ->
+                e.ultima.forEachIndexed { k, s ->
                     cartas.getOrNull(s.indice)?.let { carta ->
                         Column(
                             Modifier.width(largura).clickable(role = Role.Button, onClickLabel = "Ampliar ${carta.nome}") { ampliada = s },
                             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(OdEspacos.e1),
                         ) {
+                            // Só com a tiragem completa na mesa: trocar de tiragem não renomeia as cartas que já saíram.
+                            if (e.ultima.size == e.posicoes.size) Text(
+                                "${k + 1}. ${e.posicoes[k]}", color = OdTema.cores.primaria.texto, textAlign = TextAlign.Center, style = OdTema.tipografia.uiPequeno,
+                            )
                             ImagemCarta(carta, s.invertida, largura)
                             Text(
                                 carta.nome + if (s.invertida) " (invertida)" else "", color = OdTema.cores.texto, textAlign = TextAlign.Center,
@@ -126,10 +159,12 @@ fun TelaCartas(padding: PaddingValues) {
         if (e.semRepetir) AtAjuda("${monte.restantes} de ${cartas.size} cartas no monte.")
         AtPainel(titulo = "Baralho") {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
-                Baralho.entries.forEach { b -> AtChip(b.nome, e.baralho == b, { e = e.copy(baralho = b, ultima = emptyList()) }) }
+                Baralho.entries.forEach { b -> AtChip(b.nome, e.baralho == b, { if (b != e.baralho) e = e.trocarBaralho(b) }) }
             }
             OdSegmentado(listOf(true to "Sem repetir", false to "Pode repetir"), e.semRepetir, { e = e.copy(semRepetir = it) }, Modifier.fillMaxWidth())
-            AtLinhaContador("Cartas por sorteio", e.quantas, { e = e.copy(quantas = it) }, min = 1, max = 10, passoSegurar = 1)
+            if (e.baralho == Baralho.Taro) OdSegmentado(Tiragem.entries.map { it to it.nome }, e.tiragem, { e = e.copy(tiragem = it) }, Modifier.fillMaxWidth())
+            if (e.posicoes.isNotEmpty()) AtAjuda("Cada carta sai numa posição: " + e.posicoes.joinToString(", ") { it.lowercase() } + ".")
+            else AtLinhaContador("Cartas por sorteio", e.quantas, { e = e.copy(quantas = it) }, min = 1, max = 10, passoSegurar = 1)
             AtAjuda(if (e.semRepetir) "O que já saiu fica de fora até reembaralhar." else "Cada carta volta para o baralho antes da próxima.")
             if (e.baralho == Baralho.Taro) Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Cartas invertidas", style = OdTema.tipografia.uiMedio, color = OdTema.cores.texto, modifier = Modifier.weight(1f))
@@ -137,8 +172,9 @@ fun TelaCartas(padding: PaddingValues) {
             }
             if (e.semRepetir && monte.saidos.isNotEmpty()) OdBotao("Reembaralhar agora", { e = e.copy(montes = e.montes + (e.baralho to monte.reembaralhar())) }, tipo = OdTipoBotao.Terciario, icone = OdIcones.Restaurar)
         }
-        if (e.historico.size > 1) AtPainel(titulo = "Já saíram") {
-            e.historico.drop(1).take(15).forEach { r ->
+        val historico = e.historicoAtual()
+        if (historico.size > 1) AtPainel(titulo = "Já saíram") {
+            historico.drop(1).take(15).forEach { r ->
                 Text(r.mapNotNull { s -> cartas.getOrNull(s.indice)?.let { it.nome + if (s.invertida) " (inv.)" else "" } }.joinToString(", "), style = OdTema.tipografia.ui, color = OdTema.cores.texto2)
             }
         }
