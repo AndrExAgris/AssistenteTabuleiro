@@ -105,6 +105,8 @@ ferramentas/               gerar_fundos.py (mapas dos fundos; numpy, scipy e Pil
 - Compartilhar imagem usa o `FileProvider` com a pasta `cache/compartilhar`, sem permissão.
 - Telas deitadas na mesa ou que usam o sensor de posição travam em retrato (`TravarRetrato`): contador de vida, relógio de xadrez, dedo e a ampulheta quando usa o sensor.
 - Ampulheta de verdade: em pé (padrão) ou deitada (`EstadoAmpulheta.deitado`: tela para cima ou para baixo, pelo sensor de gravidade). Deitada, o sentido só muda depois de o celular ficar parado no lado novo por 0,6 s (`FiltroDeitado`, em `logica/Ampulheta.kt`).
+- O fim da ampulheta é avisado pela `VigiaAmpulheta` (em `App.kt`), que vale para qualquer tela; som e vibração seguem `AjustesAviso` (Configurações).
+- O Desfazer do Magic é gravado em `magic.desfazer` (últimas mudanças) ao sair da tela; por isso a imagem de fundo trocada não é apagada na hora.
 - Armazém: arquivo de estado estragado vira uma cópia `estado.corrompido-<hora>` ao lado e o app abre do zero. O JSON é montado na hora de gravar, fora da linha da interface; os valores salvos precisam ser imutáveis (data classes com `copy`).
 - Roleta (um tipo de Sorteios diversos, `sorteios/Roleta.kt` e `JanelaRoleta.kt`, estado em "roleta"; também no "Sortear quem começa" do Turno e rodada): o anel fica parado e a seta do centro gira. O resultado é sorteado antes e a animação leva até o meio do arco (`Roleta.anguloFinal`); mais de 8 itens escondem os círculos, mais de 16 também as etiquetas; balançar sorteia de novo (`DetectorBalanco`, dá para desligar); o "tec" é um WAV curto gerado na hora e tocado pelo SoundPool, uma vez a cada divisória por onde a seta passa, com uma vibração curta. O efeito que toca lê o som por `rememberUpdatedState`: até a v0.13.0 ele guardava o `null` da primeira composição (o SoundPool nasce depois, no `DisposableEffect`) e a roleta girava muda. O quadro branco usa as cores de estado do tema escuro.
 
@@ -116,7 +118,7 @@ ferramentas/               gerar_fundos.py (mapas dos fundos; numpy, scipy e Pil
 - Testes de tela sem emulador (Robolectric e Roborazzi): herdam de `BaseTelas`. Para ver as telas: `./gradlew testDebugUnitTest --tests '*FotosTest*' -Pfotos=/pasta`. `ApertadasTest` cobre tela pequena com letra grande e celular deitado.
 - Tela com campo de texto usa `acimaDoTeclado(padding)` (`AtColuna` já usa). Ferramenta de sortear ou rolar usa `AtColunaComAcao`: o botão fica preso embaixo.
 - Diálogo com formulário usa `AtDialogo` (rola); `OdDialogo` direto só para perguntas curtas.
-- Ação que apaga a partida confirma ou entra no Desfazer.
+- Ação que apaga a partida confirma ou entra no Desfazer. Onde não há histórico (contadores, 7 Wonders), o aviso de baixo traz o Desfazer (`LocalToasts`).
 - Antes de commitar: `./gradlew assembleDebug testDebugUnitTest lintDebug` (o mesmo do CI).
 
 ## Releases
