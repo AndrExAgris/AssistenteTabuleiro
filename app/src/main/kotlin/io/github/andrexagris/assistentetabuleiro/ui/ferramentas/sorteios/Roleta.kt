@@ -66,6 +66,9 @@ data class EstadoRoleta(
     val historico: List<String> = emptyList(),
 ) {
     fun semResultado() = copy(resultado = null, indice = null)
+
+    /** Apagaram a lista salva [i] nos Sorteios: a escolhida aqui continua a mesma, com o número novo. */
+    fun semLista(i: Int) = if (lista > i) copy(lista = lista - 1) else if (lista == i) copy(lista = 0).let { if (modo == ModoRoleta.Lista) it.semResultado() else it } else this
 }
 
 const val CHAVE_ROLETA = "roleta"

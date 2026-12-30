@@ -1,5 +1,6 @@
 package io.github.andrexagris.assistentetabuleiro.ui.ferramentas.sorteios
 
+import io.github.andrexagris.assistentetabuleiro.ui.kit.AtCampoMascara
 import io.github.andrexagris.assistentetabuleiro.ui.kit.AtDialogo
 import androidx.compose.ui.unit.Dp
 import androidx.compose.runtime.getValue
@@ -112,6 +113,13 @@ data class EstadoGenerico(
     /** Histórico curto de cada tipo (texto do resultado). */
     val historicos: Map<TipoSorteio, List<String>> = emptyMap(),
 ) {
+    /** Apagaram a lista [i]: as de depois mudam de número, com o que já saiu de cada uma. */
+    fun semLista(i: Int) = copy(
+        lista = if (lista > i) lista - 1 else if (lista == i) 0 else lista,
+        resultadoLista = if (lista == i) emptyList() else resultadoLista,
+        montesLista = montesLista.filterKeys { it != i }.mapKeys { (k, _) -> if (k > i) k - 1 else k },
+    )
+
     fun comHistorico(t: TipoSorteio, texto: String) = copy(historicos = historicos + (t to (historicos[t] ?: emptyList()).comNovo(texto, 12)))
 }
 
@@ -248,6 +256,7 @@ private fun SorteioLetra(e: EstadoGenerico, mudar: (EstadoGenerico) -> Unit) {
 @Composable
 private fun SorteioLista(e: EstadoGenerico, mudar: (EstadoGenerico) -> Unit) {
     var salvas by remember { Armazem.estado(Chaves.LISTAS_SALVAS) { ListasSalvas() } }
+    var roleta by rememberEstadoRoleta()
     var editando by remember { mutableStateOf<Int?>(null) }
     val atual = salvas.listas.getOrNull(e.lista)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
@@ -307,7 +316,7 @@ private fun SorteioLista(e: EstadoGenerico, mudar: (EstadoGenerico) -> Unit) {
             OdBotao(if (apagar) "Apagar mesmo?" else "Apagar a lista", {
                 if (!apagar) { apagar = true; return@OdBotao }
                 salvas = salvas.copy(listas = salvas.listas.filterIndexed { k, _ -> k != i })
-                mudar(e.copy(lista = 0, montesLista = emptyMap(), resultadoLista = emptyList())); editando = null
+                mudar(e.semLista(i)); roleta = roleta.semLista(i); editando = null
             }, Modifier.padding(top = OdEspacos.e2), tipo = OdTipoBotao.Destrutivo, icone = OdIcones.Lixeira)
         }
     }
@@ -342,6 +351,8 @@ private fun SorteioPais(e: EstadoGenerico, mudar: (EstadoGenerico) -> Unit) {
     }
 }
 
+private const val MASCARA_DATA = "##/##/####"
+private const val MASCARA_HORA = "##:##"
 private val FORMATO_DATA: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy")
 private val FORMATO_HORA: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
 private val FORMATO_RESULTADO: DateTimeFormatter = DateTimeFormatter.ofPattern("EEEE, dd/MM/yyyy", Locale.forLanguageTag("pt-BR"))
@@ -368,8 +379,8 @@ private fun SorteioData(e: EstadoGenerico, mudar: (EstadoGenerico) -> Unit) {
     }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Primario, icone = AtIcones.Calendar, habilitado = valido)
     AtPainel(titulo = "Intervalo") {
         Row(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
-            AtCampoTexto(e.dataDe.ifEmpty { "" }, { mudar(e.copy(dataDe = it)) }, "De", Modifier.weight(1f))
-            AtCampoTexto(e.dataAte, { mudar(e.copy(dataAte = it)) }, "Até", Modifier.weight(1f))
+            AtCampoMascara(e.dataDe, { mudar(e.copy(dataDe = it)) }, "De", MASCARA_DATA, Modifier.weight(1f))
+            AtCampoMascara(e.dataAte, { mudar(e.copy(dataAte = it)) }, "Até", MASCARA_DATA, Modifier.weight(1f))
         }
         if (e.dataDe.isEmpty() && e.dataAte.isEmpty()) OdBotao("Usar os próximos 30 dias", {
             mudar(e.copy(dataDe = FORMATO_DATA.format(hoje), dataAte = FORMATO_DATA.format(hoje.plusDays(30))))
@@ -379,10 +390,10 @@ private fun SorteioData(e: EstadoGenerico, mudar: (EstadoGenerico) -> Unit) {
             OdInterruptor(e.comHorario, { mudar(e.copy(comHorario = it)) })
         }
         if (e.comHorario) Row(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
-            AtCampoTexto(e.horaDe, { mudar(e.copy(horaDe = it)) }, "Das", Modifier.weight(1f))
-            AtCampoTexto(e.horaAte, { mudar(e.copy(horaAte = it)) }, "Até", Modifier.weight(1f))
+            AtCampoMascara(e.horaDe, { mudar(e.copy(horaDe = it)) }, "Das", MASCARA_HORA, Modifier.weight(1f))
+            AtCampoMascara(e.horaAte, { mudar(e.copy(horaAte = it)) }, "Até", MASCARA_HORA, Modifier.weight(1f))
         }
-        if (!valido) AtAjuda("Preencha as datas no formato dd/mm/aaaa (e os horários em hh:mm), com o fim depois do começo.")
+        if (!valido) AtAjuda("Digite só os números: dia, mês e ano (e hora e minuto nos horários). O fim vem depois do começo.")
     }
 }
 

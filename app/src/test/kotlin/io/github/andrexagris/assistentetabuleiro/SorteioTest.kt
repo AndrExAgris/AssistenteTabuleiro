@@ -1,5 +1,9 @@
 package io.github.andrexagris.assistentetabuleiro
 
+import io.github.andrexagris.assistentetabuleiro.ui.kit.comMascara
+import io.github.andrexagris.assistentetabuleiro.ui.ferramentas.sorteios.ModoRoleta
+import io.github.andrexagris.assistentetabuleiro.ui.ferramentas.sorteios.EstadoRoleta
+import io.github.andrexagris.assistentetabuleiro.ui.ferramentas.sorteios.EstadoGenerico
 import io.github.andrexagris.assistentetabuleiro.logica.Monte
 import io.github.andrexagris.assistentetabuleiro.logica.SorteioNumeros
 import io.github.andrexagris.assistentetabuleiro.logica.dividirEmTimes
@@ -76,5 +80,21 @@ class SorteioTest {
         val t = dividirEmTimes((1..7).toList(), 3, Random(1))
         assertEquals(listOf(3, 2, 2), t.map { it.size })
         assertEquals((1..7).toList(), t.flatten().sorted())
+    }
+
+    @Test fun apagarUmaListaNaoMexeNasOutras() {
+        val e = EstadoGenerico(lista = 1, montesLista = mapOf(0 to Monte(3, true, listOf(1)), 1 to Monte(4), 2 to Monte(5, true, listOf(2, 4)))).semLista(1)
+        assertEquals(0, e.lista)
+        assertEquals(mapOf(0 to Monte(3, true, listOf(1)), 1 to Monte(5, true, listOf(2, 4))), e.montesLista)
+        assertEquals(1, EstadoRoleta(modo = ModoRoleta.Lista, lista = 2, resultado = "x").semLista(1).lista)
+        assertEquals("x", EstadoRoleta(modo = ModoRoleta.Lista, lista = 2, resultado = "x").semLista(1).resultado)
+        assertEquals(null, EstadoRoleta(modo = ModoRoleta.Lista, lista = 1, resultado = "x").semLista(1).resultado)
+    }
+
+    @Test fun mascaraDeData() {
+        assertEquals("30/12/2026", comMascara("30122026", "##/##/####"))
+        assertEquals("30", comMascara("30", "##/##/####"))
+        assertEquals("30/1", comMascara("301", "##/##/####"))
+        assertEquals("", comMascara("", "##:##"))
     }
 }

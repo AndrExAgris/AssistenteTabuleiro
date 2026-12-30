@@ -1,5 +1,8 @@
 package io.github.andrexagris.assistentetabuleiro.ui.kit
 
+import androidx.compose.ui.text.input.TransformedText
+import androidx.compose.ui.text.input.OffsetMapping
+import androidx.compose.ui.text.AnnotatedString
 import io.github.andrexagris.opendesign.OdDialogo
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.LocalDensity
@@ -388,6 +391,38 @@ fun AtCampoNumero(
         textStyle = OdTema.tipografia.ui,
         modifier = modifier.onFocusChanged { emFoco = it.isFocused },
     )
+}
+
+/**
+ * Campo de data ou hora com os separadores já postos: a pessoa digita só os algarismos, no teclado numérico. Em [mascara]
+ * cada # é um algarismo ("##/##/####"); o [valor] entra e sai com os separadores.
+ */
+@Composable
+fun AtCampoMascara(valor: String, aoMudar: (String) -> Unit, rotulo: String, mascara: String, modifier: Modifier = Modifier) {
+    OutlinedTextField(
+        value = valor.filter { it.isDigit() },
+        onValueChange = { n -> aoMudar(comMascara(n.filter { it.isDigit() }.take(mascara.count { it == '#' }), mascara)) },
+        label = { Text(rotulo) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        visualTransformation = { t ->
+            TransformedText(
+                AnnotatedString(comMascara(t.text, mascara)),
+                object : OffsetMapping {
+                    override fun originalToTransformed(offset: Int) = comMascara(t.text.take(offset), mascara).length
+                    override fun transformedToOriginal(offset: Int) = mascara.take(offset).count { it == '#' }.coerceAtMost(t.text.length)
+                },
+            )
+        },
+        textStyle = OdTema.tipografia.ui, modifier = modifier.fillMaxWidth(),
+    )
+}
+
+/** Os [algarismos] nos lugares dos # da [mascara]; os separadores só aparecem quando vem algarismo depois. */
+fun comMascara(algarismos: String, mascara: String): String = buildString {
+    var k = 0
+    for (c in mascara) {
+        if (k == algarismos.length) break
+        append(if (c == '#') algarismos[k++] else c)
+    }
 }
 
 /** Campo de texto simples de uma linha. */
