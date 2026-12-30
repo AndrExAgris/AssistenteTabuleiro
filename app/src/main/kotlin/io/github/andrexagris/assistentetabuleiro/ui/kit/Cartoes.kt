@@ -1,5 +1,6 @@
 package io.github.andrexagris.assistentetabuleiro.ui.kit
 
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -20,11 +21,11 @@ import io.github.andrexagris.opendesign.OdQuadroIcone
 fun AtQuadroIcone(icone: ImageVector, cor: Color, tamanho: Dp, modifier: Modifier = Modifier) =
     OdQuadroIcone(icone, cor, tamanho, modifier)
 
-/** Cartão de grade (2 colunas): quadro do ícone em cima, nome e um texto curto embaixo. */
+/** Cartão de grade: quadro do ícone em cima, nome e um texto curto embaixo. */
 @Composable
 fun AtCartaoGrade(icone: ImageVector, cor: Color, nome: String, texto: String, aoClicar: () -> Unit, modifier: Modifier = Modifier) =
     OdCartaoAtalho(icone, cor, nome, aoClicar, modifier, texto, OdEstiloAtalho.Quadro)
 
-/** Grade de 2 colunas com cartões da mesma altura em cada linha. */
+/** Grade de 2 colunas (4 com o celular deitado, para caber na altura) com cartões da mesma altura em cada linha. */
 @Composable
-fun <T> AtGrade2(itens: List<T>, cartao: @Composable (T, Modifier) -> Unit) = OdGradeAtalhos(itens, colunas = 2, cartao = cartao)
+fun <T> AtGrade2(itens: List<T>, cartao: @Composable (T, Modifier) -> Unit) = OdGradeAtalhos(itens, colunas = if (LocalWindowInfo.current.containerSize.let { it.width > it.height }) 4 else 2, cartao = cartao)
